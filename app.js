@@ -4,21 +4,35 @@ const app = $('#app'), dlg = $('#dlg'), calm = matchMedia('(prefers-reduced-moti
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rubik-kids-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('rubik-kids-' + k, JSON.stringify(v)); } catch { } } };
 const STD = { U: 'yellow', D: 'white', F: 'green', B: 'blue', R: 'orange', L: 'red' };
 let lang = store.get('lang', 0), sound = store.get('sound', true), col = store.get('col', STD), done = store.get('done', {}), speed = store.get('speed', 1);
-const L = a => a[lang], name = f => NAMES[col[f]][lang], fill = s => s.replace(/\{([UDFBLR])\}/g, (_, f) => name(f)), T = (k, v = {}) => fill(L(UI[k]).replace(/\{([nc])\}/g, (_, x) => v[x]));
+const L = a => a[lang], name = f => NAMES[col[f]][lang], fill = s => s.replace(/\{([UDFBLR])\}/g, (_, f) => name(f)), T = (k, v = {}) => fill(L(UI[k]).replace(/\{([ncs])\}/g, (_, x) => v[x]));
 
 /* ---------- voice and sound ---------- */
-let voices = [], cloud = null, ac = null, talkEnd = 0;
+let voices = [], cloud = null, ac = null, said = null, queued = null, ends = 0;
 const loadVoices = () => voices = self.speechSynthesis?.getVoices() || []; loadVoices(); self.speechSynthesis?.addEventListener?.('voiceschanged', loadVoices);
 self.claude?.use?.('tts').then(t => cloud = t).catch(() => { });
 let touched = false; addEventListener('pointerdown', () => touched = true, true); addEventListener('keydown', () => touched = true, true);
-function speak(text, long) {
-  talkEnd = performance.now() + (long ? Math.min(6500, 700 + text.length * 62) : 0);
-  if (!sound || !touched) return;
-  const code = lang ? 'en' : 'vi', list = voices.filter(v => v.lang.toLowerCase().startsWith(code)), v = list.find(v => v.localService) || list[0];
-  if (v) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = .92; speechSynthesis.speak(u); }
-  else if (cloud) cloud.speak(text, { language: code, rate: .95 }).catch(() => { });
+const voiceFor = code => { const list = voices.filter(v => v.lang.toLowerCase().startsWith(code)), rank = v => /premium|enhanced|natural|neural|siri/i.test(v.name + v.voiceURI) ? 0 : v.localService ? 1 : 2; return list.sort((a, b) => rank(a) - rank(b))[0]; };
+// Text is read phrase by phrase, one utterance each, so pauses fall only where the punctuation is.
+// A phrase that has started is allowed to finish: cutting it off for the next one sounds jerky.
+// Only the newest waiting text is kept. A long text, or anything urgent, gives way after a short breath.
+const phrases = s => [...s.matchAll(/([^.,!?:]+)([.,!?:]*)/g)].map(m => [m[1].trim(), /[.!?]/.test(m[2]) ? 380 : 190]).filter(p => p[0]);
+function speak(text, long, now) {
+  if (!sound || !touched) { ends = performance.now() + (long ? Math.min(6500, 700 + text.length * 62) : 0); return; }
+  if (said) { queued = [text, long]; if ((said.long || now) && !said.cut) { said.cut = true; self.speechSynthesis?.cancel(); cloud?.stop?.(); setTimeout(next, 160, said); } return; }
+  const code = lang ? 'en' : 'vi', v = voiceFor(code), me = said = { long }, parts = phrases(text);
+  if (!v && !cloud) { said = null; ends = performance.now() + (long ? Math.min(6500, 700 + text.length * 62) : 0); return; }
+  if (!v) { me.cap = setTimeout(next, 4000 + text.length * 130, me); return void cloud.speak(text, { language: code }).catch(() => { }).then(() => me.cut || next(me)); }
+  (function part(k) {
+    if (said !== me || me.cut) return; if (k >= parts.length) return next(me);
+    let over = false; const [t, gap] = parts[k], u = me.u = new SpeechSynthesisUtterance(t);
+    const end = () => { if (over) return; over = true; clearTimeout(me.cap); setTimeout(part, k + 1 < parts.length ? gap : 0, k + 1); };
+    u.voice = v; u.lang = v.lang; u.rate = .95; u.onend = u.onerror = end; me.cap = setTimeout(end, 2500 + t.length * 130); // some browsers never report the end
+    speechSynthesis.speak(u);
+  })(0);
 }
-const hush = () => { self.speechSynthesis?.cancel(); cloud?.stop?.(); };
+function next(me) { if (said !== me) return; clearTimeout(me.cap); said = null; const q = queued; queued = null; if (q) speak(...q); }
+const quiet = () => !said && performance.now() >= ends;
+const hush = () => { queued = null; ends = 0; if (said) { clearTimeout(said.cap); said = null; } self.speechSynthesis?.cancel(); cloud?.stop?.(); };
 function beep(...notes) { if (!sound || !touched) return; try { ac ||= new (self.AudioContext || self.webkitAudioContext)(); ac.resume(); notes.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .11; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .22); }); } catch { } }
 
 /* ---------- small pictures ---------- */
@@ -85,15 +99,17 @@ function look(moving) {
 }
 function homeOf(ids) { const dirs = ids.map(id => 'URFDLB'.split('').find(f => centre(G.st, f) === K3.pos[id].f)), c = [0, 0, 0]; dirs.forEach(f => NORMAL[f].forEach((v, k) => c[k] += v * 2)); return dirs.map(f => K3.idx[c + f]); }
 function sentence() {
-  const m = cur(); if (!m) return ''; if (G.note) return G.note;
-  if (m.s < 0) return G.id === 'turns' ? T('turnsG') : G.id === 'solve' ? T('mixG') : T('homeG', { n: G.id[1] });
+  const m = cur(); if (!m) return ''; if (G.note) return G.note; if (!G.i && /sync|paint/.test(G.kind)) return T('hold');
+  if (m.s < 0) return G.id === 'turns' ? T('turnsG') : G.id === 'solve' ? T('mixG') : T('homeG', { n: G.id[1], s: G.id[1] === '1' ? 'turn' : 'turns' });
   const S = STAGES[m.s]; return fill(L(m.k === 'y' ? FACEIT : S[m.k] || S.alg || S.g));
 }
 function announce() { // called whenever the marker reaches a new turn
   const m = cur(), p = G.tl[G.i - 1]; if (!m) return;
   const fresh = !p || p.c !== m.c, first = !p || p.s !== m.s, shown = G.arrow || G.playing || G.peek, word = shown ? L(MOVES[m.t]) : '';
-  const say = m.s < 0 ? (G.i ? '' : sentence()) : first ? fill(L(STAGES[m.s].g)) + ' ' + sentence() : fresh ? sentence() : '';
-  if (say || word) speak((say ? say + ' ' : '') + word, !!say); panel();
+  const real = !G.i && /sync|paint/.test(G.kind), line = m.s < 0 ? '' : fill(L(m.k === 'y' ? FACEIT : STAGES[m.s][m.k] || STAGES[m.s].alg || STAGES[m.s].g)), same = line === G.told;
+  if (line && m.k !== 'y') G.told = line;
+  const say = real ? sentence() + (m.s < 0 ? ' ' + T('mixG') : '') : m.s < 0 ? (G.i ? '' : sentence()) : first ? fill(L(STAGES[m.s].g)) + ' ' + sentence() : fresh && !same ? sentence() : '';
+  const w = G.playing && speed > 1 ? '' : word; if (say || w) speak((say ? say + ' ' : '') + w, !!say); panel();
 }
 function advance(from = 0, ms) { // play the turn under the marker
   if (anim || !cur()) return; const m = cur(); G.note = ''; G.peek = false; beep(330);
@@ -103,10 +119,16 @@ function arrive(m) {
   const n = cur();
   if (!n) return finish();
   if (G.stages && n.s !== m.s) { beep(523, 659, 784); party(); if (m.s >= 0) { G.note = fill(L(STAGES[m.s].win)); speak(G.note, true); panel(); if (G.playing) return filmNext(2600); setTimeout(() => { if (G?.note && !G.playing) { G.note = ''; announce(); } }, 2600); return; } }
-  announce(); if (G.playing) filmNext();
+  if (!G.playing) return announce();
+  panel(); const g = G; clearTimeout(timer); (function wait() { if (G !== g || !G.playing) return; if (!quiet()) return void (timer = setTimeout(wait, 60)); announce(); filmNext(); })();
 }
 let timer = 0;
-function filmNext(wait) { clearTimeout(timer); const g = G; timer = setTimeout(function go() { if (G !== g || !G.playing) return; if (G.note && wait) { G.note = ''; wait = 0; announce(); } const left = sound ? talkEnd - performance.now() : 0; if (left > 60) return void (timer = setTimeout(go, left)); advance(); }, wait || SPEED[speed][1]); }
+function filmNext(wait) { // the turn starts with its own name, but after any longer sentence
+  clearTimeout(timer); const g = G; timer = setTimeout(function go() {
+    if (G !== g || !G.playing) return; if (!quiet() && (wait || !said || said.long)) return void (timer = setTimeout(go, 60));
+    if (G.note && wait) { G.note = ''; announce(); return filmNext(); } advance();
+  }, wait || SPEED[speed][1]);
+}
 function play(on) { if (!G?.tl) return; G.playing = on; clearTimeout(timer); if (on) { if (!cur()) seek(0); announce(); filmNext(); } else hush(); panel(); }
 function seek(i) { anim = null; clearTimeout(timer); G.note = ''; G.i = Math.max(0, Math.min(i, G.tl.length)); G.st = stateAt(G.i); save(); panel(); }
 function back() { if (anim || !G.i) return; play(false); const p = G.tl[G.i - 1], t = Cube.invTok(p.t); animate(t, 420, 0, () => { G.i--; G.st = stateAt(G.i); save(); announce(); }); }
@@ -176,15 +198,15 @@ function drop(d) {
 function start(id, kind = {}) { hush(); anim = null; bits = []; clearTimeout(timer); G = kind.saved || build(id, kind); G.look = look; G.tap = () => { if (G.arrow || G.peek) nextTurn(); }; G.st = stateAt(G.i); playScreen(); announce(); }
 
 /* ---------- colour game ---------- */
-function colorGame() {
-  G = { id: 'colors', keep: true, st: K3.run(K3.solved, mix(20)), n: 0 }; let want;
+function colorGame(n = 0) {
+  G = { id: 'colors', keep: true, st: K3.run(K3.solved, mix(20)), n }; let want;
   const ask = () => { const seen = [...new Set(view.hits.map(h => K3.color(G.st, h.i)))].filter(f => f !== want); want = pick(seen.length ? seen : ['U']); say(T('tapcolor', { c: name(want) }), name(want)); speak(T('tapcolor', { c: name(want) })); };
-  const say = (a, b, f = want) => { $('#p-say').textContent = a; $('#p-word').innerHTML = `<i class="dot" style="background:${PAINT[col[f]]}"></i>${b}`; };
+  const say = (a, b) => { $('#p-say').textContent = a; $('#p-word').innerHTML = `<i class="dot" style="background:${PAINT[col[want]]}"></i>${b}`; };
   app.innerHTML = `<div class="play"><div class="cv"><canvas id="cv" role="img" aria-label="Rubik 3x3"></canvas></div><div class="path">${'<i></i>'.repeat(8)}</div><div class="pan"><div class="say">${bi()}<div><p id="p-say" aria-live="polite"></p><h2 id="p-word"></h2></div></div><div class="ctl" style="margin-top:0"><button class="film" id="c-say">${ic('on')}${T('hear')}</button></div></div></div>`;
-  mount({ pitch: .55 }); view.draw({ cube: K3, st: G.st, col });
+  $$('.path i').slice(0, n).forEach(e => e.style.setProperty('--p', '100%')); mount({ pitch: .55 }); view.draw({ cube: K3, st: G.st, col });
   $('#c-say').onclick = () => speak(T('tapcolor', { c: name(want) }));
-  G.tap = h => { if (G.lock) return; const f = K3.color(G.st, h.i); G.lock = true; if (f === want) { G.n++; $$('.path i')[G.n - 1].style.setProperty('--p', '100%'); beep(523, 784); say(T('yes'), name(f)); speak(T('yes') + ' ' + name(f)); } else { beep(240); say(T('thatis', { c: name(f) }), name(f), f); speak(T('thatis', { c: name(f) })); }
-    const g = G; setTimeout(() => { if (G !== g) return; G.lock = false; if (G.n >= 8) { G.tl = null; return win(); } if (f === want) animate(pick(['U', 'R', 'F', "U'", "R'"]), 500, 0, function () { }), Object.assign(anim, { end: (t => () => { G.st = K3.turn(G.st, { a: t.a, layers: t.layers, q: Math.round(t.to / (Math.PI / 2)) }); setTimeout(ask, 60); })(anim) }); else { say(T('tapcolor', { c: name(want) }), name(want)); speak(T('tapcolor', { c: name(want) })); } }, 1300); };
+  G.tap = h => { if (G.lock) return; const f = K3.color(G.st, h.i); G.lock = true; if (f === want) { G.n++; $$('.path i')[G.n - 1].style.setProperty('--p', '100%'); beep(523, 784); say(T('yes'), ''); speak(T('yes'), false, true); } else { beep(240); say(T('retry'), name(want)); speak(T('retry'), false, true); }
+    const g = G; setTimeout(() => { if (G !== g) return; G.lock = false; if (G.n >= 8) { G.tl = null; return win(); } if (f === want) animate(pick(['U', 'R', 'F', "U'", "R'"]), 500, 0, function () { }), Object.assign(anim, { end: (t => () => { G.st = K3.turn(G.st, { a: t.a, layers: t.layers, q: Math.round(t.to / (Math.PI / 2)) }); setTimeout(ask, 60); })(anim) }); else say(T('tapcolor', { c: name(want) }), name(want)); }, 1300); };
   const win = () => { G.playing = false; done.colors = 1; store.set('done', done); party(); beep(523, 659, 784, 1047); speak(T('great')); dlg.innerHTML = `<div class="win">${bi(1)}<h2>${T('great')}</h2><div class="act"><button id="w-again">${T('replay')}</button><button class="big" id="w-next">${T('next')}</button></div></div>`; $('#w-again').onclick = () => { dlg.close(); colorGame(); }; $('#w-next').onclick = () => { dlg.close(); go('turns'); }; dlg.showModal(); };
   ask();
 }
@@ -192,10 +214,10 @@ function colorGame() {
 /* ---------- whole cube: three ways in ---------- */
 function solveMenu() {
   G = { id: 'menu', st: K3.run(K3.solved, "R U F' L D"), idle: true }; const old = store.get('solve', null);
-  app.innerHTML = `<div class="play"><div class="cv"><canvas id="cv" role="img" aria-label="Rubik 3x3"></canvas></div><div class="path" hidden></div><div class="pan"><h2>${T('g3')}</h2>${old ? `<button class="big" id="m-old">${T('next')} (${old.i} / ${old.tl.length})</button>` : ''}
+  app.innerHTML = `<div class="play"><div class="cv"><canvas id="cv" role="img" aria-label="Rubik 3x3"></canvas></div><div class="path" hidden></div><div class="pan"><h2>${T('g3')}</h2>${old ? `<button class="big" id="m-old">${T('resume')} (${old.i} / ${old.tl.length})</button>` : ''}
   ${['scr', 'sync', 'paint'].map(k => `<button class="tile wide" id="m-${k}" style="box-shadow:none"><span><b>${T(k)}</b><small>${T(k + 'T')}</small></span></button>`).join('')}</div></div>`;
   mount(); $('#m-old')?.addEventListener('click', () => start('solve', { saved: { id: 'solve', arrow: true, stages: true, ...old } }));
-  $('#m-scr').onclick = () => start('solve', { k: 'scr' }); $('#m-sync').onclick = () => { start('solve', { k: 'sync' }); G.note = T('hold'); panel(); speak(G.note, true); }; $('#m-paint').onclick = paintScreen;
+  $('#m-scr').onclick = () => start('solve', { k: 'scr' }); $('#m-sync').onclick = () => { start('solve', { k: 'sync' }); }; $('#m-paint').onclick = paintScreen;
 }
 function paintScreen() {
   const saved = store.get('paint', null); G = { id: 'paint', keep: true, st: saved || K3.solved.map(i => K3.pos[i].type === 'm' ? i : null) }; let brush = 'U';
@@ -258,7 +280,7 @@ function head() {
   for (const [i, k] of [[0, 'vi'], [1, 'en']]) $('#t-' + k).onclick = () => { if (lang === i) return; lang = i; store.set('lang', i); refresh(); if (G.tl) announce(); };
 }
 function refresh() { // same place, new language or colours
-  const id = G?.id; if (G?.tl) { const v = { yaw: view.yaw, pitch: view.pitch }; G.playing = false; clearTimeout(timer); G.note = ''; playScreen(); Object.assign(view, v); } else ({ home: homeScreen, menu: solveMenu, paint: paintScreen, colors: colorGame })[id]?.(); head();
+  const id = G?.id; if (G?.tl) { const v = { yaw: view.yaw, pitch: view.pitch }; G.playing = false; clearTimeout(timer); G.note = ''; playScreen(); Object.assign(view, v); } else ({ home: homeScreen, menu: solveMenu, paint: paintScreen, colors: () => colorGame(G.n % 8) })[id]?.(); head();
 }
 function go(id) { if (location.hash.slice(1) === id) route(); else location.hash = id; }
 function route() {

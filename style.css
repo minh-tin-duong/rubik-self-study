@@ -63,3 +63,5 @@ dialog h2{font-size:30px;margin-bottom:6px}dialog h3{font-size:18px;margin:18px 
 @media(max-height:520px) and (min-width:560px){.play{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,48%)}.pan{max-height:none;background:none;gap:8px}.say svg{display:none}.say{grid-template-columns:1fr;padding:8px 14px}.strip svg{width:36px}.ctl .go,.ctl .film{min-height:50px}.ctl button{min-height:44px;flex-direction:row}}
 @media(min-width:821px),(max-height:520px) and (min-width:560px){.play{background:linear-gradient(var(--sun) 70%,var(--table) 70%)}.play .cv{background:none}}
 .dot{display:inline-block;width:1.5em;height:1.1em;border-radius:.3em;border:3px solid var(--ink);vertical-align:-.15em;margin-right:.4em}
+@media(max-height:520px) and (min-width:560px){.pan{padding:2px 16px 8px;gap:6px}.say p{font-size:16px;line-height:1.25}.say h2{font-size:21px}.scrub{height:30px}.pal button{height:44px}.two button{min-height:44px}.pan>.big{min-height:50px;flex:none}.strip{padding:4px}.strip svg{width:32px}}
+@media(max-width:400px){.six{gap:6px}.six button{font-size:13px}}

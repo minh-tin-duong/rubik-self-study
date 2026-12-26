@@ -56,7 +56,7 @@ const shortest = list => list.filter(Boolean).sort((a, b) => flat(a).length - fl
 // One small goal at a time: returns chunks that place the next piece (or finish the stage).
 const STEP = [
   st => { const n = petals(st), r = search(st, [['F'], ["F'"], ['R'], ["R'"], ['L'], ["L'"], ['U'], ["U'"], ['y'], ["y'"]], s => petals(s) > n, 6); return r && chunks(['alg', r]); },
-  st => { const n = crossN(st), r = search(st, [['U'], ["U'"], ['y'], ["y'"], ['F', 'F']], s => crossN(s) > n && petals(s) + crossN(s) === 4, 6); return r && chunks(['U', r.slice(0, -2)], ['alg', r.slice(-2)]); },
+  st => { const n = crossN(st), r = search(st, [['U'], ["U'"], ['y'], ["y'"], ['F', 'F']], s => crossN(s) > n && petals(s) + crossN(s) === 4, 6); if (!r) return null; const c = []; r.slice(0, -2).forEach(m => { const k = m[0]; c.at(-1)?.[0] === k ? c.at(-1)[1].push(m) : c.push([k, [m]]); }); return chunks(...c, ['alg', r.slice(-2)]); },
   st => {
     const n = cornerN(st), c = [];
     for (const y of TURN.y) for (const u of TURN.U) for (let k = 1, m = []; k < 6; k++) { m = m.concat(MAGIC); const s = K3.run(st, [...y, ...u, ...m]); if (cornerN(s) > n && crossN(s) === 4) { c.push(chunks(['y', y], ['U', u], ...Array(k).fill(['alg', MAGIC]))); break; } }
