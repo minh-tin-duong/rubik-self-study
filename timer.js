@@ -26,7 +26,7 @@ const Times = {
 };
 
 function Timer(e) { // e: the parts of the app that this screen uses
-  const { $, $$, app, dlg, T, ic, store, show, still, label } = e, HOLD = 300, LEAST = 1500, LOOK = 15000, FAST = '#1553d6', MEAN = '#e07a1f';
+  const { $, $$, app, dlg, T, ic, store, show, still, label } = e, HOLD = 300, LEAST = 1500, LOOK = 15000, FAST = '#1553d6', MEAN = '#7d8696';
   let kind = store.get('timeKind', 0) ? 1 : 0, look = store.get('timeLook', false), st = 'idle', t0 = 0, seen = 0, wait = 0, raf = 0, lock = null, scr = {}, last = null, gone = null, note = '', quiet = 0, beeps = 0;
   const key = n => 'times' + n, load = n => { const l = store.get(key(n), []); return Array.isArray(l) ? l : []; }, mine = () => load(e.size).filter(s => s[4] === kind);
   const best = () => Math.min(Times.best(mine()), kind && store.get('best' + e.size, 0) || Infinity), same = (a, b) => a[2] === b[2] && a[0] === b[0] && a[4] === b[4];
