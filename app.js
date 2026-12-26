@@ -478,7 +478,7 @@ function photoScreen(P = { list: [], mode: 'take', n: size }) {
 const inQuad = (q, s, t) => Photo.warp(q)(s, t);
 function thumb(c, s, grid) { // the read colours, or the photo itself until they are known
   c.width = c.height = 120; const x = c.getContext('2d'); if (!grid) { const w = s.big.width, h = s.big.height, X = s.quad.map(q => q[0] * w), Y = s.quad.map(q => q[1] * h), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), z = Math.min(w, h, Math.max(x1 - x0, y1 - y0) * 1.12), at = (a, b, m) => Math.max(0, Math.min(m - z, (a + b - z) / 2)); return x.drawImage(s.big, at(x0, x1, w), at(y0, y1, h), z, z, 0, 0, 120, 120); }
-  x.fillStyle = PLASTIC[BODY].seam; x.fillRect(0, 0, 120, 120); const n = Math.sqrt(grid.length), z = 114 / n, e = 12 / n; grid.forEach((f, k) => { x.fillStyle = tone(col[f]); x.fillRect(3 + e / 2 + k % n * z, 3 + e / 2 + (k / n | 0) * z, z - e, z - e); });
+  x.fillStyle = PLASTIC[BODY].tile; x.fillRect(0, 0, 120, 120); const n = Math.sqrt(grid.length), z = 114 / n, e = 12 / n; grid.forEach((f, k) => { x.fillStyle = tone(col[f]); x.fillRect(3 + e / 2 + k % n * z, 3 + e / 2 + (k / n | 0) * z, z - e, z - e); });
 }
 function adjust(cv, s, P, grid) { // the photo with the grid on it: drag corners, or tap a square once colours are known
   let box, hold = -1; const n = P.n, X = s.quad.map(q => q[0]), Y = s.quad.map(q => q[1]), cut = (l, lo = Math.min(...l), hi = Math.max(...l), m = grid ? (hi - lo) * .22 : 1) => [Math.max(0, lo - m), Math.min(1, hi + m)], [x0, x1] = cut(X), [y0, y1] = cut(Y); // close up once the cube is found
@@ -523,7 +523,7 @@ function colorDialog(first) { // first: asked once, before anything else, so tha
 const tabs = k => `<nav class="tabs"><button data-t="home" aria-current="${!k}">${T('tabSolve')}</button><button data-t="kids" aria-current="${!!k}">${T('tabKids')}</button></nav>`;
 const tabClicks = () => $$('.tabs button').forEach(b => b.onclick = () => go(b.dataset.t));
 const saved = (n = size) => { const s = store.get(slot(n), null); return s?.tl?.length && s.st0?.length === 6 * n * n && s.i < s.tl.length && s.kind !== 'sync' ? s : null; };
-const grid = n => { const z = 28 / n; return `<svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="5" fill="${PLASTIC[BODY].seam}"/>${Array.from({ length: n * n }, (_, i) => `<rect x="${(1 + i % n * z + .7).toFixed(2)}" y="${(1 + (i / n | 0) * z + .7).toFixed(2)}" width="${(z - 1.4).toFixed(2)}" height="${(z - 1.4).toFixed(2)}" rx="1.2" fill="${tone(col['URFLDB'[(i * 5 + (i / n | 0) * 2) % 6]])}"/>`).join('')}</svg>`; };
+const grid = n => { const z = 28 / n; return `<svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="5" fill="${PLASTIC[BODY].tile}"/>${Array.from({ length: n * n }, (_, i) => `<rect x="${(1 + i % n * z + .7).toFixed(2)}" y="${(1 + (i / n | 0) * z + .7).toFixed(2)}" width="${(z - 1.4).toFixed(2)}" height="${(z - 1.4).toFixed(2)}" rx="1.2" fill="${tone(col['URFLDB'[(i * 5 + (i / n | 0) * 2) % 6]])}"/>`).join('')}</svg>`; };
 const BUSY = "R U F' L D B' Rw U Lw' Fw R";
 function homeScreen() { // for everyone: pick a size, take a random cube or your own, then one guide
   const n = size, K = Cube.of(n), S = steps(n), old = saved(), first = s => fill(L(s.g)).match(/^[^.。]+[.。]/)[0], turns = n > 3 ? [...new Set(['R', 'Rw', ...n === 5 ? ['3R'] : [], ...n > 4 ? ['3Rw'] : [], ...n > 5 ? ['3R'] : [], 'L', 'Lw', 'U', 'Uw', 'D', 'F', 'x', 'y', 'z'])] : Object.keys(MOVES).filter(k => k[0] !== 'B');
