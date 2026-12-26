@@ -291,3 +291,4 @@ dialog h2{text-wrap:balance}dialog .how{margin:14px 0 6px}dialog .how li{margin:
 .by{font-size:13px;line-height:18px;text-align:center;color:var(--quiet)}.intro>.by{margin-top:-6px}dialog .by{margin-top:14px}
 @media(min-width:621px) and (min-height:521px) and (max-height:719px){.practice{gap:18px}.intro{gap:12px;padding-bottom:10px}dialog:has(.pre) h2{margin-top:-12px}dialog:has(.pre) h3{margin:14px 0 8px}dialog:has(.pre) .pre canvas{width:66px;height:66px}dialog:has(.pre) .each{margin-top:12px}dialog:has(.pre) .by{margin-top:8px}dialog:has(.pre) .act.end{margin-top:10px}} /* a tablet held sideways: whole pages, without scrolling */
 @media(min-width:821px) and (orientation:portrait){.hero .sizes,.ways,.links{max-width:440px}}
+.by a.new{display:inline-block;min-height:0;margin:-12px -6px;padding:12px 6px;font-size:inherit;line-height:inherit;color:var(--act);font-weight:700;text-decoration:none;white-space:nowrap}
