@@ -407,7 +407,7 @@ document.addEventListener('visibilitychange', () => { // a locked phone or anoth
 });
 function photoScreen(P = { list: [], mode: 'take', n: size }) {
   const n = P.n ||= size, K = Cube.of(n), big = n > 3, q = n * n, heart = n % 2 ? q >> 1 : -1; // heart: the middle square, if there is one
-  const calm = G?.id === 'photo' && $('.play') ? ' calm' : ''; if (P.mode !== 'live') stopCam(); album.keep(P); const mid = f => K.pos.findIndex(p => p.f === f && p.type === 'm'), R = P.res, full = P.list.length === 6;
+  const calm = G?.id === 'photo' && $('.play') ? ' calm' : ''; if (P.mode !== 'live' && !(P.cam && P.say === 'photoBusy')) stopCam(); album.keep(P); const mid = f => K.pos.findIndex(p => p.f === f && p.type === 'm'), R = P.res, full = P.list.length === 6;
   G = { id: 'photo', keep: true, P, K, st: R ? R.raw.map(mid) : K.solved.map(i => K.pos[i].c.filter(v => v).length === 1 ? i : null) }; const again = o => photoScreen(Object.assign(P, o));
   const fix = P.mode === 'fix', live = P.mode === 'live', shot = P.list[P.k], again1 = P.redo >= 0, ready = full && R && !fix && !live && !again1, labels = fix && R, pick = ready && R.pick, done6 = ready && R.ok && R.raw.every((c, i) => c === K.pos[i].f); // already solved: nothing to guide
   const msg = P.say || (fix ? labels ? 'photoCell' : 'photoFix' : ready ? pick ? 'photoPick' : done6 ? 'already' : R.ok ? 'photoOk' : 'photoBad' : 'photoG'), line = T(msg, { n: L(COUNT[6 - P.list.length] || COUNT[0]), c: msg === 'photoNeed' ? P.gone.map(c => NAMES[c][lang]).join([', màu ', ', ', '、', ', '][lang]) : P.mid ? NAMES[P.mid][lang] : '' }) + (P.tip ? sp() + T(P.tip) : '');
