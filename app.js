@@ -76,7 +76,8 @@ const rel = (s, id, K = kub(), lit) => { // the pieces a step is about; the othe
 const TOP = [...FIN, ...FIN, 'U', ...FIN, ...FIN, ...FIN, ...FIN, "U'"], PIC = [A('F F R R B B L L'), [], [], [], [...CYCLE, ...TOP, ...SUNE], CYCLE, TOP, []]; // how the cube looks when each step begins or ends
 const still = (cv, o, v = {}) => { const w = new View(cv, { flat: true, zoom: 1.12, ...v }); w.draw({ cube: K3, st: K3.solved, col, ...o }); return w; };
 const BACK = { yaw: Math.PI - .52, pitch: -.5, dy: .02 }; // straight from behind: the three sides the first picture does not show
-const show = html => { dlg.innerHTML = `<button class="x" aria-label="${T('shut')}">${ic('x')}</button>${html}`; $('.x').onclick = () => dlg.close(); if (!dlg.open) dlg.showModal(); }; // every panel can be closed
+const show = html => { dlg.innerHTML = `<button class="x" aria-label="${T('shut')}">${ic('x')}</button>${html}`; $('.x').onclick = () => dlg.close(); if (!dlg.open) dlg.showModal(); under(); }; // every panel can be closed
+const under = () => $('.act.end', dlg)?.classList.toggle('more', dlg.scrollHeight - dlg.clientHeight - dlg.scrollTop > 30); // something lies under the button: a small arrow says so
 const picStage = (cv, i, K = K3) => { const j = K.n > 3 ? i - 4 : i; still(cv, { cube: K, st: K.run(K.solved, PIC[j] || (i ? [] : ['x', 'x'])), rel: id => rel(i, id, K) }, j > 0 && j < 3 ? { pitch: -.5, dy: .02 } : {}); };
 
 /* ---------- the stage: one live cube ---------- */
@@ -509,13 +510,14 @@ function colorDialog(first) { // first: asked once, before anything else, so tha
     $$('.mark canvas').forEach((c, i) => { // tap a side right on the cube
       const w = still(c, { cube: K, st: K.solved }, i ? BACK : {}), N = NORMAL[face], a = N.findIndex(v => v), edge = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(p => { const v = [...p]; v.splice(a, 0, N[a]); return w.pt(v); });
       if (w.hits.some(h => h.p.f === face)) for (const [k, s] of [[8, '#fff'], [4, '#1553d6']]) { w.poly(edge); w.x.lineJoin = 'round'; w.x.lineWidth = k; w.x.strokeStyle = s; w.x.stroke(); }
-      c.onclick = e => { const h = w.hit(e.offsetX, e.offsetY); if (h) { face = h.p.f; draw(); } };
+      c.onclick = e => { const h = w.hit(e.offsetX, e.offsetY); if (h) pick(h.p.f); };
     });
     $('#k-swap').onclick = () => set({ ...col, U: col.D, D: col.U, R: col.L, L: col.R });
-    $$('.six button').forEach(b => b.onclick = () => { face = b.dataset.f; draw(); });
+    $$('.six button').forEach(b => b.onclick = () => pick(b.dataset.f));
     $$('.nine button').forEach(b => b.onclick = () => { const c = { ...col }, o = [...FACES].find(f => c[f] === b.dataset.c); if (o) c[o] = c[face]; c[face] = b.dataset.c; set(c); });
-    $('#k-ok').onclick = () => { store.set('col', col); dlg.close(); }; if (focus) $(focus, dlg)?.focus({ preventScroll: true }); dlg.scrollTop = y;
+    $('#k-ok').onclick = () => { store.set('col', col); dlg.close(); }; if (focus) $(focus, dlg)?.focus({ preventScroll: true }); dlg.scrollTop = y; under();
   };
+  const pick = f => { face = f; draw(); $('.nine').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }; // the colours to choose from come into view
   draw();
 }
 
@@ -575,7 +577,8 @@ function route() {
 addEventListener('hashchange', route);
 addEventListener('keydown', e => { if (!G?.tl || dlg.open || e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowRight') { e.preventDefault(); nextTurn(); } if (e.key === ' ' && !e.target.matches('button')) { e.preventDefault(); play(!G.playing); } if (e.key === 'ArrowLeft') { e.preventDefault(); back(); } });
 if (/^https/.test(location.protocol) || location.search === '?sw') { navigator.serviceWorker?.register('sw.js').catch(() => { }); navigator.serviceWorker?.addEventListener('controllerchange', keepVoice); keepVoice(); } // opens without a connection after the first visit
-dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); if (e.target.matches('.more')) dlg.scrollTo({ top: dlg.scrollTop + dlg.clientHeight * .6, behavior: calm.matches ? 'auto' : 'smooth' }); });
+dlg.addEventListener('scroll', under, { passive: true }); addEventListener('resize', under);
 if (sound) setTimeout(() => { load(code()).catch(() => { }); if (size > 3) load(code() + '-big').catch(() => { }); }, 900);
 self.__t = { get G() { return G; }, get anim() { return anim; }, start, advance, cur, photoScreen, get view() { return view; }, get col() { return col; } };
 route(); if (G.id === 'home' && !store.get('asked', false) && !store.get('col', null)) colorDialog(true);
