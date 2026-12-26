@@ -10,7 +10,7 @@ RESUELVE PASO A PASO
 
 USA TU PROPIO CUBO
 • Toma una foto de cada cara y la app lee los colores
-• La guía empieza justo desde tu cubo
+• La guía empieza exactamente con tu cubo
 • Las fotos se leen en tu dispositivo y nunca se envían a ningún lado
 
 ¿NO TIENES CUBO? JUEGA IGUAL
@@ -27,4 +27,4 @@ PARA iPHONE Y iPAD
 • Funciona sin conexión
 • Sin cuenta, sin anuncios, sin rastreo y sin compras
 
-Rubik Self Study es una app de aprendizaje independiente. No la hizo el dueño de la marca Rubik's Cube ni tiene relación con él.
+Rubik Self Study es una app de aprendizaje independiente. No la creó el titular de la marca Rubik's Cube ni tiene relación con él.

@@ -9,6 +9,6 @@ self.SCENES = (() => {
     { name: 'sizes', run: async () => { await RUN.hash('solve5'); await RUN.until(() => G().tl?.length && !G().mixing, 40000); await RUN.seek(top(8)); }, say: { vi: '3x3, 4x4,\n5x5 và 6x6', en: '3x3, 4x4,\n5x5 and 6x6', zh: '三阶、四阶\n五阶、六阶', es: '3x3, 4x4,\n5x5 y 6x6' } },
     { name: 'free', run: () => go('f-start', 'f-easy'), say: { vi: 'Không có khối thật?\nXoay ngay trên màn hình', en: 'No cube at hand?\nTurn this one', zh: '手边没有魔方？\n直接在屏幕上转', es: '¿No tienes un cubo?\nGira este' } },
     { name: 'colours', run: () => go('colors'), say: { vi: 'Trò chơi ngắn\nđể làm quen', en: 'Short games\nto get started', zh: '入门小游戏\n轻松上手', es: 'Juegos cortos\npara empezar' } },
-    { name: 'languages', run: () => go('stage1', 'stage4', 'lang'), say: { vi: 'Bốn ngôn ngữ,\ncó giọng đọc', en: 'Four languages,\neach with a voice', zh: '四种语言\n都有语音', es: 'Cuatro idiomas,\ntodos con voz' } }
+    { name: 'languages', run: () => go('stage1', 'stage4', 'lang'), say: { vi: 'Bốn ngôn ngữ,\nđều có giọng đọc', en: 'Four languages,\neach with a voice', zh: '四种语言\n都有语音', es: 'Cuatro idiomas,\ntodos con voz' } }
   ];
 })();
