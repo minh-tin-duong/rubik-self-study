@@ -134,7 +134,7 @@ function Timer(e) { // e: the parts of the app that this screen uses
   /* the screen */
   function screen() {
     leave(); const n = e.size, K = Cube.of(n); e.enter({ id: 'timer', K, st: K.solved });
-    app.innerHTML = `${e.tabs()}<section class="tm"><div class="tm-main"><p class="tm-what">${T(many ? 'tmWhatN' : 'tmWhat')}</p>
+    app.innerHTML = `${e.tabs()}<section class="tm"><div class="tm-main"><h1>${T('tmHead')}</h1><p class="tm-what">${T(many ? 'tmWhatN' : 'tmWhat')}</p>
     <div class="tm-pick"><div class="tm-seg" role="group" aria-label="${T('pickSize')}">${[3, 4, 5, 6].map(k => `<button data-n="${k}" aria-pressed="${k === n}">${label(k)}</button>`).join('')}</div><div class="tm-seg" role="group" aria-label="${T('tmWho')}">${['tm1', 'tmN'].map((k, i) => `<button data-k="${i}" aria-pressed="${!!i === many}">${T(k)}</button>`).join('')}</div></div>
     <div class="tm-spot"><div id="tm-pad" class="tm-pad" role="button" tabindex="0" aria-describedby="tm-hint"><button class="i" id="tm-x" hidden aria-label="${T('shut')}">${ic('x')}</button><b id="tm-time" role="timer">0.00</b><ol id="tm-places" class="tm-places" hidden></ol><p id="tm-hint" aria-live="polite"></p><small id="tm-key">${T('tmKey')}</small><div id="tm-round" hidden><button id="tm-back">${T('tmUndoTap')}</button><button id="tm-end"></button></div></div></div>
     <div id="tm-after" class="tm-after" hidden></div>
