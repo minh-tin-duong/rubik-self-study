@@ -1,7 +1,8 @@
 name: iPhone and iPad app
+# Runs once when a pull request is marked as ready, or by hand. While work goes on, ios/test.sh does the same on a Mac.
 on:
   pull_request:
-    paths-ignore: ['**.md']
+    types: [ready_for_review]
   workflow_dispatch:
 concurrency:
   group: ios-${{ github.ref }}
@@ -11,43 +12,16 @@ permissions:
 jobs:
   test:
     runs-on: macos-26
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: iphone, pick: 'iPhone 17 Pro Max|iPhone 17e' }
-          - { name: ipad, pick: 'iPad Pro 13|iPad mini' }
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Build for a real device, unsigned
-        if: matrix.name == 'iphone'
         run: |
           set -o pipefail
-          xcodebuild build -project ios/RubikSelfStudy.xcodeproj -scheme RubikSelfStudy -configuration Release -destination generic/platform=iOS -derivedDataPath release CODE_SIGNING_ALLOWED=NO 2>&1 | tee release.log | grep -E "error:|warning:|\*\* " | grep -v appintents
-          app=release/Build/Products/Release-iphoneos/RubikSelfStudy.app; find "$app" -maxdepth 2 | sort; du -sh "$app"; plutil -p "$app/Info.plist"
-      - name: Build the tests
-        run: |
-          set -o pipefail
-          xcodebuild build-for-testing -project ios/RubikSelfStudy.xcodeproj -scheme RubikSelfStudy -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning:|\*\* " | grep -vE "appintents|not stripping"
-      - name: Test on each simulator
-        run: |
-          set -o pipefail; ok=0
-          IFS='|' read -ra want <<< "${{ matrix.pick }}"
-          for w in "${want[@]}"; do
-            id=$(xcrun simctl list devices available | grep "$w" | tail -1 | grep -oE '[0-9A-F-]{36}'); n=$(echo "$w" | tr ' ' '-')
-            echo "=== $w $id"
-            xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b > /dev/null
-            xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
-            xcodebuild test-without-building -project ios/RubikSelfStudy.xcodeproj -scheme RubikSelfStudy -destination "id=$id" -derivedDataPath dd -resultBundlePath "$n.xcresult" -parallel-testing-enabled NO 2>&1 | tee "$n.log" | grep -E "error:|Test Case.*(passed|failed)|\*\* " || ok=1
-            xcrun xcresulttool export attachments --path "$n.xcresult" --output-path "shots/$n" > /dev/null || true
-            xcrun simctl shutdown "$id"
-          done
-          exit $ok
+          xcodebuild build -project ios/RubikSelfStudy.xcodeproj -scheme RubikSelfStudy -configuration Release -destination generic/platform=iOS -derivedDataPath release CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|warning:|\*\* " | grep -v appintents
+      - run: ios/test.sh out
+      - if: always()
+        run: cat out/problems.txt; rm -rf out/build out/*/result.xcresult
       - uses: actions/upload-artifact@v4
         if: always()
-        with:
-          name: shots-${{ matrix.name }}
-          path: |
-            shots
-            *.log
+        with: { name: pictures, path: out }

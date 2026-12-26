@@ -1,0 +1,38 @@
+#!/bin/bash
+# Builds the app and looks at every screen on new simulators, which are removed again at the end.
+#   ios/test.sh OUT [KIND ...]     KIND: phone small ipad mini (all four when left out); ONLY=RubikSelfStudyTests/AppTests picks tests
+# OUT gets one folder per simulator with the log, the result bundle and all pictures, and OUT/problems.txt.
+set -uo pipefail
+here=$(cd "$(dirname "$0")" && pwd); out=${1:?folder for the results}; shift; kinds=("$@"); [ ${#kinds[@]} -gt 0 ] || kinds=(phone small ipad mini)
+mkdir -p "$out"; out=$(cd "$out" && pwd); work=${WORK:-$out/build}; project=(-project "$here/RubikSelfStudy.xcodeproj" -scheme RubikSelfStudy)
+
+echo "Building"
+xcodebuild build-for-testing "${project[@]}" -destination 'generic/platform=iOS Simulator' -derivedDataPath "$work" CODE_SIGNING_ALLOWED=NO > "$out/build.log" 2>&1 || { grep -E "error:" "$out/build.log"; echo "The build failed: $out/build.log"; exit 1; }
+grep -E "/ios/.*warning:" "$out/build.log" | sort -u
+
+one() {
+  local kind=$1 model type runtime id dir="$out/$1"
+  case $kind in phone) model='iPhone .*Pro Max';; small) model='iPhone (SE|[0-9]+e)';; ipad) model='iPad Pro .?13';; mini) model='iPad mini';; *) echo "unknown kind $kind"; return 1;; esac
+  runtime=$(xcrun simctl list runtimes available | grep '^iOS' | tail -1 | grep -oE 'com\.apple\.CoreSimulator\.SimRuntime\.iOS[-0-9]+')
+  [ -n "$runtime" ] || { echo "No iOS simulator is installed in Xcode"; return 1; }
+  # the newest model of this kind that the runtime knows
+  type=; while read -r t; do id=$(xcrun simctl create "Rubik test $kind" "$t" "$runtime" 2>/dev/null) && { type=$t; break; }; done < <(xcrun simctl list devicetypes | grep -E "^$model" | grep -oE 'com\.apple\.CoreSimulator\.SimDeviceType\.[^)]+' | tail -r 2>/dev/null || true)
+  [ -n "$type" ] || { echo "No simulator for $kind"; return 1; }
+  mkdir -p "$dir"; echo "$kind: ${type##*.} on ${runtime##*.}" | tee "$dir/device.txt"
+  xcrun simctl bootstatus "$id" -b > /dev/null
+  xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+  xcodebuild test-without-building "${project[@]}" -destination "id=$id" -derivedDataPath "$work" -resultBundlePath "$dir/result.xcresult" -parallel-testing-enabled NO ${ONLY:+-only-testing:"$ONLY"} > "$dir/test.log" 2>&1; local ok=$?
+  xcrun xcresulttool export attachments --path "$dir/result.xcresult" --output-path "$dir/pictures" > /dev/null
+  xcrun simctl shutdown "$id"; xcrun simctl delete "$id"
+  grep -E "Test Case.*(passed|failed)" "$dir/test.log" | sed "s/^/$kind: /"
+  return $ok
+}
+
+bad=0; i=0
+while [ $i -lt ${#kinds[@]} ]; do # two at a time
+  one "${kinds[$i]}" & a=$!; b=; [ $((i + 1)) -lt ${#kinds[@]} ] && { one "${kinds[$((i + 1))]}" & b=$!; }
+  wait $a || bad=1; [ -z "$b" ] || wait $b || bad=1; i=$((i + 2))
+done
+for k in "${kinds[@]}"; do [ -f "$out/$k/test.log" ] && grep -E "error:" "$out/$k/test.log" | sed -E "s/^.*error: (-\[[^]]*\] : )?(failed - )?/$k: /" | sort -u; done > "$out/problems.txt"
+echo "$(wc -l < "$out/problems.txt" | tr -d ' ') problems, see $out/problems.txt"
+exit $bad
