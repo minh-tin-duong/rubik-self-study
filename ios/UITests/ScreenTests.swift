@@ -19,6 +19,13 @@ final class ScreenTests: XCTestCase {
         app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", text)).firstMatch
     }
 
+    /// The page may still be drawing when the Mac is busy, so wait for the button like a person would.
+    private func press(_ text: String) {
+        let it = button(text)
+        XCTAssertTrue(it.waitForExistence(timeout: 20), text)
+        it.tap()
+    }
+
     private func picture(_ name: String, after seconds: TimeInterval = 1.2) {
         Thread.sleep(forTimeInterval: seconds)
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -54,12 +61,12 @@ final class ScreenTests: XCTestCase {
     /// A real tap through: the guide, three turns, back home, continue where it was.
     func testGuideByTouch() {
         open()
-        button("Learn step by step").tap()
+        press("Learn step by step")
         let next = app.webViews.buttons["Turn"]
         XCTAssertTrue(next.waitForExistence(timeout: 10))
         for _ in 0..<3 where next.isEnabled { next.tap(); Thread.sleep(forTimeInterval: 2.5) }
         picture("touch-1-after-turns")
-        button("Home").tap()
+        press("Home")
         XCTAssertTrue(button("Continue").waitForExistence(timeout: 10))
         picture("touch-2-home-continue")
     }
@@ -114,7 +121,7 @@ final class ScreenTests: XCTestCase {
     /// The system sheet for choosing or taking photos opens from the page.
     func testUploadOpensThePhotoSheet() {
         open("photo")
-        button("Upload photos").tap()
+        press("Upload photos")
         picture("touch-3-upload-sheet", after: 3)
     }
 
@@ -122,7 +129,7 @@ final class ScreenTests: XCTestCase {
     func testCameraButton() {
         addUIInterruptionMonitor(withDescription: "camera") { alert in alert.buttons.element(boundBy: 1).tap(); return true }
         open("photo")
-        button("Take photos").tap()
+        press("Take photos")
         picture("touch-4-camera", after: 3)
         app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
         picture("touch-5-camera-after", after: 2)

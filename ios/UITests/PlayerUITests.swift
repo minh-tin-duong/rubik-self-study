@@ -19,6 +19,7 @@ final class PlayerUITests: XCTestCase {
     }
 
     private func button(_ text: String) -> XCUIElement { app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", text)).firstMatch }
+    private func press(_ text: String) { let it = button(text); XCTAssertTrue(it.waitForExistence(timeout: 20), text); it.tap() }
 
     /// What the page says now; waits until `ready` holds.
     @discardableResult
@@ -43,9 +44,9 @@ final class PlayerUITests: XCTestCase {
     }
 
     private func free(_ size: Int) throws {
-        button("\(size)x\(size)").tap()
-        button("Free play").tap()
-        button("Hard").tap()
+        press("\(size)x\(size)")
+        press("Free play")
+        press("Hard")
         let page = app.webViews.firstMatch.coordinate(withNormalizedOffset: .zero)
         var step = 0, drags = 0
         while drags < 400 {
@@ -55,7 +56,7 @@ final class PlayerUITests: XCTestCase {
             if drags == 12 { picture("player-finger-\(size)-middle") }
             let from = page.withOffset(CGVector(dx: p.x!, dy: p.y!)), to = page.withOffset(CGVector(dx: p.x! + p.u!, dy: p.y! + p.v!))
             from.press(forDuration: 0.02, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
-            if drags % 30 == 0 { button("Back").tap(); Thread.sleep(forTimeInterval: 0.6); button("Forward").tap(); Thread.sleep(forTimeInterval: 0.6) }
+            if drags % 30 == 0 { press("Back"); Thread.sleep(forTimeInterval: 0.6); press("Forward"); Thread.sleep(forTimeInterval: 0.6) }
         }
         let end = try probe { $0.open }
         print("PLAYER finger \(size)x\(size): \(drags) drags, \(end.missed ?? -1) missed")
@@ -70,13 +71,13 @@ final class PlayerUITests: XCTestCase {
     func testFree6() throws { try free(6) }
 
     func testGuide3() throws {
-        button("Learn step by step").tap()
+        press("Learn step by step")
         let start = try probe { $0.id == "solve" && !$0.busy && $0.turns > 0 }
         let turn = button("Turn").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         var p = start, taps = 0
         while !p.open, taps < start.turns + 40 {
             turn.tap(); taps += 1
-            if taps == 20 { button("Back").tap(); picture("player-guide-3-middle") }
+            if taps == 20 { press("Back"); picture("player-guide-3-middle") }
             p = try probe { !$0.busy }
         }
         let end = try probe(10) { $0.open }
