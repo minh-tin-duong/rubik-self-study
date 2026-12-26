@@ -8,6 +8,7 @@
 
 :root:lang(zh){--font:'Be Vietnam Pro','PingFang SC','Hiragino Sans GB','Noto Sans SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif;line-break:strict}:lang(zh) :is(h1,h2,b){letter-spacing:0}
 *{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%} /* an iPhone held sideways must not enlarge single lines */
 html,body{height:100%}
 body{margin:0;background:var(--room) fixed var(--wall);color:var(--ink);font:500 var(--t)/1.5 var(--font);display:flex;flex-direction:column;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 button{font:inherit;font-weight:700;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;border-radius:12px;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .12s,filter .15s,background-color .15s}
