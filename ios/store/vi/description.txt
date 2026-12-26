@@ -1,4 +1,4 @@
-Học giải khối lập phương, từng lần xoay một.
+Học giải khối Rubik, từng lần xoay một.
 
 Khối lớn trên màn hình chỉ cho bạn việc cần làm. Mỗi lần xoay đều có mũi tên, một câu ngắn và giọng đọc. Bạn làm theo với khối thật, hoặc chỉ dùng khối trên màn hình.
 
