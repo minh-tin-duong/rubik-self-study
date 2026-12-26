@@ -11,5 +11,7 @@ Open `RubikSelfStudy.xcodeproj` in Xcode, choose your team under Signing & Capab
 | `RubikSelfStudy/native.js` | Joins the page to those native parts |
 | `test.sh` | Builds the app and opens every screen in every language on new simulators: `ios/test.sh OUT` |
 | `sheets.py` | Puts those pictures side by side: `ios/sheets.py OUT` |
+| `release.sh` | Builds the signed app and, with `UPLOAD=1`, sends it to App Store Connect |
+| `store/` | Text of the App Store page in four languages; `store/pictures.js` makes its pictures |
 
-`UnitTests/Screens/states.js` lists all screens and what is checked on each. `UnitTests/Photos` holds six computer-made pictures of a cube.
+`UnitTests/Screens/states.js` lists all screens and what is checked on each; `scenes.js` beside it lists the six for the App Store. `UnitTests/Photos` holds six computer-made pictures of a cube.
