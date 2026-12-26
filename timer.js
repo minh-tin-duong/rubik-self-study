@@ -1,79 +1,89 @@
-// Timed practice: a scramble, a clock that starts and stops by touch, and every time kept on this device.
-// Times of one size are a list of [milliseconds, penalty, when, scramble, where]: penalty 1 is +2 seconds, 2 is DNF; where 0 is a real cube, 1 the cube on the screen.
+// The timer for real cubes: a clock that starts and stops by touch, for one player or for several around one screen, and every time kept on this device.
+// Times of one size are a list of [milliseconds, 0, when, scramble, where]: the second value held a competition penalty up to version 20 and is not used any more; where 0 is a real cube, 1 the cube on the screen (free play), 2 a round of several players: its second value is the list of all their times and the first one is the winner's.
 const Times = {
-  DNF: Infinity, of: s => s[1] === 2 ? Infinity : s[0] + (s[1] === 1 ? 2000 : 0),
+  of: s => s[0],
   mean: l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0,
-  average(list, n) { // the last n solves without the fastest and the slowest; one DNF counts as the slowest, two make the average a DNF
-    if (list.length < n) return 0; const t = list.slice(-n).map(Times.of).sort((a, b) => a - b).slice(1, -1); return t.at(-1) === Infinity ? Infinity : Times.mean(t);
-  },
+  average: (list, n) => list.length < n ? 0 : Times.mean(list.slice(-n).map(Times.of)), // the last n solves
   best: list => list.reduce((b, s) => Math.min(b, Times.of(s)), Infinity),
   day: ms => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); },
   days(list) { // one entry for each day of practice, oldest first
     const m = new Map(); for (const s of list) { const k = Times.day(s[2]); m.has(k) ? m.get(k).push(s) : m.set(k, [s]); }
-    return [...m].sort((a, b) => a[0] - b[0]).map(([day, l]) => { const ok = l.map(Times.of).filter(isFinite); return { day, list: l, best: ok.length ? Math.min(...ok) : Infinity, avg: ok.length ? Times.mean(ok) : Infinity }; });
+    return [...m].sort((a, b) => a[0] - b[0]).map(([day, l]) => { const t = l.map(Times.of); return { day, list: l, best: Math.min(...t), avg: Times.mean(t) }; });
   },
   streak(days, now) { // days in a row, up to today or yesterday
     const has = new Set(days.map(d => d.day)), d = new Date(Times.day(now)); if (!has.has(d.getTime())) d.setDate(d.getDate() - 1); let n = 0; while (has.has(d.getTime())) { n++; d.setDate(d.getDate() - 1); } return n;
   },
   text(ms, round) { // 12.34 or 1:02.34; a single time is cut off, an average is rounded, as in competitions
-    if (ms === Infinity) return 'DNF'; if (!ms) return '–'; const c = round ? Math.round(ms / 10) : Math.floor(ms / 10), two = v => String(v).padStart(2, '0'), s = Math.floor(c / 100), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+    if (!ms || ms === Infinity) return '–'; const c = round ? Math.round(ms / 10) : Math.floor(ms / 10), two = v => String(v).padStart(2, '0'), s = Math.floor(c / 100), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
     return (h ? h + ':' + two(m) + ':' + two(s % 60) : m ? m + ':' + two(s % 60) : s % 60) + '.' + two(c % 100);
   },
   KEEP: 5000,
   trim(list) { // the newest are kept, and the fastest of each kind for good
-    if (list.length <= Times.KEEP) return list; const cut = list.length - Times.KEEP, old = list.slice(0, cut), top = [0, 1].map(k => old.filter(s => s[4] === k && s[1] !== 2).sort((a, b) => Times.of(a) - Times.of(b))[0]).filter(Boolean); return [...top, ...list.slice(cut)];
+    if (list.length <= Times.KEEP) return list; const cut = list.length - Times.KEEP, old = list.slice(0, cut), top = [0, 1].map(k => old.filter(s => s[4] === k).sort((a, b) => Times.of(a) - Times.of(b))[0]).filter(Boolean); return [...top, ...list.slice(cut)];
   }
 };
 
 function Timer(e) { // e: the parts of the app that this screen uses
-  const { $, $$, app, dlg, T, ic, store, show, still, label } = e, HOLD = 300, BOUNCE = 300, LOOK = 15000, FAST = '#1553d6', MEAN = '#7d8696';
-  let kind = store.get('timeKind', 0) ? 1 : 0, look = store.get('timeLook', false), st = 'idle', t0 = 0, seen = 0, wait = 0, raf = 0, lock = null, scr = {}, last = null, gone = null, note = '', quiet = 0, beeps = 0;
+  const { $, $$, app, dlg, T, ic, store, show, still, label } = e, BOUNCE = 300, LOOK = 15000, FAST = '#1553d6', MEAN = '#7d8696';
+  let many = !!store.get('timeMany', false), kind = many ? 2 : 0, look = store.get('timePrep', true), mix = store.get('timeMix', false), st = 'idle', t0 = 0, seen = 0, wait = 0, raf = 0, lock = null, scr = {}, last = null, gone = [], note = '', quiet = 0, beeps = 0, taps = [], tapped = null, refresh = null;
   const key = n => 'times' + n, load = n => { const l = store.get(key(n), []); return Array.isArray(l) ? l : []; }, mine = () => load(e.size).filter(s => s[4] === kind);
-  const best = () => { const l = mine(); return Math.min(Times.best(l), kind && l.length && store.get('best' + e.size, 0) || Infinity); }, same = (a, b) => a[2] === b[2] && a[0] === b[0] && a[4] === b[4];
-  const add = (n, s) => { const l = load(n); l.push(s); l.sort((a, b) => a[2] - b[2]); store.set(key(n), Times.trim(l)); navigator.storage?.persist?.().catch(() => { }); }; // asks the browser not to clear the times
-  const change = (n, s, f) => store.set(key(n), load(n).flatMap(x => same(x, s) ? f(x) : [x]));
-  const record = (n, s, back) => { // free play shows its own best time: a deleted time must not stay the best, and one brought back counts again
-    if (s[4] !== 1) return; const was = store.get('best' + n, 0), top = Times.best(load(n).filter(x => x[4] === 1)); if (back ? !was || s[0] < was : Math.floor(was / 10) * 10 === s[0]) store.set('best' + n, top === Infinity ? 0 : top);
+  const best = () => { const l = mine(); return Math.min(Times.best(l), kind === 1 && l.length && store.get('best' + e.size, 0) || Infinity); };
+  const add = (n, ...l) => { store.set(key(n), Times.trim([...load(n), ...l].sort((a, b) => a[2] - b[2]))); navigator.storage?.persist?.().catch(() => { }); }; // asks the browser not to clear the times
+  const id = s => s[2] + '-' + s[0] + '-' + s[4];
+  const record = (n, l, back) => { // free play shows its own best time: a deleted time must not stay the best, and one brought back counts again
+    const top = Times.best(load(n).filter(x => x[4] === 1)); for (const s of l) { const was = store.get('best' + n, 0); if (s[4] === 1 && (back ? !was || s[0] < was : Math.floor(was / 10) * 10 === s[0])) store.set('best' + n, top === Infinity ? 0 : top); }
   };
+  const drop = l => { // deletes these times; gone keeps every deletion that can still be taken back, the newest last
+    const n = e.size, ids = new Set(l.map(id)); store.set(key(n), load(n).filter(x => !ids.has(id(x)))); record(n, l); gone.push(l); if (last && ids.has(id(last))) last = null; note = T('tmGoneN', { n: l.length }); face(); figures(); refresh?.();
+  };
+  const undo = () => { const l = gone.pop(); if (!l) return; add(e.size, ...l); record(e.size, l, true); if (!last && l.length === 1 && kind !== 1) last = l[0]; note = ''; face(); figures(); refresh?.(); };
   const date = (d, long) => new Intl.DateTimeFormat(document.documentElement.lang, long ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short' }).format(d);
   const scramble = fresh => { const n = e.size; return fresh || !scr[n] ? scr[n] = Cube.of(n).scramble(e.full[n]) : scr[n]; };
 
-  /* the clock */
+  const place = i => T('tmPlace', { n: document.documentElement.lang === 'en' ? i + (i % 100 > 10 && i % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][i % 10] || 'th') : i }), places = l => l.map((ms, i) => `<li><strong>${place(i + 1)}</strong>${Times.text(ms)}</li>`).join(''), crowd = n => n === 1 ? T('tm1') : T('tmPlayers', { n });
+
+  /* the clock: a tap starts the 15 seconds to look, the next one starts the clock, the next one stops it. With several players every tap is the next place, until the round is finished */
   const pad = () => $('#tm-pad'), busy = () => st === 'look' || st === 'run';
   const awake = on => { if (!on) { lock?.release?.().catch(() => { }); lock = null; } else navigator.wakeLock?.request('screen').then(l => { if (busy()) lock = l; else l.release(); }).catch(() => { }); };
   const loop = () => { cancelAnimationFrame(raf); if (!busy() || !pad()) return; const now = Date.now();
     if (st === 'run') $('#tm-time').textContent = Times.text(Math.max(10, now - t0)).slice(0, -1);
-    else { const left = LOOK - (now - seen); $('#tm-time').textContent = left > 0 ? Math.ceil(left / 1000) : left > -2000 ? '+2' : 'DNF'; const b = left <= 3000 ? 2 : left <= 7000 ? 1 : 0; if (b > beeps) { beeps = b; e.beep(...b > 1 ? [880, 880] : [880]); } }
+    else { const left = LOOK - (now - seen); $('#tm-time').textContent = Math.max(0, Math.ceil(left / 1000)); if (left <= 0 && pad().dataset.st !== 'over') { pad().dataset.st = 'over'; $('#tm-hint').textContent = T('tmOver'); } const b = left <= 0 ? 3 : left <= 3000 ? 2 : left <= 7000 ? 1 : 0; if (b > beeps) { beeps = b; e.beep(...[[], [880], [880, 880], [1047, 1047, 1047]][b]); } }
     raf = requestAnimationFrame(loop);
   };
   const face = () => { // what the pad shows in each state
-    const p = pad(); if (!p) return; const held = wait ? 'hold' : '', ready = wait === -1; p.dataset.st = ready ? 'ready' : held || st; document.body.classList.toggle('timing', busy()); if (busy() && !p.matches('.all')) p.parentNode.style.height = p.offsetHeight + 'px'; else if (!busy()) p.parentNode.style.height = ''; p.classList.toggle('all', busy()); // the page keeps its height, so nothing moves under the finger
-    p.classList.remove('won'); $('#tm-x').hidden = st !== 'look';
-    $('#tm-hint').textContent = ready ? T('tmReady') : note || (st === 'run' ? T('tmStop') : st === 'look' ? T('tmLook') : look ? T('tmInspGo') : T('tmHold')); const k = $('#tm-key'); k.hidden = busy() || !!wait || look && !note; k.classList.toggle('how', !!note); k.textContent = note ? T(look ? 'tmInspGo' : 'tmHold') : T('tmKey'); // under a message stands how to start again
-    if (!busy()) { $('#tm-time').textContent = last ? Times.text(Times.of(last)) : '0.00'; } $('#tm-time').classList.toggle('long', $('#tm-time').textContent.length > 5);
-    const a = $('#tm-after'); a.hidden = busy() || !(last || gone); a.innerHTML = gone ? `<button data-a="undo">${ic('back')}${T('tmUndo')}</button>` : last ? `<button data-a="1" aria-pressed="${last[1] === 1}">+2</button><button data-a="2" aria-pressed="${last[1] === 2}">DNF</button><button data-a="del">${ic('bin')}${T('tmDel')}</button>` : '';
-    a.querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.a, n = e.size; if (k === 'undo') { add(n, gone); last = gone; gone = null; note = ''; } else if (k === 'del') { change(n, last, () => []); gone = last; last = null; note = T('tmGone'); } else { const p = last[1] === +k ? 0 : +k; change(n, last, x => [[x[0], p, ...x.slice(2)]]); last = [last[0], p, ...last.slice(2)]; note = ''; } face(); figures(); });
+    const p = pad(); if (!p) return; p.dataset.st = st; document.body.classList.toggle('timing', busy()); if (busy() && !p.matches('.all')) p.parentNode.style.height = p.offsetHeight + 'px'; else if (!busy()) p.parentNode.style.height = ''; p.classList.toggle('all', busy()); // the page keeps its height, so nothing moves under the finger
+    const round = many && st === 'run', how = T(look ? 'tmInspGo' : 'tmHold'); p.classList.remove('won'); $('#tm-x').hidden = st !== 'look';
+    $('#tm-hint').textContent = note || (round ? T(taps.length ? 'tmTapNext' : 'tmTapFirst') : st === 'run' ? T('tmStop') : st === 'look' ? T('tmLook') : how); const k = $('#tm-key'); k.hidden = busy(); k.classList.toggle('how', !!note); k.textContent = note ? how : T('tmKey'); // under a message stands how to start again
+    if (!busy()) $('#tm-time').textContent = last ? Times.text(last[0]) : '0.00'; $('#tm-time').classList.toggle('long', $('#tm-time').textContent.length > 5);
+    const l = round ? taps : !busy() && many && last ? last[1] : []; $('#tm-places').innerHTML = places(l); $('#tm-places').hidden = !l.length; $('#tm-round').hidden = !round; $('#tm-back').hidden = !taps.length; $('#tm-end').textContent = T(taps.length ? 'tmEnd1' : 'tmCancel');
+    const a = $('#tm-after'), back = gone.length; a.hidden = busy() || !(last || back); a.innerHTML = (back ? `<button data-a="undo">${ic('back')}${T('tmUndo')}</button>` : '') + (last && many && t0 ? `<button data-a="on">${ic('play')}${T('tmGoOn')}</button>` : '') + (last ? `<button data-a="del">${ic('bin')}${T('tmDel')}</button>` : '');
+    a.querySelectorAll('button').forEach(b => b.onclick = () => ({ undo, on: goOn, del: () => drop([last]) })[b.dataset.a]());
   };
-  const press = () => { // a finger or the space bar goes down
-    if (st === 'run') { if (Date.now() - t0 >= BOUNCE) stop(); return; } if (Date.now() < quiet || wait) return; note = '';
-    if (st === 'idle' && look) { wait = 1; return; } wait = setTimeout(() => { wait = -1; face(); }, HOLD); face();
+  const press = at => { // a finger or the space bar goes down
+    const now = Date.now(); if (st === 'run') { if (now - t0 < BOUNCE) return; return many ? tap(now, at) : stop(now); } if (performance.now() < quiet || wait || st === 'look' && now - seen < BOUNCE) return; wait = 1;
   };
-  const lift = () => { if (!wait) return; const w = wait; wait = 0; if (st === 'idle' && look) { st = 'look'; seen = Date.now(); beeps = 0; last = gone = null; awake(1); face(); return loop(); } if (w === -1) return begin(); clearTimeout(w); note = T('tmLonger'); face(); };
-  const drop = () => { if (wait > 0) clearTimeout(wait); wait = 0; face(); };
-  const begin = () => { const over = st === 'look' ? Date.now() - seen - LOOK : -1; begin.pen = over < 0 ? 0 : over < 2000 ? 1 : 2; st = 'run'; note = ''; last = gone = null; t0 = Date.now(); e.hush(); awake(1); face(); loop(); };
-  const stop = () => {
-    const now = Date.now(), ms = Math.floor((now - t0) / 10) * 10, n = e.size, was = best(), had = mine().length; st = 'idle'; quiet = now + 500; awake(0); cancelAnimationFrame(raf);
-    last = [ms, begin.pen || 0, now, scramble().join(' '), 0]; add(n, last); scramble(1); const won = had && Times.of(last) < was; note = won ? T('record') : ''; face(); pad().classList.toggle('won', !!won); paper(); figures(); if (won) { e.beep(523, 659, 784, 1047); e.speak(T('great'), true); } else e.beep(660);
+  const lift = () => { if (!wait) return; wait = 0; if (st === 'look' || !look) return begin(); st = 'look'; seen = Date.now(); beeps = 0; note = ''; last = null; gone = []; awake(1); face(); loop(); };
+  const letGo = () => { wait = 0; };
+  const begin = () => { st = 'run'; note = ''; last = null; gone = []; taps = []; tapped = null; t0 = Date.now(); e.hush(); awake(1); face(); loop(); if (look) e.beep(660); };
+  const keepTime = (first, all, now, where) => { last = [first, all, now, mix ? scramble().join(' ') : '', where]; add(e.size, last); if (mix) scramble(1); };
+  const stop = now => {
+    const ms = Math.floor((now - t0) / 10) * 10, was = best(), had = mine().length; st = 'idle'; quiet = performance.now() + 500; awake(0); cancelAnimationFrame(raf);
+    keepTime(ms, 0, now, 0); const won = had && ms < was; note = won ? T('record') : ''; face(); pad().classList.toggle('won', !!won); paper(); figures(); if (won) { e.beep(523, 659, 784, 1047); e.speak(T('great'), true); } else e.beep(660);
   };
-  const leave = () => { if (wait > 0) clearTimeout(wait); cancelAnimationFrame(raf); awake(0); st = 'idle'; wait = 0; note = ''; last = gone = null; document.body.classList.remove('timing'); };
+  const tap = (now, at) => { // the next player is done. One finger that bounces is not two players, but two hands in different places are
+    if (tapped && now - tapped.now < BOUNCE && Math.hypot(at.x - tapped.x, at.y - tapped.y) < 70) return; tapped = { now, ...at }; taps.push(Math.floor((now - t0) / 10) * 10); face(); e.beep(taps.length === 1 ? 784 : 660); const l = $('#tm-places'); l.scrollTop = l.scrollHeight; l.lastChild.classList.add('fresh');
+  };
+  const finish = () => { const now = Date.now(); if (st !== 'run') return; if (!taps.length) return quit(); st = 'idle'; quiet = performance.now() + 500; awake(0); cancelAnimationFrame(raf); keepTime(taps[0], taps, now, 2); taps = []; note = ''; face(); paper(); figures(); };
+  const goOn = () => { const l = last, ids = id(l); store.set(key(e.size), load(e.size).filter(x => id(x) !== ids)); taps = [...l[1]]; last = null; gone = []; note = ''; st = 'run'; tapped = null; awake(1); figures(); face(); loop(); }; // finished too early: the clock never stopped
+  const leave = () => { cancelAnimationFrame(raf); awake(0); st = 'idle'; wait = 0; t0 = 0; note = ''; last = null; gone = []; taps = []; refresh = null; kind = many ? 2 : 0; document.body.classList.remove('timing'); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && busy()) awake(1); }); // the clock goes by the time of day, so it stays right in the background
-  const here = ev => pad() && !kind && !dlg.open && !ev.metaKey && !ev.ctrlKey && !ev.altKey;
-  addEventListener('keydown', ev => { if (!here(ev)) return; if (st === 'run') { ev.preventDefault(); if (!ev.repeat) press(); } else if (ev.key === 'Escape' && st === 'look') quit(); else if (ev.key === ' ' && !ev.target.matches('button,summary')) { ev.preventDefault(); if (!ev.repeat) press(); } });
-  addEventListener('keyup', ev => { if (pad() && ev.key === ' ' && wait) { ev.preventDefault(); lift(); } }); addEventListener('blur', () => { if (wait) drop(); });
+  const here = ev => pad() && !dlg.open && !ev.metaKey && !ev.ctrlKey && !ev.altKey, mid = { x: 0, y: 0 };
+  addEventListener('keydown', ev => { if (!here(ev)) return; const on = ev.target.matches('button,summary'); if (ev.key === 'Escape' && (st === 'look' || many && st === 'run')) st === 'look' ? quit() : finish(); else if (st === 'run' && !many || ev.key === ' ' && !on) { ev.preventDefault(); if (!ev.repeat) press(mid); } });
+  addEventListener('keyup', ev => { if (pad() && ev.key === ' ' && wait) { ev.preventDefault(); lift(); } }); addEventListener('blur', letGo);
   const quit = () => { leave(); face(); };
 
   /* the scramble for a real cube */
-  const paper = () => { const n = e.size, K = Cube.of(n), s = scramble(), b = $('#tm-scr'); if (!b) return; b.innerHTML = s.map(t => `<span>${t}</span>`).join(' '); still($('#tm-cube'), { cube: K, st: K.run(K.solved, s) }); };
+  const paper = () => { const n = e.size, K = Cube.of(n), s = scramble(), b = $('#tm-scr'); if (!b || !mix) return; b.innerHTML = s.map(t => `<span>${t}</span>`).join(' '); still($('#tm-cube'), { cube: K, st: K.run(K.solved, s) }); };
   const steps = () => { // the scramble as pictures, one turn at a time
     const n = e.size, K = Cube.of(n), s = scramble(); let i = 0;
     show(`<h2>${T('tmScr')} ${label(n)}</h2><div class="tm-film"><canvas data-w="230"></canvas><b id="tm-tok"></b><p id="tm-say" aria-live="polite"></p><small id="tm-pos"></small></div><div class="act two-up"><button id="tm-prev">${ic('back')}${T('back')}</button><button class="big" autofocus id="tm-next"></button></div>`);
@@ -83,12 +93,17 @@ function Timer(e) { // e: the parts of the app that this screen uses
 
   /* the figures, the days and the list */
   const tile = (v, k) => `<div><b>${v}</b><small>${k}</small></div>`;
+  const sums = (l, b) => tile(Times.text(b), T('best')) + [5, 12].filter(k => l.length >= k).map(k => tile(Times.text(Times.average(l, k), 1), T('tmAo', { n: k }))).join('') + tile(l.length, T('tmCount'));
   function figures() {
-    const l = mine(), n = l.length, box = $('#tm-fig'); if (!box) return; const b = best(), days = Times.days(l), now = Date.now(), today = days.at(-1)?.day === Times.day(now) ? days.at(-1) : null, before = days.filter(d => d.day < Times.day(now) && isFinite(d.avg)).at(-1), run = Times.streak(days, now);
-    box.innerHTML = tile(b === Infinity ? '–' : Times.text(b), T('best')) + tile(Times.text(Times.average(l, 5), 1), T('tmAo', { n: 5 })) + tile(Times.text(Times.average(l, 12), 1), T('tmAo', { n: 12 })) + tile(n, T('tmCount'));
-    const diff = today && before && isFinite(today.avg) ? before.avg - today.avg : 0, line = Math.abs(diff) >= 5 ? T(diff > 0 ? 'tmFaster' : 'tmSlower', { n: (Math.abs(diff) / 1000).toFixed(2), c: date(before.day) }) : '';
-    $('#tm-days').innerHTML = `<h2>${T('tmProg')}</h2>${!n ? `<p>${T('tmFirst')}</p>` : `<div class="tm-today"><b>${T('tmToday')}</b>${run > 1 ? `<span>${T('tmStreak', { n: run })}</span>` : ''}</div>${today ? `<div class="stats">${tile(today.list.length, T('tmCount'))}${tile(Times.text(today.best), T('tmBestD'))}${tile(Times.text(today.avg, 1), T('tmAvg'))}</div>` : `<p>${T('tmNone')}</p>`}${line ? `<p>${line}</p>` : ''}<div id="tm-chart"></div>${n >= 5 ? `<p class="tm-fine">${T('tmAvgIs')}</p>` : ''}<button class="big up" id="tm-all">${ic('speed')}${T('tmAll')}</button>`}<p class="tm-fine">${T('tmPrivate')}</p>`;
-    if (n) { chart(days.filter(d => isFinite(d.avg)).slice(-14)); $('#tm-all').onclick = list; }
+    if (many && $('#tm-days')) return rounds();
+    const l = mine(), n = l.length, box = $('#tm-fig'); if (!box) return; const b = best(), days = Times.days(l), now = Date.now(), today = days.at(-1)?.day === Times.day(now) ? days.at(-1) : null, before = days.filter(d => d.day < Times.day(now)).at(-1), run = Times.streak(days, now);
+    box.innerHTML = sums(l, b);
+    const diff = today && before ? before.avg - today.avg : 0, line = Math.abs(diff) >= 5 ? T(diff > 0 ? 'tmFaster' : 'tmSlower', { n: (Math.abs(diff) / 1000).toFixed(2), c: date(before.day) }) : '';
+    $('#tm-days').innerHTML = `<h2>${T('tmProg')}</h2>${!n ? `<p>${T('tmFirst')}</p>` : `<div class="tm-today"><b>${T('tmToday')}</b>${run > 1 ? `<span>${T('tmStreak', { n: run })}</span>` : ''}</div>${today ? `<div class="stats">${tile(today.list.length, T('tmCount'))}${tile(Times.text(today.best), T('tmBestD'))}${tile(Times.text(today.avg, 1), T('tmAvg'))}</div>` : `<p>${T('tmNone')}</p>`}${line ? `<p>${line}</p>` : ''}<div id="tm-chart"></div><button class="big up" id="tm-all">${ic('speed')}${T('tmAll')}</button>`}<p class="tm-fine">${T('tmPrivate')}</p>`;
+    if (n) { chart(days.slice(-14)); $('#tm-all').onclick = list; }
+  }
+  function rounds() { // several players: the newest rounds with all their places
+    const l = mine(); $('#tm-days').innerHTML = `<h2>${T('tmRounds')}</h2>${l.length ? `${l.slice(-3).reverse().map(s => `<div class="tm-one"><small>${date(s[2])} · ${crowd(s[1].length)}</small><ol class="tm-places">${places(s[1])}</ol></div>`).join('')}<button class="big up" id="tm-all">${ic('speed')}${T('tmAllR')}</button>` : `<p>${T('tmFirstR')}</p>`}<p class="tm-fine">${T('tmApart')}</p>`; if (l.length) $('#tm-all').onclick = list;
   }
   function chart(days) { // fastest and average time of each day of practice, the last 14 of them
     const box = $('#tm-chart'); if (!box) return; if (days.length < 2) { box.innerHTML = `<p class="tm-fine">${T('tmMore')}</p>`; return; }
@@ -100,37 +115,39 @@ function Timer(e) { // e: the parts of the app that this screen uses
     const plot = $('.tm-plot'), tip = $('.tm-tip'), at = ev => { const px = ev.clientX - plot.getBoundingClientRect().left, i = Math.max(0, Math.min(days.length - 1, Math.round((px - L - 6) / (W - L - R - 12) * (days.length - 1)))), d = days[i]; $('#tm-cross').setAttribute('d', `M${x(i)} ${Y0}V${Y1}`); tip.hidden = false; tip.innerHTML = `<b>${date(d.day, 1)}</b><span><i style="background:${MEAN}"></i>${T('tmAvg')} <b>${Times.text(d.avg, 1)}</b></span><span><i style="background:${FAST}"></i>${T('tmBestD')} <b>${Times.text(d.best)}</b></span>`; tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, x(i) + (x(i) > W / 2 ? -tip.offsetWidth - 12 : 12))) + 'px'; }, off = () => { tip.hidden = true; $('#tm-cross')?.setAttribute('d', ''); };
     plot.onpointermove = plot.onpointerdown = at; plot.onpointerleave = off;
   }
-  function list() { // every time, newest first, by day; each has its own delete button, and one tap opens a time to see its scramble or correct it
-    const n = e.size, rows = []; let left = 300, any = false; show(`<h2>${T('tmAll')}</h2><p>${label(n)} · ${T(kind ? 'tmScreen' : 'tmReal')}</p>${kind ? '' : `<p>${T('tmPen')}</p>`}<div class="tm-list">${Times.days(mine()).reverse().map(d => { const rows = d.list.slice().reverse().slice(0, Math.max(0, left)); left -= rows.length; return `<h3><b>${date(d.day, 1)}</b><span data-day="${d.day}"></span></h3>${rows.map(s => `<div class="tm-row" data-at="${s[2]}" data-ms="${s[0]}"><details><summary></summary></details><button data-a="del"></button></div>`).join('')}`; }).join('')}</div>`);
-    const redraw = () => { const m = new Map(Times.days(mine()).map(d => [d.day, d])); const top = best(); rows.forEach(f => f(top)); $$('.tm-list h3 span').forEach(h => { const d = m.get(+h.dataset.day); h.textContent = d ? `${T('tmBestD')} ${Times.text(d.best)} · ${T('tmAvg')} ${Times.text(d.avg, 1)}` : ''; }); };
-    $$('.tm-row').forEach(r => { let s = mine().find(x => x[2] === +r.dataset.at && x[0] === +r.dataset.ms), off = false; const d = r.firstChild, del = r.lastChild;
-      rows.push(top => { r.classList.toggle('off', off); del.innerHTML = off ? ic('back') + T('tmUndo') : ic('bin'); del.setAttribute('aria-label', `${T(off ? 'tmUndo' : 'tmDel')} ${Times.text(Times.of(s))}`);
-        d.innerHTML = `<summary><b>${Times.text(Times.of(s))}${s[1] === 1 ? ' <small>+2</small>' : ''}</b>${!off && Times.of(s) === top ? `<em>${T('best')}</em>` : ''}<span>${off ? T('tmGone') : new Intl.DateTimeFormat(document.documentElement.lang, { hour: 'numeric', minute: '2-digit' }).format(s[2])}</span></summary>${s[3] ? `<p class="tm-letters">${s[3]}</p>` : ''}${off || kind ? '' : `<div class="tm-fix"><button data-a="1" aria-pressed="${s[1] === 1}">+2</button><button data-a="2" aria-pressed="${s[1] === 2}">DNF</button></div>`}`;
-        d.querySelectorAll('.tm-fix button').forEach(b => b.onclick = () => { const k = +b.dataset.a, p = s[1] === k ? 0 : k; any = true; change(n, s, x => [[x[0], p, ...x.slice(2)]]); s = [s[0], p, ...s.slice(2)]; redraw(); }); });
-      del.onclick = () => { any = true; if (off) { add(n, s); record(n, s, true); } else { change(n, s, () => []); record(n, s); d.open = false; } off = !off; redraw(); }; });
-    redraw();
-    dlg.addEventListener('close', () => { if (!any) return; if (last && !(last = mine().find(x => x[2] === last[2]) || null)) note = ''; face(); figures(); }, { once: true });
+  function list() { // every time, newest first, by day. The bin deletes one; Select marks several or all of them; Undo takes the last deletion back
+    let pick = null; show(`<h2>${T(kind === 2 ? 'tmAllR' : 'tmAll')}</h2><p>${label(e.size)} · ${T(['tmReal', 'tmScreen', 'tmN'][kind])}</p><p id="tm-how"></p>${kind === 1 ? '<div class="stats four" id="tm-sum"></div><div id="tm-chart"></div>' : ''}<div class="tm-list"></div><div class="act end tm-bar"></div>`);
+    const hour = new Intl.DateTimeFormat(document.documentElement.lang, { hour: 'numeric', minute: '2-digit' });
+    const bar = () => { // the buttons below the list, always in view
+      const l = mine(), all = pick && pick.size === l.length, b = $('.tm-bar'), how = $('#tm-how'); how.textContent = !l.length ? T(['tmFirst', 'tmFirstS', 'tmFirstR'][kind]) : pick ? T('tmPick') : kind === 2 ? T('tmTapR') : l.some(s => s[3]) ? T('tmTap') : ''; how.hidden = !how.textContent;
+      b.innerHTML = pick ? `<button data-b="all">${T(all ? 'tmSelNo' : 'tmSelAll')}</button><button data-b="no">${T('tmCancel')}</button>${pick.size ? `<button class="big" data-b="del">${ic('bin')}${T('tmDelN', { n: pick.size })}</button>` : ''}` : `${gone.length ? `<button data-b="undo">${ic('back')}${T('tmUndo')} · ${T('tmGoneN', { n: gone.at(-1).length })}</button>` : ''}${l.length ? `<button data-b="sel">${T('tmSel')}</button>` : ''}`; b.hidden = !b.innerHTML;
+      const act = { all: () => { pick = new Set(all ? [] : l.map(id)); }, no: () => { pick = null; }, sel: () => { pick = new Set(); }, undo, del: () => { drop(l.filter(s => pick.has(id(s)))); pick = null; } }; b.querySelectorAll('button').forEach(x => x.onclick = () => { act[x.dataset.b](); draw(); });
+    };
+    const draw = () => { const all = mine(), top = best(), y = dlg.scrollTop; if (kind === 1) { $('#tm-sum').innerHTML = sums(all, top); $('#tm-sum').hidden = !all.length; const d = Times.days(all); $('#tm-chart').hidden = d.length < 2; if (d.length > 1) chart(d.slice(-14)); } let left = 300; // the newest 300 are shown; Select all takes the older ones too
+      $('.tm-list').innerHTML = Times.days(all).reverse().map(d => { const rows = d.list.slice().reverse().slice(0, Math.max(0, left)); left -= rows.length; return !rows.length ? '' : `<h3><b>${date(d.day, 1)}</b>${kind === 2 ? '' : `<span>${T('tmBestD')} ${Times.text(d.best)} · ${T('tmAvg')} ${Times.text(d.avg, 1)}</span>`}</h3>${rows.map(s => { const k = id(s), t = Times.text(s[0]), more = (kind === 2 ? `<ol class="tm-places">${places(s[1])}</ol>` : '') + (s[3] ? `<p class="tm-letters">${s[3]}</p>` : ''), line = `<b>${t}</b>${kind === 2 ? `<em>${crowd(s[1].length)}</em>` : s[0] === top ? `<em>${T('best')}</em>` : ''}<span>${hour.format(s[2])}</span>`;
+        return `<div class="tm-row" data-id="${k}">${pick ? `<button class="tm-line" role="checkbox" aria-checked="${pick.has(k)}"><i></i>${line}</button>` : `${more ? `<details><summary>${line}</summary>${more}</details>` : `<div class="tm-line">${line}</div>`}<button data-a="del" aria-label="${T('tmDel')} ${t}">${ic('bin')}</button>`}</div>`; }).join('')}`; }).join('');
+      $$('.tm-row').forEach(r => { const k = r.dataset.id, b = r.lastChild; b.onclick = pick ? () => { pick.has(k) ? pick.delete(k) : pick.add(k); b.setAttribute('aria-checked', pick.has(k)); bar(); } : () => { drop(mine().filter(s => id(s) === k)); draw(); }; });
+      bar(); dlg.scrollTop = y; dlg.dispatchEvent(new Event('scroll'));
+    }; draw();
   }
 
   /* the screen */
   function screen() {
     leave(); const n = e.size, K = Cube.of(n); e.enter({ id: 'timer', K, st: K.solved });
-    app.innerHTML = `${e.tabs()}<section class="tm${kind ? ' on-screen' : ''}"><div class="tm-main">
-    <div class="tm-pick"><div class="tm-seg" role="group" aria-label="${T('pickSize')}">${[3, 4, 5, 6].map(k => `<button data-n="${k}" aria-pressed="${k === n}">${label(k)}</button>`).join('')}</div><div class="tm-seg" role="group" aria-label="${T('tmKind')}">${['tmReal', 'tmScreen'].map((k, i) => `<button data-k="${i}" aria-pressed="${i === kind}">${T(k)}</button>`).join('')}</div></div>
-    ${kind ? `<div class="tm-card tm-go"><canvas id="tm-cube"></canvas><p>${T('tmPlayG')}</p><button class="big" id="tm-play">${ic('mix')}${T('tmPlay')}</button></div>`
-      : `<div class="tm-card tm-paper${n > 3 ? ' long' : ''}"><p>${T('tmFrom')}</p><canvas id="tm-cube"></canvas><p class="tm-letters${n > 4 ? ' many' : ''}" id="tm-scr" translate="no"></p><div class="tm-acts"><button id="tm-steps">${ic('play')}${T('tmSteps')}</button><button id="tm-new">${ic('mix')}${T('tmNew')}</button></div></div>
-    <div class="tm-spot"><div id="tm-pad" class="tm-pad" role="button" tabindex="0" aria-describedby="tm-hint"><button class="i" id="tm-x" hidden aria-label="${T('shut')}">${ic('x')}</button><b id="tm-time" role="timer">0.00</b><p id="tm-hint" aria-live="polite"></p><small id="tm-key">${T('tmKey')}</small></div></div>
+    app.innerHTML = `${e.tabs()}<section class="tm"><div class="tm-main"><p class="tm-what">${T(many ? 'tmWhatN' : 'tmWhat')}</p>
+    <div class="tm-pick"><div class="tm-seg" role="group" aria-label="${T('pickSize')}">${[3, 4, 5, 6].map(k => `<button data-n="${k}" aria-pressed="${k === n}">${label(k)}</button>`).join('')}</div><div class="tm-seg" role="group" aria-label="${T('tmWho')}">${['tm1', 'tmN'].map((k, i) => `<button data-k="${i}" aria-pressed="${!!i === many}">${T(k)}</button>`).join('')}</div></div>
+    <div class="tm-spot"><div id="tm-pad" class="tm-pad" role="button" tabindex="0" aria-describedby="tm-hint"><button class="i" id="tm-x" hidden aria-label="${T('shut')}">${ic('x')}</button><b id="tm-time" role="timer">0.00</b><ol id="tm-places" class="tm-places" hidden></ol><p id="tm-hint" aria-live="polite"></p><small id="tm-key">${T('tmKey')}</small><div id="tm-round" hidden><button id="tm-back">${T('tmUndoTap')}</button><button id="tm-end"></button></div></div></div>
     <div id="tm-after" class="tm-after" hidden></div>
-    <button id="tm-look" class="tm-switch" role="switch" aria-checked="${look}"><span>${T('tmInsp')}</span><i></i></button>`}
-    </div><div class="tm-side"><div class="stats four" id="tm-fig"></div><div class="tm-card" id="tm-days"></div></div></section>`;
+    <button id="tm-look" class="tm-switch" role="switch" aria-checked="${look}"><span>${T('tmInsp')}</span><i></i></button>
+    <details class="tm-mix"${mix ? ' open' : ''}><summary>${T('tmMix')}</summary><div class="tm-paper${n > 3 ? ' long' : ''}"><p>${T('tmFrom')}</p><canvas id="tm-cube"></canvas><p class="tm-letters${n > 4 ? ' many' : ''}" id="tm-scr" translate="no"></p><div class="tm-acts"><button id="tm-steps">${ic('play')}${T('tmSteps')}</button><button id="tm-new">${ic('mix')}${T('tmNew')}</button></div></div></details>
+    ${many ? '' : `<button class="new" id="tm-free">${T('tmNoCube')}${ic('next')}</button>`}
+    </div><div class="tm-side">${many ? '' : '<div class="stats four" id="tm-fig"></div>'}<div class="tm-card" id="tm-days"></div></div></section>`;
     e.tabClicks(); $('.tm').addEventListener('click', ev => { if (ev.detail) document.activeElement?.blur(); }); // after a click the space bar belongs to the clock again
-    $$('[data-n]', app).forEach(b => b.onclick = ev => { e.size = +b.dataset.n; screen(); if (!ev.detail) $(`.tm-seg [data-n="${e.size}"]`).focus({ preventScroll: true }); }); $$('[data-k]', app).forEach(b => b.onclick = ev => { kind = +b.dataset.k; store.set('timeKind', kind); screen(); if (!ev.detail) $(`.tm-seg [data-k="${kind}"]`).focus({ preventScroll: true }); });
-    if (kind) { still($('#tm-cube'), { cube: K, st: K.run(K.solved, scramble()) }); $('#tm-play').onclick = () => e.play(); } else {
-      const p = pad(); p.onpointerdown = ev => { if (ev.target.closest('#tm-x') || ev.button) return; ev.preventDefault(); document.activeElement?.blur(); try { p.setPointerCapture(ev.pointerId); } catch { } press(); }; p.onpointerup = lift; p.onpointercancel = drop; p.oncontextmenu = ev => ev.preventDefault();
-      $('#tm-x').onclick = quit; $('#tm-steps').onclick = steps; $('#tm-new').onclick = () => { scramble(1); paper(); }; $('#tm-look').onclick = () => { look = !look; store.set('timeLook', look); $('#tm-look').setAttribute('aria-checked', look); note = ''; face(); }; paper(); face();
-    }
-    figures();
+    $$('[data-n]', app).forEach(b => b.onclick = ev => { e.size = +b.dataset.n; screen(); if (!ev.detail) $(`.tm-seg [data-n="${e.size}"]`).focus({ preventScroll: true }); }); $$('[data-k]', app).forEach(b => b.onclick = ev => { many = b.dataset.k === '1'; store.set('timeMany', many); screen(); if (!ev.detail) $(`.tm-seg [data-k="${+many}"]`).focus({ preventScroll: true }); });
+    const p = pad(); p.onpointerdown = ev => { if (ev.target.closest('button') || ev.button) return; ev.preventDefault(); document.activeElement?.blur(); try { p.setPointerCapture(ev.pointerId); } catch { } press({ x: ev.clientX, y: ev.clientY }); }; p.onpointerup = lift; p.onpointercancel = letGo; p.oncontextmenu = ev => ev.preventDefault();
+    $('#tm-x').onclick = quit; $('#tm-end').onclick = finish; $('#tm-back').onclick = () => { taps.pop(); tapped = null; face(); }; $('#tm-steps').onclick = steps; $('#tm-new').onclick = () => { scramble(1); paper(); }; $('#tm-look').onclick = () => { look = !look; store.set('timePrep', look); $('#tm-look').setAttribute('aria-checked', look); note = ''; face(); };
+    $('#tm-free')?.addEventListener('click', () => e.go('free')); $('.tm-mix').ontoggle = ev => { mix = ev.target.open; store.set('timeMix', mix); paper(); }; paper(); face(); figures();
   }
-  let wide = innerWidth; addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; if (app.querySelector('.tm') && !busy() && !wait) { figures(); if (!kind) paper(); } });
-  return { screen, leave, add: (n, ms) => add(n, [Math.floor(ms / 10) * 10, 0, Date.now(), '', 1]), show: () => { kind = 1; store.set('timeKind', 1); e.go('timer'); } };
+  let wide = innerWidth; addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; if (app.querySelector('.tm') && !busy() && !wait) { figures(); paper(); } });
+  return { screen, leave, add: (n, ms) => add(n, [Math.floor(ms / 10) * 10, 0, Date.now(), '', 1]), list: f => { kind = 1; refresh = f; list(); } }; // list: the times of the cube on the screen, for free play
 }
