@@ -297,18 +297,19 @@ const layerName = (n, a, l) => { const top = l >= n / 2, d = top ? n - l : l + 1
 function tick() { // the click of a layer that falls into place
   navigator.vibrate?.(7); if (!sound || !touched) return; try { const a = audio(), b = a.createBuffer(1, a.sampleRate * .035, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / d.length * 9); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = .8; g.gain.value = .5; s.connect(f).connect(g).connect(a.destination); s.start(); } catch { }
 }
-let mixNow = false; // set by the timer: free play starts with a full scramble
 function freePlay() {
   stopCam(); hush(); anim = null; bits = []; clearTimeout(timer); const n = size, K = Cube.of(n), old = store.get('free' + n, null), ok = old?.st?.length === 6 * n * n, best = () => store.get('best' + n, 0);
   const g = G = { id: 'free', keep: true, K, st: ok ? old.st : K.solved, past: ok ? old.past : [], next: ok ? old.next : [], ms: ok ? old.ms : 0, level: ok ? old.level : '', on: ok && old.on, free: true }, live = () => G === g && $('#f-time'), keep = () => store.set('free' + n, { st: g.st, past: g.past.slice(-1500), next: g.next, ms: Math.round(g.ms), level: g.level, on: g.on });
   g.look = moving => !moving && !store.get('played', 0) ? { arrow: K.parse('U') } : {}; // shows what a turn is, until the first one
   app.innerHTML = `<div class="play"><div class="cv"><canvas id="cv" tabindex="0" role="img" aria-label="Rubik ${label(n)}"></canvas></div><div class="path" hidden></div><div class="pan free">
   <div class="stats"><div><b id="f-time">0:00</b><small>${T('time')}</small></div><div><b id="f-n">0</b><small>${T('moves')}</small></div><div><b id="f-best"></b><small>${T('best')}</small></div></div>
+  <button class="f-all" id="f-all">${ic('speed')}${T('tmAll')}</button>
   <div class="say plain"><p id="p-say" aria-live="polite"></p></div>
   <div class="mixes" role="group" aria-label="${T('mixIt')}">${MIXES.map(([k]) => `<button data-m="${k}">${ic('mix')}${T(k)}</button>`).join('')}</div>
   <div class="ctl"><button id="f-back">${ic('back')}<span>${T('back')}</span></button><button id="f-next">${ic('back')}<span>${T('redoT')}</span></button><button id="f-flip">${ic('again')}<span>${T('behind')}</span></button><button id="f-new">${ic('x')}<span>${T('reset')}</span></button></div>
   <button class="big" id="f-help">${ic('bulb')}${T('wayHome')}</button></div></div>`;
   const say = k => $('#p-say').textContent = T(k), draw = () => { if (!live()) return; $('#f-time').textContent = clock(g.ms); $('#f-n').textContent = g.past.length; $('#f-best').textContent = best() ? clock(best()) : '–'; $('#f-back').setAttribute('aria-disabled', !g.past.length); $('#f-next').setAttribute('aria-disabled', !g.next.length); };
+  $('#f-all').onclick = () => timing.list(draw);
   const flush = () => { for (let i = 0; anim && i < 3; i++) { const f = anim.end; anim = null; f?.(); } }; // a new turn never waits for the one before
   let last = performance.now(); const count = () => { const t = performance.now(), d = Math.min(1000, t - last), on = g.on && !document.hidden && !dlg.open; last = t; if (on) g.ms += d; return on; }; // the clock rests while the app is out of sight or a panel is open
   const turn = (tok, from = 0, ms = 170, how = '') => {
@@ -319,7 +320,7 @@ function freePlay() {
   };
   const win = () => {
     count(); const full = g.level === 'full', was = best(), record = full && (!was || g.ms < was), t = full ? Times.text(g.ms) : clock(g.ms), moves = g.past.length, again = g.level; if (record) store.set('best' + n, Math.round(g.ms)); if (full) timing.add(n, Math.round(g.ms)); g.on = false; g.level = ''; g.past = []; g.next = []; keep(); g.ms = 0; draw(); say('freeG'); beep(523, 659, 784, 1047); party(); speak(T('great'), true);
-    setTimeout(() => { if (G !== g) return; show(`<div class="win"><canvas data-w="170"></canvas><h2>${T(record && was ? 'record' : 'solved')}</h2><p>${T(moves === 1 ? 'freeWon1' : 'freeWon', { n: t, c: moves })}</p><div class="act">${full ? `<button id="w-all">${ic('speed')}${T('tmMine')}</button>` : `<button id="w-home">${ic('home')}${T('home')}</button>`}<button class="big" autofocus id="w-more">${ic('mix')}${T('playMore')}</button></div></div>`); still($('.win canvas'), { cube: K, st: K.solved }); $('#w-home')?.addEventListener('click', () => { dlg.close(); go('home'); }); $('#w-all')?.addEventListener('click', () => { dlg.close(); timing.show(); }); $('#w-more').onclick = () => { dlg.close(); mixUp(again); }; }, 1100);
+    setTimeout(() => { if (G !== g) return; show(`<div class="win"><canvas data-w="170"></canvas><h2>${T(record && was ? 'record' : 'solved')}</h2><p>${T(moves === 1 ? 'freeWon1' : 'freeWon', { n: t, c: moves })}</p><div class="act">${full ? `<button id="w-all">${ic('speed')}${T('tmMine')}</button>` : `<button id="w-home">${ic('home')}${T('home')}</button>`}<button class="big" autofocus id="w-more">${ic('mix')}${T('playMore')}</button></div></div>`); still($('.win canvas'), { cube: K, st: K.solved }); $('#w-home')?.addEventListener('click', () => { dlg.close(); go('home'); }); $('#w-all')?.addEventListener('click', () => { dlg.close(); timing.list(draw); }); $('#w-more').onclick = () => { dlg.close(); mixUp(again); }; }, 1100);
   };
   const mixUp = level => {
     flush(); if (g.busy) return; const k = MIXES.find(m => m[0] === level)[1], way = k ? shortMix(n, k) : K.scramble(FULL[n]), show2 = calm.matches ? [] : way.slice(-18); g.busy = true; g.ms = 0; g.on = false; g.level = level; g.past = []; g.next = []; g.st = K.run(K.solved, way.slice(0, way.length - show2.length)); view.goal = { yaw: -.52, pitch: .5 }; say('mixing'); draw();
@@ -339,7 +340,7 @@ function freePlay() {
     start('solve', cube ? { cube } : { k: 'scr', st }); save(); here = slot(n); history.pushState(null, '', '#' + here); head();
   };
   mount(); view.free = true; draw(); say(g.level ? 'goOn' : 'freeG'); const run = setInterval(() => { if (!live()) return clearInterval(run); const s = Math.floor(g.ms / 1000); if (count()) { if (Math.floor(g.ms / 1000) !== s) { draw(); if (s % 5 === 0) keep(); } } }, 200);
-  g.turn = turn; g.flush = flush; if (mixNow) { mixNow = false; ask(() => mixUp('full'), 'mixIt'); }
+  g.turn = turn; g.flush = flush;
 }
 const shortMix = (n, k) => { const o = []; let last = ''; while (o.length < k) { const f = pick([...'RLUDF']), d = n > 3 && Math.random() < .35 ? '2' : ''; if (f === last || 'RLR'.includes(last + f) && last || 'UDU'.includes(last + f) && last) continue; last = f; o.push(d + f + pick(['', "'"])); } return o; }; // a few turns only, never two that cancel out
 function grabFree(d, dx, dy) { // the layer under the finger, turned the way the finger goes
@@ -564,7 +565,7 @@ function langDialog() { // each language under its own name, so everyone finds t
   LANGS.forEach((l, i) => $('#t-' + l.code).onclick = () => { dlg.close(); if (lang === i) return; hush(); lang = i; store.set('lang', i); keepVoice(); refresh(); if (G.tl) announce(); });
 }
 const timing = Timer({ $, $$, app, dlg, T, ic, store, show, still, label, beep, speak, hush, go, tabClicks, tabs: () => tabs(2), full: FULL, enter: g => { stopCam(); hush(); anim = null; bits = []; clearTimeout(timer); G = g; view = null; },
-  get size() { return size; }, set size(n) { size = n; store.set('size', n); wanted++; document.body.classList.remove('mixing'); }, move: (t, n) => L(moveText(t.replace('2', m => t.endsWith('2') ? '' : m), n)) + (t.endsWith('2') ? ' ×2' : ''), play: () => { mixNow = true; go('free'); } });
+  get size() { return size; }, set size(n) { size = n; store.set('size', n); wanted++; document.body.classList.remove('mixing'); }, move: (t, n) => L(moveText(t.replace('2', m => t.endsWith('2') ? '' : m), n)) + (t.endsWith('2') ? ' ×2' : '') });
 const keepVoice = () => navigator.serviceWorker?.controller?.postMessage({ voice: code() }); // the language in use also works without a connection
 function refresh() { // same place, new language or colours
   const id = G?.id; if (G?.tl) { const v = { yaw: view.yaw, pitch: view.pitch }; G.playing = false; clearTimeout(timer); G.note = ''; playScreen(); Object.assign(view, v); } else ({ home: homeScreen, practice: practiceScreen, photo: () => photoScreen(G.P), free: freePlay, timer: timing.screen, colors: () => colorGame(G.n % 8) })[id]?.(); head();
