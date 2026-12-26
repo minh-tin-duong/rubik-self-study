@@ -1,6 +1,6 @@
 # Rubik Self Study
 
-A bilingual (Vietnamese and English) web app that teaches the basic way to solve a 3x3, 4x4, 5x5 or 6x6 cube, one step at a time. Start with a random cube on the screen, or with photos of your own cube, and follow the arrows and the voice. The cube on the screen takes the colours and the black or white body of the photographed cube. A separate kids tab has simple colour and turning games.
+A bilingual (Vietnamese and English) web app that teaches the basic way to solve a 3x3, 4x4, 5x5 or 6x6 cube, one step at a time. Start with a random cube on the screen, or with photos of your own cube, and follow the arrows and the voice. The cube on the screen takes the colours and the black or white body of the photographed cube. A separate kids tab has simple colour and turning games. Or just play: the cube on the screen turns by finger in every size, with a mix button, undo, a clock and a way home from any position.
 
 Ứng dụng song ngữ Việt và Anh dạy cách giải Rubik 3x3, 4x4, 5x5 và 6x6 cơ bản, từng bước một. Bắt đầu bằng một khối xáo ngẫu nhiên trên màn hình hoặc hình chụp khối thật của bạn, rồi làm theo mũi tên và giọng đọc. Khối trên màn hình theo đúng màu và nền đen hoặc trắng của khối trong hình. Tab "Cho bé" có các trò tìm màu và tập xoay.
 
