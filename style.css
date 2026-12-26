@@ -160,7 +160,7 @@ dialog h3{font-size:16px;margin:20px 0 10px;line-height:1.3}dialog>p{color:var(-
 @media(max-height:400px) and (min-width:560px){.pan.hold .scrub{display:none}}
 
 /* a phone held sideways in the app or on the home screen: up to 440 high, with the home bar below and the notch beside */
-@media(max-height:460px) and (min-width:560px){.run .say small#p-why{display:none}.strip{flex-wrap:nowrap;overflow-x:auto}.strip svg,.strip.many svg{width:32px;flex:none}}
+@media(max-height:460px) and (min-width:560px){.run .say small#p-why,.steps b small{display:none}.strip{flex-wrap:nowrap;overflow-x:auto}.strip svg,.strip.many svg{width:32px;flex:none}}
 @media(max-height:520px) and (min-width:560px) and (max-width:960px){.ctl button:not(.go,.film) svg{display:none}}
 /* the title of a panel stays at the top with its close button, so the button never covers a picture or a name */
 .x{z-index:3}.x+h2{position:sticky;top:calc(0px - var(--pad));z-index:2;margin:calc(0px - var(--pad)) calc(0px - var(--pad)) 0;padding:var(--pad) calc(var(--pad) + 44px) 8px var(--pad);background:var(--card)}

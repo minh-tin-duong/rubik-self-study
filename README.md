@@ -24,5 +24,7 @@ Plain HTML, CSS and JavaScript with no build step. Serve this folder with any st
 | `voice/` | Recorded lines in the four languages, with sources and licences |
 | `sw.js` | Keeps a copy so the app opens without a connection, with the voice of the language in use |
 | `app.js` | Screens, player, voice and saving |
+| `privacy.html` | Privacy and help page |
+| `ios/` | The iPhone and iPad app around these files, see its own README |
 
 When you change a script, the style or the voice, raise the number after `?v=` in `index.html`, so browsers never mix old and new files.
