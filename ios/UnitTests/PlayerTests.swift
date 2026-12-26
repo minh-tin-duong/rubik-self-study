@@ -18,7 +18,8 @@ final class PlayerTests: PageTestCase {
 
     private func play(_ what: String, _ size: Int, language: Int) async throws {
         try await prepare(language)
-        let r = try XCTUnwrap(try await js("return PLAYER[what](size, seed)", ["what": what, "size": size, "seed": size + language]) as? [String: Any])
+        let answer = try await js("return PLAYER[what](size, seed)", ["what": what, "size": size, "seed": size + language])
+        let r = try XCTUnwrap(answer as? [String: Any])
         print("PLAYER \(what) \(size)x\(size):", r)
         XCTAssertEqual(r["errors"] as? [String], [], "\(what) \(size)x\(size)")
         XCTAssertEqual(r["open"] as? Bool, true, "\(what) \(size)x\(size) did not end with the cube solved")
