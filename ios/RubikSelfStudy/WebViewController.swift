@@ -1,0 +1,154 @@
+import AVFoundation
+import UIKit
+import WebKit
+
+/// The whole screen: the web app, plus the things only a native app can do
+/// (vibration, screen kept on during a guide, camera permission, room for the iPad window buttons).
+final class WebViewController: UIViewController {
+    private(set) var webView: WKWebView!
+    private let cover = UIImageView(image: UIImage(named: "LaunchCube"))
+    private let tap = UIImpactFeedbackGenerator(style: .light)
+    private var corner: CGFloat = 0
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor(named: "LaunchBackground")
+
+        let content = WKUserContentController()
+        content.add(WeakHandler(self), name: "native")
+        for script in [firstRun, source("native")] {
+            content.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+
+        let config = WKWebViewConfiguration()
+        config.userContentController = content
+        config.setURLSchemeHandler(WebFiles(), forURLScheme: WebFiles.scheme)
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
+
+        webView = WKWebView(frame: view.bounds, configuration: config)
+        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.allowsLinkPreview = false
+        webView.scrollView.contentInsetAdjustmentBehavior = .never // the page keeps clear of the notch by itself
+        webView.scrollView.bounces = false
+        #if DEBUG
+        webView.isInspectable = true
+        #endif
+        view.addSubview(webView)
+
+        // The same cube as on the launch screen stays until the page has drawn itself, so nothing flashes.
+        cover.contentMode = .center
+        cover.backgroundColor = view.backgroundColor
+        cover.frame = view.bounds
+        cover.autoresizingMask = webView.autoresizingMask
+        view.addSubview(cover)
+
+        webView.load(URLRequest(url: startURL))
+    }
+
+    private var startURL: URL {
+        #if DEBUG
+        if let place = ProcessInfo.processInfo.environment["RUBIK_OPEN"] { return URL(string: WebFiles.start.absoluteString + "#" + place)! }
+        #endif
+        return WebFiles.start
+    }
+
+    /// The first time, the app speaks the language of the device: Vietnamese, or English for everyone else.
+    private var firstRun: String {
+        let vietnamese = Locale.preferredLanguages.first?.hasPrefix("vi") == true
+        return "if (localStorage.getItem('rubik-kids-lang') === null) localStorage.setItem('rubik-kids-lang', '\(vietnamese ? 0 : 1)');"
+    }
+
+    private func source(_ name: String) -> String {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "js"), let text = try? String(contentsOf: url, encoding: .utf8) else {
+            assertionFailure("\(name).js is missing")
+            return ""
+        }
+        return text
+    }
+
+    private func reveal() {
+        guard cover.superview != nil else { return }
+        UIView.animate(withDuration: 0.25, animations: { self.cover.alpha = 0 }, completion: { _ in self.cover.removeFromSuperview() })
+    }
+
+    // MARK: - Room for the window buttons of an iPad app in a window
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard #available(iOS 26.0, *) else { return }
+        let plain = view.edgeInsets(for: .safeArea()), adapted = view.edgeInsets(for: .safeArea(cornerAdaptation: .horizontal))
+        let room = max(0, adapted.left - plain.left)
+        if room != corner {
+            corner = room
+            sendCorner()
+        }
+    }
+
+    private func sendCorner() {
+        webView.evaluateJavaScript("document.documentElement.style.setProperty('--corner', '\(corner)px')")
+    }
+
+    // MARK: - Messages from native.js
+
+    fileprivate func receive(_ message: [String: Any]) {
+        switch message["do"] as? String {
+        case "tap":
+            tap.impactOccurred()
+            tap.prepare()
+        case "awake":
+            UIApplication.shared.isIdleTimerDisabled = message["on"] as? Bool ?? false
+        case "camera":
+            if AVCaptureDevice.authorizationStatus(for: .video) == .denied { offerSettings() }
+        default:
+            break
+        }
+    }
+
+    /// iOS asks for the camera only once. After a "no", the only way back is the Settings app.
+    private func offerSettings() {
+        guard presentedViewController == nil else { return }
+        let alert = UIAlertController(title: String(localized: "camera.title"), message: String(localized: "camera.message"), preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "camera.later"), style: .cancel))
+        alert.addAction(UIAlertAction(title: String(localized: "camera.settings"), style: .default) { _ in
+            UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
+        })
+        present(alert, animated: true)
+    }
+}
+
+extension WebViewController: WKNavigationDelegate {
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        decisionHandler(action.request.url?.scheme == WebFiles.scheme ? .allow : .cancel) // the app never leaves its own pages
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        sendCorner()
+        reveal()
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { reveal() }
+
+    /// iOS may drop the page of an app that waits in the background. The cube is saved after every turn, so it comes back as it was.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+}
+
+extension WebViewController: WKUIDelegate {
+    /// iOS itself has already asked the person. This stops the page from asking a second time.
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        decisionHandler(origin.protocol == WebFiles.scheme && type == .camera ? .grant : .deny)
+    }
+}
+
+/// The content controller holds its handlers strongly, so it gets a weak stand-in.
+private final class WeakHandler: NSObject, WKScriptMessageHandler {
+    private weak var owner: WebViewController?
+    init(_ owner: WebViewController) { self.owner = owner }
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if let body = message.body as? [String: Any] { owner?.receive(body) }
+    }
+}
