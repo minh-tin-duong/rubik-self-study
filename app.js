@@ -186,7 +186,7 @@ let wanted = 0;
 async function newCube(n) { // straight away for a 3x3; for the others as soon as the way home is known
   if (n < 4) { fresh = true; store.set('solve', null); return go('solve'); }
   const me = ++wanted, at = location.hash; let known = false; shelf[n] && shelf[n].then(() => known = true); await 0; await 0; if (!known) { document.body.classList.add('mixing'); $$('#m-scr,#b-scr,#b-go.new').forEach(b => { b.dataset.was = b.innerHTML; b.innerHTML = ic('mix') + T('busy'); }); }
-  const cube = await prepare(n); document.body.classList.remove('mixing'); $$('[data-was]').forEach(b => { b.innerHTML = b.dataset.was; delete b.dataset.was; }); if (me !== wanted || location.hash !== at) return; // the person went somewhere else meanwhile
+  const cube = await prepare(n); if (me !== wanted) return; document.body.classList.remove('mixing'); $$('[data-was]').forEach(b => { b.innerHTML = b.dataset.was; delete b.dataset.was; }); if (location.hash !== at) return; // the person went somewhere else meanwhile
   delete shelf[n]; fresh = cube; store.set(slot(n), null); go(slot(n));
 }
 function scramble() { // ask first when a cube is well under way
@@ -229,7 +229,7 @@ function panel() {
   $('#p-say').textContent = m ? sentence() : T(G.stages ? 'solved' : 'great'); if (G.stages) { const S = steps(kub().n), s = m ? m.s : S.length - 1; $('#p-step').innerHTML = `<small>${T('step', { n: s + 1, c: S.length })}</small> ${L(S[s].n)}`; drawPath(s); } const run = m ? G.tl.map((x, i) => i).filter(i => G.tl[i].c === m.c && G.tl[i].t === m.t && G.tl.slice(Math.min(i, G.i), Math.max(i, G.i)).every(x => x.t === m.t && x.c === m.c)) : [];
   $('#p-word').innerHTML = m && show && !G.note ? L(moveText(m.t, kub().n)) + (run.length > 1 ? ` <small>${run.indexOf(G.i) + 1}/${run.length}</small>` : '') : ''; if (G.stages) $('#p-why').textContent = m && (G.i || G.kind !== 'photo') ? fill(L(kub().n % 2 && stage(m.s).odd || stage(m.s).why)) : '';
   let grp = m && show ? G.tl.map((x, i) => [x, i]).filter(([x]) => m.g !== undefined ? x.s === m.s && x.g === m.g : x.c === m.c) : []; const total = grp.length, no = grp.findIndex(([, i]) => i === G.i); if (total > 8) grp = grp.slice(...(a => [a, a + 6])(Math.max(0, Math.min(no - 2, total - 6)))); // a long sequence is shown six turns at a time
-  $('#p-strip').classList.toggle('many', grp.length > 6); $('#p-strip').innerHTML = grp.map(([x, i]) => pict(x.t, i < G.i ? 'ok' : i === G.i ? 'on' : '', kub().n)).join('') + (total > 8 ? `<small>${no + 1} / ${total}</small>` : '');
+  $('#p-strip').classList.toggle('many', grp.length > 6); $('.pan').classList.toggle('hold', G.kind === 'photo' && !G.i); $('#p-strip').innerHTML = grp.map(([x, i]) => pict(x.t, i < G.i ? 'ok' : i === G.i ? 'on' : '', kub().n)).join('') + (total > 8 ? `<small>${no + 1} / ${total}</small>` : '');
   const on = $('#p-strip .on'); if (on) { const s = $('#p-strip'); s.scrollLeft = on.getBoundingClientRect().left - s.getBoundingClientRect().left + s.scrollLeft - 60; }
   $('#b-go').innerHTML = !m && G.won ? (G.stages ? ic('mix') + T('scrMore') : ic('again') + T('replay')) : show || !m ? ic('arrow') + T('turn') : ic('bulb') + T('hint'); $('#b-go').disabled = !m && !G.won; $('#b-go').classList.toggle('new', !m); $('#b-back').setAttribute('aria-disabled', !G.i); $('#b-film').innerHTML = ic(G.playing ? 'pause' : 'play') + T(G.playing ? 'pause' : 'film');
   $('#b-speed').innerHTML = ic('speed') + `<span>${T('speed')} <i>${T(['slow', 'normal', 'fast'][speed])}</i></span>`; $('#b-arrow').innerHTML = ic('arrow') + `<span>${T(G.arrow ? 'arrowOn' : 'arrowOff').replace(': ', ': <i>')}</i></span>`; $('#b-arrow').setAttribute('aria-pressed', G.arrow);
@@ -238,7 +238,7 @@ function panel() {
 }
 function mount(o = {}) {
   view = new View($('#cv'), o); wake(); const cv = $('#cv');
-  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; G.drag = { x, y, hit: view.hit(x, y), yaw: view.yaw, pitch: view.pitch, t: performance.now() }; view.goal = null; };
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); if (G.free && anim) { G.flush(); view.draw({ cube: kub(), st: G.st, col, still: calm.matches }); } const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; G.drag = { x, y, hit: view.hit(x, y), yaw: view.yaw, pitch: view.pitch, t: performance.now() }; view.goal = null; };
   cv.onpointermove = e => {
     const d = G.drag; if (!d) return; const b = cv.getBoundingClientRect(), dx = e.clientX - b.left - d.x, dy = e.clientY - b.top - d.y; if (!d.on && Math.hypot(dx, dy) < 9) return;
     if (!d.on) { d.on = true; if (G.free) { G.flush(); grabFree(d, dx, dy); } else if (G.tl && !G.mixing && !anim && !G.playing && cur()) grab(d, dx, dy); }
@@ -319,10 +319,14 @@ function freePlay() {
     const end = () => { g.busy = false; keep(); draw(); say(k ? 'ready' + (k > 3 ? 2 : 1) : 'readyF'); }; (function one(i) { if (G !== g) return; if (i >= show2.length) return end(); animate(show2[i], k ? 260 : 75, 0, () => { g.st = K.turn(g.st, K.parse(show2[i])); tick(); one(i + 1); }); })(0);
   };
   const ask = (yes, k) => { if (!g.level || g.past.length < 12) return yes(); show(`<h2>${T('dropT')}</h2><p>${T('dropA', { n: g.past.length })}</p><div class="act"><button id="d-new">${T(k)}</button><button class="big" autofocus id="d-on">${T('playOn')}</button></div>`); $('#d-new').onclick = () => { dlg.close(); yes(); }; $('#d-on').onclick = () => dlg.close(); };
-  $$('.mixes button').forEach(b => b.onclick = () => ask(() => mixUp(b.dataset.m), b.dataset.m)); $('#f-new').onclick = () => ask(() => { flush(); if (g.busy) return; Object.assign(g, { st: K.solved, past: [], next: [], ms: 0, level: '', on: false }); view.goal = { yaw: -.52, pitch: .5 }; keep(); draw(); say('freeG'); }, 'reset');
+  $$('.mixes button').forEach(b => b.onclick = () => ask(() => mixUp(b.dataset.m), 'mixIt')); $('#f-new').onclick = () => ask(() => { flush(); if (g.busy) return; Object.assign(g, { st: K.solved, past: [], next: [], ms: 0, level: '', on: false }); view.goal = { yaw: -.52, pitch: .5 }; keep(); draw(); say('freeG'); }, 'reset');
   $('#f-back').onclick = () => { flush(); if (g.past.length) turn(Cube.invTok(g.past.at(-1)), 0, 170, 'back'); else say('first'); }; $('#f-next').onclick = () => { flush(); if (g.next.length) turn(g.next.at(-1), 0, 170, 'next'); else say('noNext'); };
   $('#f-flip').onclick = () => { const v = view.goal || view, behind = v.pitch < 0; view.goal = { yaw: behind ? -.52 : Math.PI - .52, pitch: behind ? .5 : -.5 }; };
-  $('#f-help').onclick = async () => { // the guide takes over from the cube as it is
+  const help = () => { // a guide that is half way is not thrown away without asking
+    flush(); const o = !g.busy && !K.isSolved(g.st) && saved(n); if (!o?.i) return home(); show(`<h2>${T('dropT')}</h2><p>${T('dropA', { n: `${o.i} / ${o.tl.length}` })}</p><div class="act"><button id="d-new">${T('wayHome')}</button><button class="big" autofocus id="d-on">${T('resume')}</button></div>`);
+    $('#d-new').onclick = () => { dlg.close(); home(); }; $('#d-on').onclick = () => { dlg.close(); go(slot(n)); };
+  }; $('#f-help').onclick = help;
+  const home = async () => { // the guide takes over from the cube as it is
     flush(); if (g.busy) return; if (K.isSolved(g.st)) return say('mixFirst'); g.busy = true; keep(); const b = $('#f-help'); b.innerHTML = ic('mix') + T('plan'); const mids = r => [...FACES].every(f => { const p = K.pos.findIndex(x => x.f === f && x.c.filter(v => v).length === 1); return p < 0 || K.color(r, p) === f; }), st = K.rots.map(r => r.map(i => g.st[i])).find(mids) || g.st; // middle squares on their own sides
     let cube = null; if (n > 3) { document.body.classList.add('mixing'); cube = await planFor(n, st); document.body.classList.remove('mixing'); g.busy = false; if (G !== g) return; if (!cube.plan) { b.innerHTML = ic('bulb') + T('wayHome'); return; } }
     start('solve', cube ? { cube } : { k: 'scr', st }); save(); here = slot(n); history.pushState(null, '', '#' + here); head();
@@ -514,7 +518,7 @@ function homeScreen() { // for everyone: pick a size, take a random cube or your
   app.innerHTML = `${tabs(0)}<section class="hero"><div><h1>${T('lead')}</h1><p>${T('intro')}</p><div class="sizes" role="group" aria-label="${T('pickSize')}">${[3, 4, 5, 6].map(k => `<button data-n="${k}" aria-pressed="${k === n}">${grid(k)}${label(k)}</button>`).join('')}</div>${old ? `<button class="big" id="m-old">${ic('play')}${T('resume')} (${old.i} / ${old.tl.length})</button>` : ''}${old ? '' : `<button class="big" id="m-scr">${ic('mix')}${T('scr')}</button>`}<div class="pair${old ? ' tri' : ''}">${old ? `<button class="big up" id="m-scr" aria-label="${T('scr')}">${ic('mix')}${T('scrS')}</button>` : ''}<button class="big up" id="m-free">${ic('hand')}${T('free')}</button><button class="big up" id="m-photo" aria-label="${T('photo')}">${ic('cam')}${T('photoB')}</button></div></div><div class="cv"><canvas id="cv" role="img" aria-label="Rubik ${label(n)}"></canvas></div></section><section class="map">
   <details><summary>${T('how', { n: S.length })}</summary><ol class="how">${S.map((s, i) => `<li><canvas data-w="72"></canvas><span><b>${i + 1}. ${L(s.n)}</b><br>${first(s)}</span></li>`).join('')}</ol><ul>${UI.notes.map(t => `<li>${fill(L(t)).replace('{n}', TURNS[n])}</li>`).join('')}</ul><b>${T('letters')}</b><div class="lets">${turns.map(k => `<div>${pict(k, '', n)}<span><b>${k}</b><br>${L(moveText(k, n))}</span></div>`).join('')}</div></details></section>`;
   mount(); tabClicks(); $$('.how canvas').forEach((c, i) => picStage(c, i, K)); $('#m-old')?.addEventListener('click', () => go(slot(n))); $('#m-scr').onclick = scramble; $('#m-photo').onclick = () => go('photo'); $('#m-free').onclick = () => go('free');
-  $$('.sizes button').forEach(b => b.onclick = () => { const open = $('.map details').open; size = +b.dataset.n; store.set('size', size); wanted++; homeScreen(); $('.map details').open = open; $(`.sizes [data-n="${size}"]`).focus({ preventScroll: true }); });
+  $$('.sizes button').forEach(b => b.onclick = () => { const open = $('.map details').open; size = +b.dataset.n; store.set('size', size); wanted++; document.body.classList.remove('mixing'); homeScreen(); $('.map details').open = open; $(`.sizes [data-n="${size}"]`).focus({ preventScroll: true }); });
   if (n > 3) setTimeout(() => { if (G?.id === 'home' && size === n) prepare(n); }, 500);
 }
 function kidsScreen() {
