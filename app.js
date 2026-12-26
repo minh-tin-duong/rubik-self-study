@@ -168,7 +168,7 @@ function drop(d) {
   const settle = to => { anim = { a: d.a, layers: d.layers, from: d.ang, to: 0, ms: 200, t0: performance.now(), end() { } }; to?.(); };
   if (!sg) return settle();
   if (tok === cur().t) return advance(d.ang, 260);
-  if (G.arrow || G.peek) return settle(() => { G.note = T('wrong'); speak(G.note); beep(220, 180); panel(); });
+  if (G.arrow || G.peek) return settle(() => { const g = G, n = G.note = T('wrong'); speak(n); beep(220, 180); panel(); setTimeout(() => { if (G === g && G.note === n) { G.note = ''; panel(); } }, 1800); });
   // free turning: the way back is simply added to the timeline
   G.tl.splice(G.i, 0, { ...cur(), t: tok, hero: null }, { ...cur(), t: Cube.invTok(tok), hero: null });
   beep(330); animate(tok, 260, d.ang, () => { G.st = K3.turn(G.st, K3.parse(tok)); G.i++; if (G.tl.slice(G.i).length && G.tl.every(x => x.s < 0) && K3.isSolved(G.st)) { G.tl.length = G.i; return finish(); } save(); panel(); });
