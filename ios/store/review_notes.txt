@@ -8,7 +8,7 @@ HOW TO TRY IT (no real cube needed)
 5. The four languages (English, Vietnamese, Simplified Chinese, Spanish) are in the globe menu at the top. Each one has its own voice, stored in the app.
 
 CAMERA AND PHOTOS
-On the Solve tab, "Photograph your cube" reads the colors of a real cube, one photo per side. The app asks for the camera only after a tap on "Take photos"; "Upload photos" works without the camera. The photos are read on the device, are never sent anywhere, and are deleted when the guide starts.
+On the Solve tab, "Solve your own cube" reads the colors of a real cube, one photo per side. The app asks for the camera only after a tap on "Take photos"; "Upload photos" works without the camera. The photos are read on the device, are never sent anywhere, and are deleted when the guide starts.
 
 PRIVACY AND NETWORK
 Everything is inside the app. It works without a connection, sends no data, and contains no ads, no tracking and no analytics. Times and settings stay on the device.
