@@ -2,11 +2,12 @@
 const PAINT = { white: '#ffffff', yellow: '#ffd800', black: '#17181c', red: '#e3152d', orange: '#ff7a00', green: '#00a550', blue: '#0a5be0', pink: '#ff6fae', purple: '#7b35c9' };
 const shade = (hex, k, dim) => {
   let c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-  if (dim) c = c.map(v => v * .32 + 200 * .68);
+  if (dim) c = c.map(v => v * .13 + 160 * .87); // set aside: nearly grey, so white, black and the bright colours all stand out
   return `rgb(${c.map(v => Math.round(v * k))})`;
 };
-// Black stickers vanish on a black cube, so those cubes get a light body, as real ones do.
-const bodyOf = col => { const v = Object.values(col); return !v.includes('black') ? '#16171b' : v.includes('white') ? '#8d96a3' : '#f1f1ee'; };
+// The plastic of the cube. A side in the plastic's own colour has no sticker: it is a bare tile, with darker seams around it.
+const PLASTIC = { black: { seam: '#08090a', tile: '#1d1f23', bare: '#3a3e46' }, white: { seam: '#b9bdc2', tile: '#eceded', bare: '#ffffff' } };
+let BODY = 'black'; const setBody = b => { BODY = PLASTIC[b] ? b : 'black'; }, tone = c => c === BODY ? PLASTIC[BODY].bare : PAINT[c];
 const spin = (v, a, t) => { // clockwise seen from outside, like quarter()
   const c = Math.cos(t), s = Math.sin(t), [x, y, z] = v;
   return a === 0 ? [x, y * c + z * s, z * c - y * s] : a === 1 ? [x * c - z * s, y, z * c + x * s] : [x * c + y * s, y * c - x * s, z];
@@ -25,16 +26,16 @@ class View {
   round(ps, r) { const x = this.x, m = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; x.beginPath(); ps.forEach((p, i) => { const q = ps[(i + 3) % 4], n = ps[(i + 1) % 4], a = m(p, q, r); i ? x.lineTo(...a) : x.moveTo(...a); x.quadraticCurveTo(...p, ...m(p, n, r)); }); x.closePath(); }
   // o: {cube, st, col, turn:{a,layers,ang}, rel(id), hero:[ids], home:[pos], arrow:{a,layers,q}, t}
   draw(o) {
-    this.size(); const { x, w, h } = this, K = o.cube, n = K.n, E = this.eye(), body = bodyOf(o.col); x.clearRect(0, 0, w, h); this.hits = [];
+    this.size(); const { x, w, h } = this, K = o.cube, n = K.n, E = this.eye(), body = PLASTIC[o.body || BODY]; x.clearRect(0, 0, w, h); this.hits = [];
     if (!this.flat) { // shadow on the table
-      const c = this.pt([0, -1.15, 0]), r = this.s / 6; x.fillStyle = 'rgba(120,60,0,.22)'; x.beginPath(); x.ellipse(c[0] + r * .16, c[1] + r * .3, r * 1.34, r * .56, 0, 0, 7); x.fill();
+      const c = this.pt([0, -1.15, 0]), r = this.s / 6; x.save(); x.translate(c[0] + r * .1, c[1] + r * .3); x.scale(r * 1.62, r * .7); const g = x.createRadialGradient(0, 0, .3, 0, 0, 1); g.addColorStop(0, 'rgba(22,20,30,.36)'); g.addColorStop(.6, 'rgba(22,20,30,.2)'); g.addColorStop(1, 'rgba(22,20,30,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore();
     }
     const T = o.turn, a = T ? T.a : 0, slabs = [];
     if (!T || T.layers.length === n) slabs.push({ lo: 0, hi: n - 1, ang: T ? T.ang : 0 });
     else for (let i = 0; i < n; i++) { const m = T.layers.includes(i), l = slabs.at(-1); l && l.m === m ? l.hi = i : slabs.push({ lo: i, hi: i, m, ang: m ? T.ang : 0 }); }
     const e = E[a], mid = s => (s.lo + s.hi + 1) / n - 1;
     slabs.sort((p, q) => { const P = mid(p), Q = mid(q); return (P < e) === (Q < e) ? (P < e ? P - Q : Q - P) : 0; });
-    const heroIds = o.hero || []; let best = null;
+    const heroIds = o.hero || [], rings = [];
     for (const s of slabs) {
       const lo = [-1, -1, -1], hi = [1, 1, 1]; lo[a] = 2 * s.lo / n - 1; hi[a] = 2 * (s.hi + 1) / n - 1;
       for (const f of FACES) {
@@ -44,35 +45,38 @@ class View {
         const face = M.reduce((t, k, i) => t + k * (E[i] - c0[i]), 0); if (face <= 0) continue;
         const light = Math.min(1, .84 + .16 * (M[0] * .1 + M[1] * .9 + M[2] * .55)), z = .035;
         this.poly([[lo[u] + z, lo[v] + z], [hi[u] - z, lo[v] + z], [hi[u] - z, hi[v] - z], [lo[u] + z, hi[v] - z]].map(q => this.pt(P(...q))));
-        x.fillStyle = x.strokeStyle = shade(body, light); x.lineJoin = 'round'; x.lineWidth = this.s * .012; x.fill(); x.stroke();
+        x.fillStyle = x.strokeStyle = shade(body.seam, light); x.lineJoin = 'round'; x.lineWidth = this.s * .012; x.fill(); x.stroke();
         if (Math.abs(d) < .999) continue;
         K.pos.forEach((p, i) => {
           if (p.f !== f || p.L[a] < s.lo || p.L[a] > s.hi) return;
-          const g = .86 / n, cu = p.c[u] / n, cv = p.c[v] / n, ps = [[-g, -g], [g, -g], [g, g], [-g, g]].map(([i, j]) => this.pt(P(cu + i, cv + j, d * 1.004)));
-          const id = o.st[i]; this.round(ps, .2);
-          x.fillStyle = id == null ? '#c9ccd2' : shade(PAINT[o.col[K.pos[id].f]], light, o.rel && !o.rel(id)); x.fill();
+          const cu = p.c[u] / n, cv = p.c[v] / n, box = g => [[-g, -g], [g, -g], [g, g], [-g, g]].map(([i, j]) => this.pt(P(cu + i, cv + j, d * 1.004)));
+          const id = o.st[i], c = id == null ? null : o.col[K.pos[id].f], dim = c && o.rel && !o.rel(id), bare = c === (o.body || BODY), ps = box((bare ? .93 : .83) / n);
+          this.round(box(.95 / n), .16); x.fillStyle = shade(bare ? body.bare : body.tile, light, bare && dim); x.fill(); if (bare) { x.lineWidth = this.s * .005; x.strokeStyle = shade(body.seam, light); x.stroke(); }
+          this.round(ps, .2); if (!bare) { x.fillStyle = c ? shade(PAINT[c], light, dim) : '#c9ccd2'; x.fill(); }
           this.hits.push({ i, ps, p });
           if (o.home?.includes(i)) { x.save(); x.lineWidth = this.s * .011; x.strokeStyle = '#16171b'; x.stroke(); x.lineWidth = this.s * .006; x.setLineDash([this.s * .02, this.s * .014]); x.lineDashOffset = -(o.t || 0) * .02; x.strokeStyle = '#fff'; x.stroke(); x.restore(); }
-          if (heroIds.includes(id)) { const area = Math.abs((ps[2][0] - ps[0][0]) * (ps[3][1] - ps[1][1]) - (ps[3][0] - ps[1][0]) * (ps[2][1] - ps[0][1])); if (!best || area > best.area) best = { area, ps }; }
+          if (heroIds.includes(id)) rings.push([ps, shade(bare ? body.bare : PAINT[c], light)]);
         });
       }
     }
-    if (best) this.face(best.ps, o.t);
-    if (o.arrow) this.arrow(o.arrow, n, o.t || 0, o.still);
+    this.path = null; if (o.arrow) this.arrow(o.arrow, n, o.t || 0, o.still);
+    rings.forEach(([ps, c]) => this.mark(ps, o.t, c));
   }
-  face(ps, t = 0) { // the piece that wants to go home gets eyes
-    const x = this.x, c = [0, 1].map(k => (ps[0][k] + ps[1][k] + ps[2][k] + ps[3][k]) / 4), W = Math.max(...ps.map(p => p[0])) - Math.min(...ps.map(p => p[0])), H = Math.max(...ps.map(p => p[1])) - Math.min(...ps.map(p => p[1])), r = Math.min(W, H) * .19, blink = t % 3200 < 130 ? .15 : 1;
-    for (const s of [-1, 1]) { const X = c[0] + s * r * 1.12, Y = c[1] - r * .1; x.beginPath(); x.ellipse(X, Y, r, r * 1.12 * blink, 0, 0, 7); x.fillStyle = '#fff'; x.fill(); x.lineWidth = Math.max(1.5, r * .16); x.strokeStyle = '#16171b'; x.stroke(); if (blink === 1) { x.beginPath(); x.arc(X + r * .12, Y + r * .18, r * .52, 0, 7); x.fillStyle = '#16171b'; x.fill(); x.beginPath(); x.arc(X + r * .3, Y - r * .05, r * .17, 0, 7); x.fillStyle = '#fff'; x.fill(); } }
+  mark(ps, t = 0, fill) { // a ring on each side of the piece this step is about
+    const x = this.x, c = [0, 1].map(k => (ps[0][k] + ps[1][k] + ps[2][k] + ps[3][k]) / 4), l = (a, b) => Math.hypot(ps[a][0] - ps[b][0], ps[a][1] - ps[b][1]), r = Math.min(l(0, 1), l(1, 2)) * (.27 + .03 * Math.sin(t / 260));
+    x.beginPath(); x.arc(c[0], c[1], r, 0, 7); x.fillStyle = fill; x.fill(); // its colour stays in sight under an arrow
+    for (const [w, k] of [[.42, '#16171b'], [.24, '#fff']]) { x.beginPath(); x.arc(c[0], c[1], r, 0, 7); x.lineWidth = r * w; x.strokeStyle = k; x.stroke(); }
   }
   arrow(m, n, t, still) {
-    const E = this.eye(), a = m.a, whole = m.layers.length === n, frontal = a === 2 && !whole && m.layers.includes(n - 1);
-    const L = whole ? 0 : (m.layers[0] * 2 + 1) / n - 1, r = frontal ? .66 : whole ? 1.5 : 1.47, lvl = frontal ? 1.06 : L;
-    const [u, v] = a === 0 ? [2, 1] : a === 1 ? [0, 2] : [0, 1]; // angle measured from u to v
+    const E = this.eye(), a = m.a, off = (r, L, u, v) => { const l = Math.hypot(E[u], E[v]), s = l / Math.max(Math.abs(E[u]), Math.abs(E[v])); return L + (r - s) / (l - s) * (E[a] - L); }, whole = m.layers.length === n, frontal = a === 2 && !whole && m.layers.includes(n - 1);
+    const L = whole ? 0 : (m.layers[0] * 2 + 1) / n - 1, r = frontal ? .66 : whole ? 1.5 : 1.47;
+    const [u, v] = a === 0 ? [2, 1] : a === 1 ? [0, 2] : [0, 1], lvl = frontal ? 1.06 : off(r, L, u, v); // angle measured from u to v
     const base = frontal ? Math.PI / 2 : Math.atan2(E[v], E[u]), dir = -Math.sign(m.q) * 1; // spin() runs v -> -u for +turns
     const sgn = a === 0 ? (m.q > 0 ? 1 : -1) : a === 1 ? (m.q > 0 ? 1 : -1) : dir, half = frontal ? 2.2 : whole ? .62 : .8;
     const P = g => { const p = [0, 0, 0]; p[a] = lvl; p[u] = r * Math.cos(g); p[v] = r * Math.sin(g); return this.pt(p); };
     const k = still ? 1 : .35 + .65 * Math.min(1, (t % 1500) / 900), from = base - sgn * half, to = from + sgn * half * 2 * k, pts = [];
     for (let i = 0; i <= 30; i++) pts.push(P(from + (to - from) * i / 30));
+    this.path = Array.from({ length: 31 }, (_, i) => P(from + sgn * half * 2 * i / 30)); this.arc = half * 2;
     const W = this.s * .036, x = this.x, q = pts[30], b = pts[27], l = Math.hypot(q[0] - b[0], q[1] - b[1]) || 1, dx = (q[0] - b[0]) / l, dy = (q[1] - b[1]) / l, H = W * 1.55;
     const head = [[q[0] + dx * H * 1.15, q[1] + dy * H * 1.15], [q[0] - dy * H - dx * H * .3, q[1] + dx * H - dy * H * .3], [q[0] + dy * H - dx * H * .3, q[1] - dx * H - dy * H * .3]];
     for (const [c, g] of [['#16171b', W * .42], ['#ff2f7d', 0]]) { x.lineCap = x.lineJoin = 'round'; x.strokeStyle = x.fillStyle = c; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.lineWidth = W + g; x.stroke(); this.poly(head); x.lineWidth = g + 2; x.stroke(); x.fill(); }

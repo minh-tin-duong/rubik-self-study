@@ -47,7 +47,7 @@ class Cube {
   turn(st, mv) { const p = this.perm(mv), o = Array(st.length); for (let i = 0; i < o.length; i++) o[p[i]] = st[i]; return o; }
   run(st, s) { for (const t of this.seq(s)) st = this.turn(st, this.parse(t)); return st; }
   static invTok(t) { return t.endsWith('2') ? t : t.endsWith("'") ? t.slice(0, -1) : t + "'"; }
-  inv(s) { return this.seq(s).reverse().map(Cube.invTok); }
+  inv(s) { return [...this.seq(s)].reverse().map(Cube.invTok); }
   color(st, i) { return this.pos[st[i]].f; }
   get rots() {
     if (this._r) return this._r;
