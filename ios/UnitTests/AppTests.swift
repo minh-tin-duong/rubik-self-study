@@ -26,7 +26,7 @@ final class AppTests: PageTestCase {
         for (code, index) in ["vi", "en", "zh", "es"].flatMap({ [($0, "index"), ($0 + "-big", "big")] }) {
             let long = try await js("""
             const clips = (await (await fetch(`voice/${index}.json`)).json())[code], bytes = await (await fetch(`voice/${code}.mp3`)).arrayBuffer();
-            const sound = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes);
+            const sound = await (self.testSound = new OfflineAudioContext(1, 1, 44100)).decodeAudioData(bytes); // held, or it can be cleaned away before it answers
             return Object.keys(clips).length > 0 && Object.values(clips).every(([at, len]) => at + len <= sound.duration + .2);
             """, ["code": code, "index": index]) as? Bool
             XCTAssertEqual(long, true, code)
