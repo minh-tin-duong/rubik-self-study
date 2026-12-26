@@ -172,7 +172,7 @@ function panel() {
   $('#b-go').innerHTML = show || !m ? ic('arrow') + T('turn') : ic('bulb') + T('hint'); $('#b-film').innerHTML = ic(G.playing ? 'pause' : 'play') + T(G.playing ? 'pause' : 'film');
   $('#b-speed').innerHTML = ic('speed') + `<span>${T(['slow', 'normal', 'fast'][speed])}</span>`; $('#b-arrow').innerHTML = ic('arrow') + `<span>${T(G.arrow ? 'arrowOn' : 'arrowOff')}</span>`; $('#b-arrow').setAttribute('aria-pressed', G.arrow);
   const r = $('#b-scrub'); r.max = G.tl.length; r.value = G.i; r.setAttribute('aria-label', T('pos')); $('#p-pos').textContent = `${G.i} / ${G.tl.length}`;
-  if (G.stages) $$('.path i').forEach((e, s) => { const a = G.tl.filter(x => x.s === s).length, d = G.tl.slice(0, G.i).filter(x => x.s === s).length, passed = !G.tl.slice(G.i).some(x => x.s >= 0 && x.s <= s) && G.tl.slice(0, G.i).some(x => x.s > s); e.style.setProperty('--p', (a ? d / a : passed || !m ? 1 : 0) * 100 + '%'); e.title = L(STAGES[s].n); });
+  if (G.stages) $$('.path i').forEach((e, s) => { const a = G.tl.filter(x => x.s === s).length, d = G.tl.slice(0, G.i).filter(x => x.s === s).length, passed = !G.tl.slice(G.i).some(x => x.s <= s) && G.tl.some(x => x.s > s); e.style.setProperty('--p', (a ? d / a : passed || !m ? 1 : 0) * 100 + '%'); e.title = L(STAGES[s].n); });
   head();
 }
 function mount(o = {}) {
@@ -233,57 +233,71 @@ let stream = null; const stopCam = () => { stream?.getTracks().forEach(t => t.st
 function photoScreen(P = { list: [], mode: 'take' }) {
   stopCam(); const mid = f => K3.pos.findIndex(p => p.f === f && p.type === 'm'), R = P.res, full = P.list.length === 6;
   G = { id: 'photo', keep: true, P, st: R ? R.raw.map(mid) : K3.solved.map(i => K3.pos[i].type === 'm' ? i : null) }; const again = o => photoScreen(Object.assign(P, o));
-  const fix = P.mode === 'fix', live = P.mode === 'live', shot = P.list[P.k], ready = full && R && !fix && !live, labels = fix && R;
-  const msg = P.say || (fix ? labels ? 'photoCell' : 'photoFix' : ready ? R.ok ? 'photoOk' : 'photoBad' : 'photoG');
-  app.innerHTML = `<div class="play"><div class="cv">${fix ? '<canvas id="ph"></canvas>' : live ? '<video id="vid" playsinline muted autoplay></video><div class="guide">' + '<i></i>'.repeat(9) + '</div>' : '<canvas id="cv" role="img" aria-label="Rubik 3x3"></canvas>'}</div><div class="path" hidden></div><div class="pan"><div class="say">${bi(ready && R.ok)}<p id="p-say" aria-live="polite">${T(msg)}</p></div>
-  <div class="shots">${[0, 1, 2, 3, 4, 5].map(i => `<button data-k="${i}" ${P.list[i] ? '' : 'disabled'} aria-label="${i + 1} / 6" aria-pressed="${fix && P.k === i}">${P.list[i] ? '<canvas></canvas>' : i + 1}</button>`).join('')}</div>
+  const fix = P.mode === 'fix', live = P.mode === 'live', shot = P.list[P.k], again1 = P.redo >= 0, ready = full && R && !fix && !live && !again1, labels = fix && R, pick = ready && R.pick;
+  const msg = P.say || (fix ? labels ? 'photoCell' : 'photoFix' : ready ? pick ? 'photoPick' : R.ok ? 'photoOk' : 'photoBad' : 'photoG'), line = T(msg, { c: P.mid ? NAMES[P.mid][lang] : '' }) + (P.tip ? ' ' + T(P.tip) : '');
+  app.innerHTML = `<div class="play"><div class="cv">${fix ? '<canvas id="ph"></canvas>' : live ? '<video id="vid" playsinline muted autoplay></video><div class="guide">' + '<i></i>'.repeat(9) + '</div>' : '<canvas id="cv" role="img" aria-label="Rubik 3x3"></canvas>'}</div><div class="path" hidden></div><div class="pan"><div class="say">${bi(ready && R.ok)}<p id="p-say" aria-live="polite">${line}</p></div>
+  <div class="shots">${[0, 1, 2, 3, 4, 5].map(i => `<button data-k="${i}" ${P.list[i] ? '' : 'disabled'} aria-label="${i + 1} / 6" aria-pressed="${fix && P.k === i || again1 && P.redo === i}">${P.list[i] ? '<canvas></canvas>' : i + 1}</button>`).join('')}</div>
   ${labels ? `<div class="pal">${[...'UDFBRL'].map(f => `<button data-f="${f}" aria-label="${name(f)}" style="background:${PAINT[col[f]]}"></button>`).join('')}</div>` : ''}
-  <div class="two">${fix ? `<button id="n-drop">${T('drop')}</button><button id="n-col">${T('myColors')}</button>` : ready ? `<button id="n-side">${T('side')}</button><button id="n-flip">${T('flip')}</button><button id="n-redo">${T('redo')}</button><button id="n-col">${T('myColors')}</button>` : ''}</div>
-  ${fix ? `<button class="big" id="n-ok">${T(labels ? 'done1' : 'fits')}</button>` : ready ? `<button class="big" id="n-go" ${R.ok ? '' : 'disabled'}>${T('go')}</button>` : `<button class="big" id="n-cam">${T(live ? 'snap' : 'cam')}</button><button class="big up" id="n-up">${T('upload')}</button><b>${T('left', { n: 6 - P.list.length })}</b>`}
+  ${pick ? `<div class="which">${R.pick.map((_, i) => `<button data-w="${i}" aria-label="${i + 1}"><canvas data-w="96"></canvas><canvas data-w="96"></canvas></button>`).join('')}</div>` : ''}
+  <div class="two">${fix ? `<button id="n-drop">${T('drop')}</button><button id="n-col">${T('myColors')}</button>` : ready && !pick ? `<button id="n-side">${T('side')}</button><button id="n-flip">${T('flip')}</button><button id="n-redo">${T('redo')}</button><button id="n-col">${T('myColors')}</button>` : ''}</div>
+  ${fix ? `<button class="big" id="n-ok">${T(labels ? 'done1' : 'fits')}</button>` : pick ? `<button class="big up" id="n-redo">${T('redo')}</button>` : ready ? `<button class="big" id="n-go" ${R.ok ? '' : 'disabled'}>${T('go')}</button>` : `<button class="big" id="n-cam">${T(live ? 'snap' : 'cam')}</button><button class="big up" id="n-up">${T('upload')}</button><b>${T('left', { n: again1 ? 1 : 6 - P.list.length })}</b>`}
   <small>${T('private')}</small><input type="file" id="n-file" accept="image/*" multiple hidden></div></div>`;
   $$('.shots canvas').forEach((c, i) => thumb(c, P.list[i], R && R.grids[i])); $$('.shots button').forEach(b => b.onclick = () => { P.say = ''; again({ mode: 'fix', k: +b.dataset.k, cell: null }); });
-  const read = () => { // all six are in: work out the cube
+  const next = (o = {}) => { again({ mode: P.cam ? 'live' : 'take', res: null, ...o }); speak($('#p-say').textContent, true); };
+  const read = () => { // all six are in: work out the cube, and go on only when no other cube fits the photos
     if (P.list.length < 6) return again({ mode: P.cam ? 'live' : 'take', res: null }); const bad = P.list.findIndex(s => !s.sure); if (bad >= 0) return again({ mode: 'fix', k: bad, res: null, say: '' });
-    again({ mode: 'take', res: null, say: 'photoBusy' }); setTimeout(() => {
-      if (G?.P !== P) return; const got = P.list.map(s => Photo.read(s.small, s.quad)); let best = Photo.cube(got, col);
-      if (!best.ok) for (const p of PRE) { const r = Photo.cube(got, p, true); if (r.ok) { best = r; col = { ...p }; store.set('col', col); break; } } // a cube with other top and bottom colours
-      again({ res: best, say: '' }); speak(T(best.ok ? 'photoOk' : 'photoBad'), true); if (best.ok) beep(523, 659, 784);
+    again({ mode: 'take', res: null, redo: -1, tip: '', say: 'photoBusy' }); setTimeout(() => {
+      if (G?.P !== P) return; const got = P.list.map(s => Photo.read(s.small, s.quad)), fits = Photo.schemes(got, [col, ...PRE]), r = Photo.cube(got, fits), sure = Photo.sure(r), many = r.ties.length;
+      if (sure && many < 7) { col = { ...fits }; store.set('col', col); const res = { ...r, ok: many === 1, pick: many > 1 ? r.ties : null, grids: Photo.grids(r) }; again({ res, say: '' }); speak(T(res.ok ? 'photoOk' : 'photoPick'), true); if (res.ok) beep(523, 659, 784); return; }
+      if (sure) { P.list = []; return next({ say: 'photoMore' }); } // hardly mixed: many cubes look the same in six photos
+      const l = Photo.light(got[r.weak]); next({ redo: r.weak, mid: fits[r.face[r.weak]], say: 'photoAgain', tip: l && 'tip' + l });
     }, 60);
   };
-  const add = (src, w, h, quad) => { // src: anything drawable
-    const k = Math.min(1, 1100 / Math.max(w, h)), big = document.createElement('canvas'), s = document.createElement('canvas'), z = Math.min(1, 300 / Math.max(w, h)); big.width = w * k; big.height = h * k; big.getContext('2d').drawImage(src, 0, 0, big.width, big.height); s.width = Math.max(1, w * z | 0); s.height = Math.max(1, h * z | 0); const x = s.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(big, 0, 0, s.width, s.height);
-    const small = x.getImageData(0, 0, s.width, s.height), f = Photo.find(small), sure = !!f && f.hits > 6, a = Math.min(w, h) * .32, box = quad || [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [.5 + i * a / w, .5 + j * a / h]);
-    const it = { big, small, quad: sure ? f.quad : box, sure: sure || !!quad }, mine = Photo.read(small, it.quad), twin = P.list.findIndex(o => o.sure && it.sure && Photo.same(mine, Photo.read(o.small, o.quad)));
-    if (twin >= 0) P.list[twin] = it; else if (P.list.length < 6) P.list.push(it);
+  const add = (src, w, h, quad) => { // src: anything drawable. Says what became of it: in, other (a side we have), miss (no cube seen)
+    const k = Math.min(1, 1100 / Math.max(w, h)), big = document.createElement('canvas'), s = document.createElement('canvas'), z = Math.min(1, 480 / Math.max(w, h)); big.width = w * k; big.height = h * k; big.getContext('2d').drawImage(src, 0, 0, big.width, big.height); s.width = Math.max(1, w * z | 0); s.height = Math.max(1, h * z | 0); const x = s.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(big, 0, 0, s.width, s.height);
+    const small = x.getImageData(0, 0, s.width, s.height), f = Photo.side(small, quad), sure = !!f?.sure, a = Math.min(w, h) * .32, box = quad || [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [.5 + i * a / w, .5 + j * a / h]);
+    if (!sure && (P.miss = (P.miss || 0) + 1) < 3) return 'miss'; P.miss = 0; // after three tries the corners can be set by hand
+    if (f?.corner) P.corner = true; const it = { big, small, quad: sure ? f.quad : box, sure }, mine = Photo.read(small, it.quad), twin = P.list.findIndex(o => o.sure && sure && Photo.same(mine, Photo.read(o.small, o.quad)));
+    if (P.redo >= 0) { if (twin >= 0 && twin !== P.redo) return 'other'; P.list[P.redo] = it; return 'in'; }
+    // the same answer four times running: the person means another side that looks alike
+    P.again = twin >= 0 && twin === P.last ? (P.again || 0) + 1 : 0; P.last = twin; if (twin >= 0 && P.again < 3) P.list[twin] = it; else P.list.push(it); if (P.list.length > 6) { // one side too many: the two most alike are one side in different light
+      const g = P.list.map(o => Photo.read(o.small, o.quad)); let low = 1e9, drop = 0; g.forEach((x, i) => g.forEach((y, j) => { if (i < j) { const d = Photo.apart(x, y); if (d < low) { low = d; drop = i; } } })); P.list.splice(drop, 1); }
+    return 'in';
+  };
+  const after = how => { // how: what became of each photo just added
+    const corner = P.corner; P.corner = false; const lost = how.filter(x => x === 'miss').length, bad = P.list.findIndex(s => !s.sure); if (bad >= 0) return again({ mode: 'fix', k: bad, say: '', tip: '' });
+    if (how.includes('in') && P.list.length === 6) return read(); // one photo to redo is in, or the set is full
+    if (lost) return next({ say: 'photoMiss', tip: '' }); if (how.includes('other')) return next({ say: 'photoOther', tip: '' }); next({ say: corner ? 'photoOne' : P.list.length ? 'photoN' : '', tip: '' });
   };
   $('#n-up')?.addEventListener('click', () => $('#n-file').click());
   $('#n-file').onchange = async e => {
     const files = [...e.target.files].slice(0, 12); if (!files.length) return; $('#p-say').textContent = T('photoBusy');
-    for (const f of files) { const u = URL.createObjectURL(f), im = new Image(); im.src = u; try { await im.decode(); if (G?.P !== P) return; add(im, im.naturalWidth, im.naturalHeight); } catch { } URL.revokeObjectURL(u); }
-    P.cam = false; P.say = ''; if (P.list.length < 6) { const bad = P.list.findIndex(s => !s.sure); if (bad >= 0) return again({ mode: 'fix', k: bad }); P.say = P.list.length ? 'photoN' : ''; speak(T(P.say || 'photoG'), true); } read();
+    const how = []; for (const f of files) { const u = URL.createObjectURL(f), im = new Image(); im.src = u; try { await im.decode(); if (G?.P !== P) return; how.push(add(im, im.naturalWidth, im.naturalHeight)); await new Promise(r => setTimeout(r)); } catch { how.push('miss'); } URL.revokeObjectURL(u); }
+    P.cam = false; after(how);
   };
   $('#n-cam')?.addEventListener('click', async () => {
-    if (live) { const v = $('#vid'); if (!v.videoWidth) return; const b = v.getBoundingClientRect(), g = $('.guide').getBoundingClientRect(), z = Math.max(b.width / v.videoWidth, b.height / v.videoHeight), m = g.width * .16, W = (g.width + 2 * m) / z, X = v.videoWidth / 2 - W / 2, Y = v.videoHeight / 2 + ((g.top + g.height / 2) - (b.top + b.height / 2)) / z - W / 2, c = document.createElement('canvas'); c.width = c.height = Math.min(1000, W | 0); c.getContext('2d').drawImage(v, X, Y, W, W, 0, 0, c.width, c.width); const q = m / z / W, n = P.list.length; add(c, c.width, c.height, [[q, q], [1 - q, q], [1 - q, 1 - q], [q, 1 - q]]); beep(660, 880); P.say = P.list.length < 6 ? 'photoN' : ''; if (P.say) speak(T('photoN'), true); return read(); }
-    try { if (!navigator.mediaDevices) throw 0; const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } }); s.getTracks().forEach(t => t.stop()); if (G?.P !== P) return; again({ mode: 'live', cam: true, say: '' }); speak(T('photoG'), true); } catch { $('#p-say').textContent = T('noCam'); }
+    if (live) { const v = $('#vid'); if (!v.videoWidth) return; const b = v.getBoundingClientRect(), g = $('.guide').getBoundingClientRect(), z = Math.max(b.width / v.videoWidth, b.height / v.videoHeight), m = g.width * .16, W = (g.width + 2 * m) / z, X = v.videoWidth / 2 - W / 2, Y = v.videoHeight / 2 + ((g.top + g.height / 2) - (b.top + b.height / 2)) / z - W / 2, c = document.createElement('canvas'); c.width = c.height = Math.min(1000, W | 0); c.getContext('2d').drawImage(v, X, Y, W, W, 0, 0, c.width, c.width); const q = m / z / W, how = add(c, c.width, c.height, [[q, q], [1 - q, q], [1 - q, 1 - q], [q, 1 - q]]); if (how === 'in') beep(660, 880); return after([how]); }
+    try { if (!navigator.mediaDevices) throw 0; const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } }); s.getTracks().forEach(t => t.stop()); if (G?.P !== P) return; again({ mode: 'live', cam: true, say: again1 ? P.say : '' }); if (!again1) speak(T('photoG'), true); } catch { $('#p-say').textContent = T('noCam'); }
   });
   if (live) navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } }).then(s => { if (G?.P !== P || !$('#vid')) return s.getTracks().forEach(t => t.stop()); stopCam(); stream = s; $('#vid').srcObject = s; }).catch(() => { if (G?.P === P) again({ mode: 'take', cam: false, say: 'noCam' }); });
-  $('#n-drop')?.addEventListener('click', () => { P.list.splice(P.k, 1); again({ mode: P.cam ? 'live' : 'take', res: null, say: '' }); }); $('#n-redo')?.addEventListener('click', () => photoScreen()); $('#n-col')?.addEventListener('click', colorDialog);
-  $('#n-ok')?.addEventListener('click', () => { P.say = ''; if (labels && !P.moved) return again({ mode: 'take' }); shot.sure = true; P.moved = false; if (P.list.length < 6) { const bad = P.list.findIndex(s => !s.sure); if (bad >= 0) return again({ k: bad }); } read(); });
+  $('#n-drop')?.addEventListener('click', () => { P.list.splice(P.k, 1); again({ mode: P.cam ? 'live' : 'take', res: null, redo: -1, tip: '', say: '' }); }); $('#n-redo')?.addEventListener('click', () => photoScreen()); $('#n-col')?.addEventListener('click', colorDialog);
+  $('#n-ok')?.addEventListener('click', () => { P.say = ''; if (labels && !P.moved) return again({ mode: 'take' }); shot.sure = true; P.moved = false; read(); });
   $$('.pal button').forEach(b => b.onclick = () => { // set one square by hand
     if (P.cell == null) return; const f = b.dataset.f, g = R.grids[P.k]; speak(T('colour', { c: name(f) }), false, true);
     if (P.cell === 4) { const o = R.face.indexOf(f), was = g[4]; if (o !== P.k) { R.grids[o][4] = was; R.face[o] = was; g[4] = f; R.face[P.k] = f; } } else g[P.cell] = f;
-    const raw = Photo.fit(R.grids, R.face); R.ok = !!raw; R.raw = raw || Photo.lay(R.grids, R.face, [0, 0, 0, 0, 0, 0]); again({ cell: null, say: raw ? 'photoOk' : '' });
+    const r = Photo.check(R.grids, R.face), many = r ? r.ties.length : 0; R.ok = many === 1; R.pick = many > 1 && many < 7 ? r.ties : null; R.raw = r ? r.raw : Photo.lay(R.grids, R.face, [0, 0, 0, 0, 0, 0]); again({ cell: null, say: R.ok ? 'photoOk' : '' });
   });
   $('#n-go')?.addEventListener('click', () => start('solve', { k: 'photo', st: Photo.pieces(R.raw) }));
+  $$('.which button').forEach((b, i) => { const st = R.pick[i].map(mid); [...b.children].forEach((c, k) => still(c, { st }, k ? { yaw: Math.PI - .7, pitch: -.6 } : {})); b.onclick = () => { R.raw = R.pick[i]; R.ok = true; R.pick = null; again({ say: '' }); beep(523, 659, 784); }; });
   if ($('#cv')) { mount(); view.goal = { yaw: -.52, pitch: .5 }; if (P.say === 'photoBusy') G.idle = true; }
   if (ready) {
     G.tap = h => { const k = R.face.indexOf(K3.pos[h.i].f); again({ mode: 'fix', k, cell: null, say: '' }); };
-    $('#n-side').onclick = () => { const y = (view.goal || view).yaw; view.goal = { yaw: Math.round((y + .52) / (Math.PI / 2)) * Math.PI / 2 - .52 - Math.PI / 2, pitch: (view.goal || view).pitch < 0 ? -.5 : .5 }; };
-    $('#n-flip').onclick = () => { const v = view.goal || view; view.goal = { yaw: v.yaw, pitch: v.pitch < 0 ? .5 : -.5 }; };
+    if (!pick) $('#n-side').onclick = () => { const y = (view.goal || view).yaw; view.goal = { yaw: Math.round((y + .52) / (Math.PI / 2)) * Math.PI / 2 - .52 - Math.PI / 2, pitch: (view.goal || view).pitch < 0 ? -.5 : .5 }; };
+    if (!pick) $('#n-flip').onclick = () => { const v = view.goal || view; view.goal = { yaw: v.yaw, pitch: v.pitch < 0 ? .5 : -.5 }; };
   }
   if (fix) adjust($('#ph'), shot, P, labels ? R.grids[P.k] : null);
 }
-const inQuad = ([a, b, c, d], s, t) => [0, 1].map(k => (a[k] * (1 - s) + b[k] * s) * (1 - t) + (d[k] * (1 - s) + c[k] * s) * t);
+const inQuad = (q, s, t) => Photo.warp(q)(s, t);
 function thumb(c, s, grid) { // the read colours, or the photo itself until they are known
   c.width = c.height = 120; const x = c.getContext('2d'); if (!grid) { const w = s.big.width, h = s.big.height, z = Math.min(w, h); return x.drawImage(s.big, (w - z) / 2, (h - z) / 2, z, z, 0, 0, 120, 120); }
   x.fillStyle = bodyOf(col); x.fillRect(0, 0, 120, 120); grid.forEach((f, k) => { x.fillStyle = PAINT[col[f]]; x.fillRect(5 + k % 3 * 38, 5 + (k / 3 | 0) * 38, 34, 34); });
