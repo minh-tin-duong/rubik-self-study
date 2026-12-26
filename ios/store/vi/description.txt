@@ -1,0 +1,30 @@
+Học giải khối vuông, từng lượt xoay một.
+
+Khối vuông lớn trên màn hình chỉ cho bạn việc cần làm. Mỗi lượt xoay đều có mũi tên, một câu ngắn và giọng đọc. Bạn làm theo với khối thật, hoặc chỉ dùng khối trên màn hình.
+
+GIẢI TỪNG BƯỚC
+• Một cách giải đơn giản: tám bước cho 3x3, mười hai bước cho 4x4, 5x5 và 6x6
+• Lượt xoay nào cũng được chiếu ngay trên khối. Bấm "Xem phim" để xem khối tự xoay
+• Lùi lại, xem lại hoặc đổi tốc độ bất cứ lúc nào
+• Khối đang giải được giữ lại để bạn làm tiếp sau
+
+DÙNG KHỐI CỦA BẠN
+• Chụp từng mặt, ứng dụng tự đọc màu
+• Hướng dẫn bắt đầu đúng từ khối của bạn
+• Hình chỉ được đọc trên máy, không gửi đi đâu
+
+KHÔNG CÓ KHỐI THẬT? VẪN CHƠI ĐƯỢC
+• Xáo khối trên màn hình rồi dùng ngón tay xoay từng lớp
+• Xáo dễ, vừa hoặc xáo hết, có đồng hồ, số lượt và kỷ lục
+• Bị kẹt? Ứng dụng chỉ đường cho bạn
+
+TRÒ CHƠI NGẮN ĐỂ LÀM QUEN
+• Tìm màu, thử các lượt xoay, đưa khối về nhà trong một, hai hoặc ba lượt
+
+DÀNH CHO iPHONE VÀ iPAD
+• Dùng dọc, dùng ngang, hoặc đặt cạnh ứng dụng khác trên iPad
+• Tiếng Việt, tiếng Anh, tiếng Trung giản thể và tiếng Tây Ban Nha, tiếng nào cũng có giọng đọc
+• Chạy không cần mạng
+• Không tài khoản, không quảng cáo, không theo dõi, không phải mua gì thêm
+
+Rubik Self Study là ứng dụng học tập độc lập, không do chủ sở hữu nhãn hiệu Rubik's Cube làm ra và không có liên hệ với họ.

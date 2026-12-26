@@ -1,0 +1,1 @@
+cubo,3x3,4x4,5x5,6x6,resolver,aprender,tutorial,algoritmo,principiante,puzle,rompecabezas

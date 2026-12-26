@@ -1,10 +1,12 @@
 #!/bin/bash
 # Builds the app and looks at every screen on new simulators, which are removed again at the end.
-#   ios/test.sh OUT [KIND ...]     KIND: phone small ipad mini (all four when left out), with languages if wanted: phone:es,zh
+#   ios/test.sh OUT [KIND ...]     KIND: phone small ipad pad11 mini (all when left out), with languages if wanted: phone:es,zh
+#   JOBS=1 or 2 simulators at a time; left out, a Mac with less than 16 GB runs one, which is faster there
 #   ONLY=RubikSelfStudyTests/AppTests picks tests
 # OUT gets one folder per simulator with the log, the result bundle and all pictures, and OUT/problems.txt.
 set -uo pipefail
-here=$(cd "$(dirname "$0")" && pwd); out=${1:?folder for the results}; shift; kinds=("$@"); [ ${#kinds[@]} -gt 0 ] || kinds=(phone small ipad mini)
+here=$(cd "$(dirname "$0")" && pwd); out=${1:?folder for the results}; shift; kinds=("$@"); [ ${#kinds[@]} -gt 0 ] || kinds=(phone small ipad pad11 mini)
+jobs=${JOBS:-$([ "$(sysctl -n hw.memsize)" -ge 16000000000 ] && echo 2 || echo 1)}
 mkdir -p "$out"; out=$(cd "$out" && pwd); work=${WORK:-$out/build}; project=(-project "$here/RubikSelfStudy.xcodeproj" -scheme RubikSelfStudy)
 
 echo "Building"
@@ -13,7 +15,7 @@ grep -E "/ios/.*warning:" "$out/build.log" | sort -u
 
 one() {
   local kind=${1%%:*} languages= model type runtime id dir="$out/${1%%:*}"; [ "$1" = "$kind" ] || languages=${1#*:}
-  case $kind in phone) model='iPhone .*Pro Max';; small) model='iPhone (SE|[0-9]+e)';; ipad) model='iPad Pro .?13';; mini) model='iPad mini';; *) echo "unknown kind $kind"; return 1;; esac
+  case $kind in phone) model='iPhone .*Pro Max';; small) model='iPhone (SE|[0-9]+e)';; ipad) model='iPad Pro .?13';; pad11) model='iPad Pro .?11';; mini) model='iPad mini';; *) echo "unknown kind $kind"; return 1;; esac
   runtime=$(xcrun simctl list runtimes available | grep '^iOS' | tail -1 | grep -oE 'com\.apple\.CoreSimulator\.SimRuntime\.iOS[-0-9]+')
   [ -n "$runtime" ] || { echo "No iOS simulator is installed in Xcode"; return 1; }
   # the newest model of this kind that the runtime knows: simctl lists the newest first
@@ -31,9 +33,9 @@ one() {
 }
 
 bad=0; i=0
-while [ $i -lt ${#kinds[@]} ]; do # two at a time
-  one "${kinds[$i]}" & a=$!; b=; [ $((i + 1)) -lt ${#kinds[@]} ] && { one "${kinds[$((i + 1))]}" & b=$!; }
-  wait $a || bad=1; [ -z "$b" ] || wait $b || bad=1; i=$((i + 2))
+while [ $i -lt ${#kinds[@]} ]; do # one or two at a time
+  one "${kinds[$i]}" & a=$!; b=; [ "$jobs" -gt 1 ] && [ $((i + 1)) -lt ${#kinds[@]} ] && { one "${kinds[$((i + 1))]}" & b=$!; }
+  wait $a || bad=1; [ -z "$b" ] || wait $b || bad=1; i=$((i + jobs))
 done
 for k in "${kinds[@]}"; do k=${k%%:*}; [ -f "$out/$k/test.log" ] && sed -nE "s/^.*\.swift:[0-9]+: error: -\[([^]]*)\] : (failed - )?/$k: [\1] /p" "$out/$k/test.log" | sort -u; done > "$out/problems.txt"
 echo "$(wc -l < "$out/problems.txt" | tr -d ' ') problems, see $out/problems.txt"

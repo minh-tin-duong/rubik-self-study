@@ -31,8 +31,10 @@ final class AuditTests: PageTestCase {
     func testNarrowWindowsOnIPad() async throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
         let s = controller.view.bounds.size
-        try await audit(Shape(name: "third", size: CGSize(width: 375, height: s.height), languages: ["vi", "es"]))
-        try await audit(Shape(name: "half", size: CGSize(width: (s.height / 2).rounded(), height: s.width), languages: ["vi", "es"]))
+        // all the languages asked for with LANGS, or the two with the longest words
+        let languages = (ProcessInfo.processInfo.environment["LANGS"] ?? "").isEmpty ? ["vi", "es"] : nil
+        try await audit(Shape(name: "third", size: CGSize(width: 375, height: s.height), languages: languages))
+        try await audit(Shape(name: "half", size: CGSize(width: (s.height / 2).rounded(), height: s.width), languages: languages))
     }
 
     private func turn(_ side: UIInterfaceOrientationMask) async throws {
