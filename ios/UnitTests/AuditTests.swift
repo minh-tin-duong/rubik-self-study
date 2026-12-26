@@ -57,7 +57,7 @@ final class AuditTests: PageTestCase {
             """, ["i": i])
             try await reload()
             try await js("(0, eval)(code); self.pageErrors = []; addEventListener('error', e => pageErrors.push(e.message)); addEventListener('unhandledrejection', e => pageErrors.push('promise ' + e.reason)); await document.fonts.ready;", ["code": states])
-            let names = try XCTUnwrap(try? await js("return RUN.names") as? [String])
+            let names = try await js("return RUN.names") as? [String] ?? []
             XCTAssertGreaterThan(names.count, 80)
             for (k, name) in names.enumerated() {
                 let edge = web.safeAreaInsets
