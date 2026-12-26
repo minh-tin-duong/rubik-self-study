@@ -71,7 +71,7 @@ Object.assign(S, {
  'photo-mid-lost': async () => { await guide('photo', 40); q('#b-lost').click(); await w(300); },
  'photo-last-lost': async () => { await shut(); await seek(G().tl.length - 1); q('#b-lost').click(); await w(300); },
 });
-for (let s = 0; s < 8; s++) S['stage' + (s + 1)] = async () => { if (s === 0) { await shut(); await guide('scr', 0); } let i = G().tl.findIndex(x => x.s === s); if (i < 0) i = 0; await seek(i + Math.min(3, G().tl.filter(x => x.s === s).length - 1)); };
+for (let s = 0; s < 8; s++) S['stage' + (s + 1)] = async () => { if (s === 0) for (let k = 0; k < 20; k++) { await shut(); await hash('home'); localStorage.removeItem('rubik-kids-solve'); await guide('scr', 0); if (new Set(G().tl.map(x => x.s)).size === 8) break; } let i = G().tl.findIndex(x => x.s === s); if (i < 0) i = 0; await seek(i + Math.min(3, G().tl.filter(x => x.s === s).length - 1)); };
 Object.assign(S, {
  'stage-done': async () => { const i = G().tl.findIndex((x, k) => x.s === 2 && G().tl[k + 1]?.s === 3) ; await seek(i < 0 ? 5 : i); q('#b-go').click(); await until(() => !__t.anim, 4000); await w(150); },
  'double': async () => { const i = G().tl.findIndex((x, k) => k && G().tl[k + 1]?.t === x.t && G().tl[k + 1]?.c === x.c); await seek(i < 0 ? 5 : i); },
@@ -108,5 +108,6 @@ Object.assign(S, {
 });
 Object.assign(S, FREE);
 const COL = () => __t.col, LANG = () => ['vi', 'en', 'zh', 'es'].indexOf(document.documentElement.lang.slice(0, 2));
-return { FREE, pic, upload, S, audit, until, w, hash, shut, seek, names: Object.keys(S), go: async k => { try { await S[k](); return { k, bad: audit() }; } catch (e) { return { k, bad: ['STATE FAILED ' + e.message.slice(0, 160)] }; } } };
+const still = () => Promise.race([w(1500), Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => 0)))]); // nothing is judged while it fades in
+return { FREE, pic, upload, S, audit, until, w, hash, shut, seek, names: Object.keys(S), go: async k => { try { await S[k](); await still(); return { k, bad: audit() }; } catch (e) { return { k, bad: ['STATE FAILED ' + e.message.slice(0, 160)] }; } } };
 })();
