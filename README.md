@@ -17,3 +17,5 @@ Plain HTML, CSS and JavaScript with no build step. Serve this folder with any st
 | `voice/` | Recorded lines in both languages, with sources and licences |
 | `sw.js` | Keeps a copy so the app opens without a connection |
 | `app.js` | Screens, player, voice and saving |
+
+When you change a script, the style or the voice, raise the number after `?v=` in `index.html`, so browsers never mix old and new files.
