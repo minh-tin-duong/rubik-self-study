@@ -252,7 +252,7 @@ function mount(o = {}) {
     else { view.yaw = d.yaw + dx * .009; view.pitch = Math.max(-1.2, Math.min(1.2, d.pitch + dy * .009)); }
   };
   cv.onpointercancel = () => G.drag = null;
-  cv.onpointerup = () => { const d = G.drag; G.drag = null; if (!d) return; if (!d.on) return d.hit ? G.tap?.(d.hit) : null; if (d.live) return G.free ? dropFree(d) : drop(d); if (!G.keep) view.goal = { yaw: -.52, pitch: .5 }; };
+  cv.onpointerup = e => { cv.onpointermove(e); const d = G.drag; G.drag = null; if (!d) return; if (!d.on) return d.hit ? G.tap?.(d.hit) : null; if (d.live) return G.free ? dropFree(d) : drop(d); if (!G.keep) view.goal = { yaw: -.52, pitch: .5 }; };
 }
 function follow(p, at, dx, dy) { // the way round that fits a finger best: along the squares of the side, or along the path that the square itself takes
   let best = null; const A = view.pt(at);

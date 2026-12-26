@@ -85,5 +85,9 @@ class View {
     const head = [[q[0] + dx * H * 1.15, q[1] + dy * H * 1.15], [q[0] - dy * H - dx * H * .3, q[1] + dx * H - dy * H * .3], [q[0] + dy * H - dx * H * .3, q[1] - dx * H - dy * H * .3]];
     for (const [c, g] of [['#fff', W * .36], ['#f0246f', 0]]) { x.shadowColor = g ? 'rgba(18,22,38,.5)' : 'transparent'; x.shadowBlur = g ? W * 1.1 : 0; x.shadowOffsetY = g ? W * .35 : 0; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = x.fillStyle = c; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.lineWidth = W + g; x.stroke(); this.poly(head); x.lineWidth = g + 2; x.stroke(); x.fill(); }
   }
-  hit(X, Y) { const inside = ps => { let c = 0; ps.forEach((p, i) => { const q = ps[(i + 1) % 4]; c += Math.sign((q[0] - p[0]) * (Y - p[1]) - (q[1] - p[1]) * (X - p[0])); }); return Math.abs(c) === 4; }; return [...this.hits].reverse().find(h => inside(h.ps)); }
+  hit(X, Y) { // the sticker under the finger; between two stickers, on the cube's plastic, the nearest one counts
+    const inside = ps => { let c = 0; ps.forEach((p, i) => { const q = ps[(i + 1) % 4]; c += Math.sign((q[0] - p[0]) * (Y - p[1]) - (q[1] - p[1]) * (X - p[0])); }); return Math.abs(c) === 4; };
+    const mid = ps => [0, 1].map(k => (ps[0][k] + ps[1][k] + ps[2][k] + ps[3][k]) / 4), far = h => Math.hypot(...[X, Y].map((v, k) => v - mid(h.ps)[k])), all = [...this.hits].reverse();
+    return all.find(h => inside(h.ps)) || all.filter(h => { const m = mid(h.ps); return inside(h.ps.map(p => p.map((v, k) => m[k] + (v - m[k]) * 1.3))); }).sort((a, b) => far(a) - far(b))[0];
+  }
 }
