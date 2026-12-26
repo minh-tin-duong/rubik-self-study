@@ -298,6 +298,7 @@ const layerName = (n, a, l) => { const top = l >= n / 2, d = top ? n - l : l + 1
 function tick() { // the click of a layer that falls into place
   navigator.vibrate?.(7); if (!sound || !touched) return; try { const a = audio(), b = a.createBuffer(1, a.sampleRate * .035, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / d.length * 9); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = .8; g.gain.value = .5; s.connect(f).connect(g).connect(a.destination); s.start(); } catch { }
 }
+let mixNow = false; // set by the timer: free play starts with a full scramble
 function freePlay() {
   stopCam(); hush(); anim = null; bits = []; clearTimeout(timer); const n = size, K = Cube.of(n), old = store.get('free' + n, null), ok = old?.st?.length === 6 * n * n, best = () => store.get('best' + n, 0);
   const g = G = { id: 'free', keep: true, K, st: ok ? old.st : K.solved, past: ok ? old.past : [], next: ok ? old.next : [], ms: ok ? old.ms : 0, level: ok ? old.level : '', on: ok && old.on, free: true }, live = () => G === g && $('#f-time'), keep = () => store.set('free' + n, { st: g.st, past: g.past.slice(-1500), next: g.next, ms: Math.round(g.ms), level: g.level, on: g.on });
@@ -310,15 +311,16 @@ function freePlay() {
   <button class="big" id="f-help">${ic('bulb')}${T('wayHome')}</button></div></div>`;
   const say = k => $('#p-say').textContent = T(k), draw = () => { if (!live()) return; $('#f-time').textContent = clock(g.ms); $('#f-n').textContent = g.past.length; $('#f-best').textContent = best() ? clock(best()) : '–'; $('#f-back').setAttribute('aria-disabled', !g.past.length); $('#f-next').setAttribute('aria-disabled', !g.next.length); };
   const flush = () => { for (let i = 0; anim && i < 3; i++) { const f = anim.end; anim = null; f?.(); } }; // a new turn never waits for the one before
+  let last = performance.now(); const count = () => { const t = performance.now(), d = Math.min(1000, t - last), on = g.on && !document.hidden && !dlg.open; last = t; if (on) g.ms += d; return on; }; // the clock rests while the app is out of sight or a panel is open
   const turn = (tok, from = 0, ms = 170, how = '') => {
     flush(); if (g.busy) return; animate(tok, ms, from, () => {
-      g.st = K.turn(g.st, K.parse(tok)); if (how === 'back') g.next.push(g.past.pop()); else { if (how === 'next') g.next.pop(); else g.next = []; g.past.push(tok); if (g.level) g.on = true; } tick(); if (!store.get('played', 0)) store.set('played', 1); if (g.level) say('goOn');
+      g.st = K.turn(g.st, K.parse(tok)); if (how === 'back') g.next.push(g.past.pop()); else { if (how === 'next') g.next.pop(); else g.next = []; g.past.push(tok); if (g.level && !g.on) { g.on = true; last = performance.now(); } } tick(); if (!store.get('played', 0)) store.set('played', 1); if (g.level) say('goOn');
       keep(); draw(); if (g.level && K.isSolved(g.st)) win();
     });
   };
   const win = () => {
-    const full = g.level === 'full', was = best(), record = full && (!was || g.ms < was), t = clock(g.ms), moves = g.past.length, again = g.level; if (record) store.set('best' + n, Math.round(g.ms)); g.on = false; g.level = ''; g.past = []; g.next = []; keep(); g.ms = 0; draw(); say('freeG'); beep(523, 659, 784, 1047); party(); speak(T('great'), true);
-    setTimeout(() => { if (G !== g) return; show(`<div class="win"><canvas data-w="170"></canvas><h2>${T(record && was ? 'record' : 'solved')}</h2><p>${T('freeWon', { n: t, c: moves })}</p><div class="act"><button id="w-home">${ic('home')}${T('home')}</button><button class="big" autofocus id="w-more">${ic('mix')}${T('playMore')}</button></div></div>`); still($('.win canvas'), { cube: K, st: K.solved }); $('#w-home').onclick = () => { dlg.close(); go('home'); }; $('#w-more').onclick = () => { dlg.close(); mixUp(again); }; }, 1100);
+    count(); const full = g.level === 'full', was = best(), record = full && (!was || g.ms < was), t = full ? Times.text(g.ms) : clock(g.ms), moves = g.past.length, again = g.level; if (record) store.set('best' + n, Math.round(g.ms)); if (full) timing.add(n, Math.round(g.ms)); g.on = false; g.level = ''; g.past = []; g.next = []; keep(); g.ms = 0; draw(); say('freeG'); beep(523, 659, 784, 1047); party(); speak(T('great'), true);
+    setTimeout(() => { if (G !== g) return; show(`<div class="win"><canvas data-w="170"></canvas><h2>${T(record && was ? 'record' : 'solved')}</h2><p>${T('freeWon', { n: t, c: moves })}</p><div class="act">${full ? `<button id="w-all">${ic('speed')}${T('tmMine')}</button>` : `<button id="w-home">${ic('home')}${T('home')}</button>`}<button class="big" autofocus id="w-more">${ic('mix')}${T('playMore')}</button></div></div>`); still($('.win canvas'), { cube: K, st: K.solved }); $('#w-home')?.addEventListener('click', () => { dlg.close(); go('home'); }); $('#w-all')?.addEventListener('click', () => { dlg.close(); timing.show(); }); $('#w-more').onclick = () => { dlg.close(); mixUp(again); }; }, 1100);
   };
   const mixUp = level => {
     flush(); if (g.busy) return; const k = MIXES.find(m => m[0] === level)[1], way = k ? shortMix(n, k) : K.scramble(FULL[n]), show2 = calm.matches ? [] : way.slice(-18); g.busy = true; g.ms = 0; g.on = false; g.level = level; g.past = []; g.next = []; g.st = K.run(K.solved, way.slice(0, way.length - show2.length)); view.goal = { yaw: -.52, pitch: .5 }; say('mixing'); draw();
@@ -337,8 +339,8 @@ function freePlay() {
     let cube = null; if (n > 3) { document.body.classList.add('mixing'); cube = await planFor(n, st); document.body.classList.remove('mixing'); g.busy = false; if (G !== g) return; if (!cube.plan) { b.innerHTML = ic('bulb') + T('wayHome'); return; } }
     start('solve', cube ? { cube } : { k: 'scr', st }); save(); here = slot(n); history.pushState(null, '', '#' + here); head();
   };
-  mount(); view.free = true; draw(); say(g.level ? 'goOn' : 'freeG'); let last = performance.now(); const run = setInterval(() => { if (!live()) return clearInterval(run); const t = performance.now(), d = Math.min(1000, t - last); last = t; if (g.on && !document.hidden && !dlg.open) { const s = Math.floor(g.ms / 1000); g.ms += d; if (Math.floor(g.ms / 1000) !== s) { draw(); if (s % 5 === 0) keep(); } } }, 200);
-  g.turn = turn; g.flush = flush;
+  mount(); view.free = true; draw(); say(g.level ? 'goOn' : 'freeG'); const run = setInterval(() => { if (!live()) return clearInterval(run); const s = Math.floor(g.ms / 1000); if (count()) { if (Math.floor(g.ms / 1000) !== s) { draw(); if (s % 5 === 0) keep(); } } }, 200);
+  g.turn = turn; g.flush = flush; if (mixNow) { mixNow = false; ask(() => mixUp('full'), 'mixIt'); }
 }
 const shortMix = (n, k) => { const o = []; let last = ''; while (o.length < k) { const f = pick([...'RLUDF']), d = n > 3 && Math.random() < .35 ? '2' : ''; if (f === last || 'RLR'.includes(last + f) && last || 'UDU'.includes(last + f) && last) continue; last = f; o.push(d + f + pick(['', "'"])); } return o; }; // a few turns only, never two that cancel out
 function grabFree(d, dx, dy) { // the layer under the finger, turned the way the finger goes
@@ -513,7 +515,7 @@ function colorDialog() {
 }
 
 /* ---------- home and frame ---------- */
-const tabs = k => `<nav class="tabs"><button data-t="home" aria-current="${!k}">${T('tabSolve')}</button><button data-t="kids" aria-current="${!!k}">${T('tabKids')}</button></nav>`;
+const tabs = k => `<nav class="tabs"><button data-t="home" aria-current="${!k}">${T('tabSolve')}</button><button data-t="kids" aria-current="${k === 1}">${T('tabKids')}</button><button data-t="timer" aria-current="${k === 2}">${T('tmTab')}</button></nav>`;
 const tabClicks = () => $$('.tabs button').forEach(b => b.onclick = () => go(b.dataset.t));
 const saved = (n = size) => { const s = store.get(slot(n), null); return s?.tl?.length && s.st0?.length === 6 * n * n && s.i < s.tl.length && s.kind !== 'sync' ? s : null; };
 const grid = n => { const z = 28 / n; return `<svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="5" fill="#1b1410"/>${Array.from({ length: n * n }, (_, i) => `<rect x="${(1 + i % n * z + .7).toFixed(2)}" y="${(1 + (i / n | 0) * z + .7).toFixed(2)}" width="${(z - 1.4).toFixed(2)}" height="${(z - 1.4).toFixed(2)}" rx="1.2" fill="${PAINT[col['URFLDB'[(i * 5 + (i / n | 0) * 2) % 6]]]}"/>`).join('')}</svg>`; };
@@ -535,7 +537,7 @@ function kidsScreen() {
   $$('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
 }
 function head() {
-  document.documentElement.lang = LANGS[lang].tag; const at = G?.id || 'home', home = at === 'home' || at === 'kids', kids = at === 'kids' || GAMES.includes(at);
+  document.documentElement.lang = LANGS[lang].tag; const at = G?.id || 'home', home = at === 'home' || at === 'kids' || at === 'timer', kids = at === 'kids' || GAMES.includes(at);
   document.body.classList.toggle('kids', kids); $('meta[name=theme-color]').content = kids ? '#ffcf24' : '#eceff4';
   const t = home ? '' : at === 'solve' ? T('solveN', { n: label(kub().n) }) : at === 'photo' ? T('photoS', { n: label(G.P.n) }) : at === 'free' ? T('freeN', { n: label(kub().n) }) : T(at);
   const h = `${home ? '' : `<button class="i" id="t-home" aria-label="${T('home')}">${ic('home').replace('<svg', '<svg width="26"')}</button>`}<b${home ? ' class="brand"' : ''}>${home ? `${grid(3)}<span>${T('title')}</span>` : t}</b><button class="col" id="t-col" aria-label="${T('myColors')}"><span class="sw"><i style="background:${PAINT[col.U]}"></i><i style="background:${PAINT[col.D]}"></i></span><span>${T('myColors')}</span></button><button class="i" id="t-snd" aria-label="${T('sound')}" aria-pressed="${sound}">${ic(sound ? 'on' : 'off').replace('<svg', '<svg width="26"')}</button><button id="t-lang" aria-haspopup="dialog" aria-label="${T('lang')}: ${LANGS[lang].name}">${ic('globe')}<span>${LANGS[lang].short}</span></button>`;
@@ -547,21 +549,23 @@ function langDialog() { // each language under its own name, so everyone finds t
   show(`<h2>${T('lang')}</h2><div class="langs">${LANGS.map((l, i) => `<button id="t-${l.code}" lang="${l.tag}" aria-label="${l.name}" aria-pressed="${i === lang}"><b>${l.name}</b>${i === lang ? ic('tick') : ''}</button>`).join('')}</div>`);
   LANGS.forEach((l, i) => $('#t-' + l.code).onclick = () => { dlg.close(); if (lang === i) return; hush(); lang = i; store.set('lang', i); keepVoice(); refresh(); if (G.tl) announce(); });
 }
+const timing = Timer({ $, $$, app, dlg, T, ic, store, show, still, label, beep, speak, hush, go, tabClicks, tabs: () => tabs(2), full: FULL, enter: g => { stopCam(); hush(); anim = null; bits = []; clearTimeout(timer); G = g; view = null; },
+  get size() { return size; }, set size(n) { size = n; store.set('size', n); wanted++; document.body.classList.remove('mixing'); }, move: (t, n) => L(moveText(t.replace('2', m => t.endsWith('2') ? '' : m), n)) + (t.endsWith('2') ? ' ×2' : ''), play: () => { mixNow = true; go('free'); } });
 const keepVoice = () => navigator.serviceWorker?.controller?.postMessage({ voice: code() }); // the language in use also works without a connection
 function refresh() { // same place, new language or colours
-  const id = G?.id; if (G?.tl) { const v = { yaw: view.yaw, pitch: view.pitch }; G.playing = false; clearTimeout(timer); G.note = ''; playScreen(); Object.assign(view, v); } else ({ home: homeScreen, kids: kidsScreen, photo: () => photoScreen(G.P), free: freePlay, colors: () => colorGame(G.n % 8) })[id]?.(); head();
+  const id = G?.id; if (G?.tl) { const v = { yaw: view.yaw, pitch: view.pitch }; G.playing = false; clearTimeout(timer); G.note = ''; playScreen(); Object.assign(view, v); } else ({ home: homeScreen, kids: kidsScreen, photo: () => photoScreen(G.P), free: freePlay, timer: timing.screen, colors: () => colorGame(G.n % 8) })[id]?.(); head();
 }
 function go(id) { if (location.hash.slice(1) === id) route(); else location.hash = id; }
 let here = ''; // the browser's back button closes an open panel first and stays on this screen
 function route() {
   if (dlg.open && here) { dlg.close(); history.pushState(null, '', '#' + here); return; }
-  stopCam();  const id = location.hash.slice(1); hush(); clearTimeout(timer); anim = null; bits = []; if (dlg.open) dlg.close(); scrollTo(0, 0);
+  stopCam(); timing.leave(); const id = location.hash.slice(1); hush(); clearTimeout(timer); anim = null; bits = []; if (dlg.open) dlg.close(); scrollTo(0, 0);
   if (/^solve[456]?$/.test(id)) {
     const n = +id[5] || 3, cube = fresh, old = cube ? null : saved(n); fresh = false; if (size !== n) store.set('size', size = n);
     if (n > 3 && !old && !cube?.plan) { homeScreen(); head(); here = 'home'; return void newCube(n); } // opened by its address: the cube is still being made
     start('solve', old ? { saved: { id: 'solve', arrow: true, stages: true, ...old } } : { k: 'scr', cube: cube?.plan && cube }); if (n > 3) setTimeout(() => prepare(n), 4000);
   }
-  else if (id === 'photo') { photos(); speak($('#p-say').textContent, true); } else if (id === 'free') freePlay(); else if (id === 'colors') colorGame(); else if (GAMES.includes(id)) start(id); else if (id === 'kids') kidsScreen(); else homeScreen(); head(); here = G.id === 'solve' ? slot(kub().n) : G.id;
+  else if (id === 'photo') { photos(); speak($('#p-say').textContent, true); } else if (id === 'free') freePlay(); else if (id === 'timer') timing.screen(); else if (id === 'colors') colorGame(); else if (GAMES.includes(id)) start(id); else if (id === 'kids') kidsScreen(); else homeScreen(); head(); here = G.id === 'solve' ? slot(kub().n) : G.id;
 }
 addEventListener('hashchange', route);
 addEventListener('keydown', e => { if (!G?.tl || dlg.open || e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowRight') { e.preventDefault(); nextTurn(); } if (e.key === ' ' && !e.target.matches('button')) { e.preventDefault(); play(!G.playing); } if (e.key === 'ArrowLeft') { e.preventDefault(); back(); } });
