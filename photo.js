@@ -335,8 +335,9 @@ const Photo = {
   naming(r, got, col) {
     const grids = Photo.grids(r), F = [...FACES], mid = l => l.sort((a, b) => a - b)[l.length >> 1], m = F.map(f => { const l = grids.flatMap((g, i) => g.flatMap((x, k) => x === f ? [Photo.logs(got[i][k])] : [])); return [0, 1, 2].map(k => mid(l.map(v => v[k]))); });
     const all = Object.keys(PAINT), rgb = all.map(c => [1, 3, 5].map(i => parseInt(PAINT[c].slice(i, i + 2), 16))), ink = rgb.map(Photo.logs), lab = rgb.map(Photo.lab), rare = all.map(c => c === 'pink' || c === 'purple' ? 45 : 0);
+    const light = m.map(v => v[0] * .3 + v[1] * .6 + v[2] * .1), dark = light.map((l, i) => l < mid(light.filter((_, k) => k !== i))); // a black side is darker than most of the others, a white one lighter, in any light
     const cost = (set, stop) => { // set: six paints. The best way to give them to the six sides
-      const off = [0, 1, 2].map(k => F.reduce((s, _, i) => s + m[i][k] - ink[set[i]][k], 0) / 6), avg = (off[0] + off[1] + off[2]) / 3, tint = off.reduce((s, v) => s + Math.abs(v - avg), 0) * 12, far = m.map(v => { const c = Photo.lab(Photo.unlog(v.map((x, k) => x - off[k]))); return set.map(j => Photo.dist(c, lab[j]) + rare[j]); });
+      const off = [0, 1, 2].map(k => F.reduce((s, _, i) => s + m[i][k] - ink[set[i]][k], 0) / 6), avg = (off[0] + off[1] + off[2]) / 3, tint = off.reduce((s, v) => s + Math.abs(v - avg), 0) * 12, far = m.map((v, i) => { const c = Photo.lab(Photo.unlog(v.map((x, k) => x - off[k]))); return set.map(j => Photo.dist(c, lab[j]) + rare[j] + (all[j] === 'white' && dark[i] || all[j] === 'black' && !dark[i] ? 60 : 0)); });
       let best = stop, way = null; const go = (l, c) => { if (c >= best) return; if (l.length === 6) { best = c; way = l.map(i => set[i]); return; } for (let j = 0; j < 6; j++) if (!l.includes(j)) go([...l, j], c + far[l.length][j]); }; go([], tint); return { best, way, now: tint + far.reduce((s, v, i) => s + v[i], 0) };
     };
     const now = cost(F.map(f => all.indexOf(col[f])), 1e9).now; let best = 1e9, way; const use = F.map(f => all.indexOf(col[f])), [w, b, ...rares] = ['white', 'black', 'pink', 'purple'].map(c => all.indexOf(c)), put = (set, a, c) => set.map(v => v === a ? c : v), sets = [use];
@@ -383,6 +384,12 @@ const Photo = {
   },
   // the letters of each photo, square by square as photographed
   grids: r => r.by.map((_, i) => { const f = r.by.indexOf(i), rot = Photo.shape().rot[r.turns[f]], a = Array(9); Photo.cells(FACES[f]).forEach((p, k) => a[rot[k]] = r.raw[p]); return a; }),
+  // Read square by square, does this look like a whole set of real pieces that no turning could ever bring home?
+  // Then the cube was put together wrongly: a corner was twisted, or two pieces swapped
+  broken(r) {
+    const raw = Array(54); [...FACES].forEach((f, i) => { const rot = Photo.shape().rot[r.turns[i]]; Photo.cells(f).forEach((p, k) => { const d = r.D[i][rot[k]]; raw[p] = rot[k] === 4 ? f : FACES[d.indexOf(Math.min(...d))]; }); });
+    const st = Photo.pieces(raw); return !!st && !Photo.solvable(raw);
+  },
   // too little or too much light in a photo, judged by its nine colours
   light(nine) { const top = nine.map(c => Math.max(...c)), pale = nine.filter(c => Math.min(...c) > 215).length; return top.sort((a, b) => a - b)[4] < 85 ? 'dark' : pale > 3 && nine.filter(c => Math.max(...c) > 247).length > 5 ? 'bright' : ''; },
   solvable(raw) { const st = Photo.pieces(raw); return st && solveAll(st) ? st : null; },

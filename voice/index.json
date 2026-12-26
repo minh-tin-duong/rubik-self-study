@@ -175,7 +175,15 @@
 "chỗ này hơi tối":[338.185, 1.077],
 "bạn ra chỗ sáng hơn nhé":[339.461, 1.694],
 "chỗ này sáng quá":[341.356, 1.074],
-"bạn tránh đèn chiếu thẳng nhé":[342.63, 1.757]
+"bạn tránh đèn chiếu thẳng nhé":[342.63, 1.757],
+"sáu mặt chưa khớp với nhau":[344.587, 2.031],
+"đừng xoay khối trong lúc chụp":[346.818, 2.026],
+"bạn chụp lại cả sáu mặt nhé":[349.044, 1.926],
+"có thể khối bị lắp sai một mảnh":[351.169, 1.882],
+"nên không giải được":[353.252, 1.278],
+"bạn tháo ra lắp lại cho đúng":[354.73, 1.833],
+"khối này đã giải xong":[356.764, 1.457],
+"xáo khối lên rồi chụp lại nhé":[358.42, 2.154]
 },
 "en":{
 "right side up":[0.2, 0.861],
@@ -351,6 +359,16 @@
 "it is a bit dark here":[303.568, 1.266],
 "find a brighter place":[305.034, 1.257],
 "it is too bright here":[306.491, 1.234],
-"move away from the light":[307.925, 1.311]
+"move away from the light":[307.925, 1.311],
+"these sides do not fit together":[309.436, 2.237],
+"do not turn the cube between photos":[311.872, 2.3],
+"please take all six again":[314.373, 1.588],
+"one piece may be put in wrong":[316.161, 1.678],
+"so this cube cannot be solved":[318.038, 2.069],
+"take it apart":[320.308, 0.877],
+"put it together again":[321.385, 1.311],
+"then take new photos":[322.896, 1.301],
+"this cube is already solved":[324.397, 1.791],
+"mix it up":[326.389, 0.813]
 }
 }

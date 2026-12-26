@@ -2,7 +2,7 @@
 const PAINT = { white: '#ffffff', yellow: '#ffd800', black: '#17181c', red: '#e3152d', orange: '#ff7a00', green: '#00a550', blue: '#0a5be0', pink: '#ff6fae', purple: '#7b35c9' };
 const shade = (hex, k, dim) => {
   let c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-  if (dim) c = c.map(v => v * .32 + 200 * .68);
+  if (dim) c = c.map(v => v * .13 + 160 * .87); // set aside: nearly grey, so white, black and the bright colours all stand out
   return `rgb(${c.map(v => Math.round(v * k))})`;
 };
 // The plastic of the cube. A side in the plastic's own colour has no sticker: it is a bare tile, with darker seams around it.
@@ -28,7 +28,7 @@ class View {
   draw(o) {
     this.size(); const { x, w, h } = this, K = o.cube, n = K.n, E = this.eye(), body = PLASTIC[o.body || BODY]; x.clearRect(0, 0, w, h); this.hits = [];
     if (!this.flat) { // shadow on the table
-      const c = this.pt([0, -1.15, 0]), r = this.s / 6; x.fillStyle = 'rgba(120,60,0,.22)'; x.beginPath(); x.ellipse(c[0] + r * .16, c[1] + r * .3, r * 1.34, r * .56, 0, 0, 7); x.fill();
+      const c = this.pt([0, -1.15, 0]), r = this.s / 6; x.save(); x.translate(c[0] + r * .1, c[1] + r * .3); x.scale(r * 1.62, r * .7); const g = x.createRadialGradient(0, 0, .3, 0, 0, 1); g.addColorStop(0, 'rgba(22,20,30,.36)'); g.addColorStop(.6, 'rgba(22,20,30,.2)'); g.addColorStop(1, 'rgba(22,20,30,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore();
     }
     const T = o.turn, a = T ? T.a : 0, slabs = [];
     if (!T || T.layers.length === n) slabs.push({ lo: 0, hi: n - 1, ang: T ? T.ang : 0 });

@@ -13,5 +13,7 @@ Plain HTML, CSS and JavaScript with no build step. Serve this folder with any st
 | `view.js` | Canvas 3D drawing |
 | `text.js` | All wording, Vietnamese and English |
 | `photo.js` | Reads the colours of a real cube from photos, on the device |
+| `fonts/` | Be Vietnam Pro and Baloo 2, served from here (SIL Open Font License) |
 | `voice/` | Recorded lines in both languages, with sources and licences |
+| `sw.js` | Keeps a copy so the app opens without a connection |
 | `app.js` | Screens, player, voice and saving |
