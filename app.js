@@ -19,7 +19,7 @@ const voiceFor = code => { const list = voices.filter(v => v.lang.toLowerCase().
 const phrases = s => [...s.matchAll(/([^.,!?:]+)([.,!?:]*)/g)].map(m => [m[1].trim(), /[.!?]/.test(m[2]) ? 380 : 190]).filter(p => p[0]);
 const audio = () => { if (!ac) { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { } ac = new (self.AudioContext || self.webkitAudioContext)(); } ac.resume(); return ac; };
 const banks = {}; // recorded clips: one sound file per language and an index of where each phrase sits
-const raw = {}, load = code => raw[code] ||= Promise.all([fetch('voice/index.json').then(r => r.json()), fetch(`voice/${code}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject())]); // fetched ahead, so the first line is not late
+const V = document.currentScript?.src.split('?')[1] || '', raw = {}, load = code => raw[code] ||= Promise.all([fetch('voice/index.json?' + V).then(r => r.json()), fetch(`voice/${code}.mp3?${V}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject())]); // fetched ahead, so the first line is not late
 const bank = code => banks[code] ||= load(code).then(([i, b]) => new Promise((ok, no) => audio().decodeAudioData(b, ok, no)).then(buf => ({ at: i[code], buf }))).catch(() => { delete raw[code]; setTimeout(() => delete banks[code], 5000); return null; });
 const stopSound = () => { const c = said?.clip; if (c) { c.onended = null; try { c.stop(); } catch { } } self.speechSynthesis?.cancel(); cloud?.stop?.(); };
 function speak(text, long, now) {
@@ -392,7 +392,8 @@ function route() {
 }
 addEventListener('hashchange', route);
 addEventListener('keydown', e => { if (!G?.tl || dlg.open || e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowRight') { e.preventDefault(); nextTurn(); } if (e.key === ' ' && !e.target.matches('button')) { e.preventDefault(); play(!G.playing); } if (e.key === 'ArrowLeft') { e.preventDefault(); back(); } });
-if (/^https/.test(location.protocol) || location.search === '?sw') navigator.serviceWorker?.register('sw.js').catch(() => { }); // opens without a connection after the first visit dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+if (/^https/.test(location.protocol) || location.search === '?sw') navigator.serviceWorker?.register('sw.js').catch(() => { }); // opens without a connection after the first visit
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 if (sound) setTimeout(() => load(lang ? 'en' : 'vi').catch(() => { }), 900);
 self.__t = { get G() { return G; }, get anim() { return anim; }, start, advance, cur };
 route();
