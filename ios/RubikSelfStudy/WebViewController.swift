@@ -16,7 +16,11 @@ final class WebViewController: UIViewController {
 
         let content = WKUserContentController()
         content.add(WeakHandler(self), name: "native")
-        for script in [firstRun, source("native")] {
+        var scripts = [source("native")]
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["RUBIK_FRESH"] != nil { scripts.insert("localStorage.clear();", at: 0) } // as on a new device
+        #endif
+        for script in scripts {
             content.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
 
@@ -55,15 +59,6 @@ final class WebViewController: UIViewController {
         if let place = ProcessInfo.processInfo.environment["RUBIK_OPEN"] { return URL(string: WebFiles.start.absoluteString + "#" + place)! }
         #endif
         return WebFiles.start
-    }
-
-    /// The first time, the app speaks the language of the device: Vietnamese, or English for everyone else.
-    private var firstRun: String {
-        let vietnamese = Locale.preferredLanguages.first?.hasPrefix("vi") == true
-        #if DEBUG
-        if ProcessInfo.processInfo.environment["RUBIK_LANGUAGE"] == "device" { return "localStorage.setItem('rubik-kids-lang', '\(vietnamese ? 0 : 1)');" }
-        #endif
-        return "if (localStorage.getItem('rubik-kids-lang') === null) localStorage.setItem('rubik-kids-lang', '\(vietnamese ? 0 : 1)');"
     }
 
     private func source(_ name: String) -> String {

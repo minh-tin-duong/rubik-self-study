@@ -9,7 +9,7 @@ final class ScreenTests: XCTestCase {
     private func open(_ place: String? = nil, language: String = "en") {
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language]
-        app.launchEnvironment["RUBIK_LANGUAGE"] = "device" // as on a new device, not as the last test left it
+        app.launchEnvironment["RUBIK_FRESH"] = "1" // as on a new device: the app follows its language
         if let place { app.launchEnvironment["RUBIK_OPEN"] = place }
         app.launch()
         XCTAssertTrue(app.webViews.buttons.firstMatch.waitForExistence(timeout: 30))
@@ -37,6 +37,8 @@ final class ScreenTests: XCTestCase {
 
     func testEveryScreenInEnglish() { walk("en") }
     func testEveryScreenInVietnamese() { walk("vi") }
+    func testEveryScreenInChinese() { walk("zh-Hans") }
+    func testEveryScreenInSpanish() { walk("es") }
 
     func testSideways() {
         XCUIDevice.shared.orientation = .landscapeLeft

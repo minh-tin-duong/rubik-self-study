@@ -20,7 +20,7 @@ final class AppTests: PageTestCase {
     }
 
     func testVoicesDecodeInBothLanguages() async throws {
-        for (code, index) in [("vi", "index"), ("en", "index"), ("vi-big", "big"), ("en-big", "big")] {
+        for (code, index) in ["vi", "en", "zh", "es"].flatMap({ [($0, "index"), ($0 + "-big", "big")] }) {
             let long = try await js("""
             const clips = (await (await fetch(`voice/${index}.json`)).json())[code], bytes = await (await fetch(`voice/${code}.mp3`)).arrayBuffer();
             const sound = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes);

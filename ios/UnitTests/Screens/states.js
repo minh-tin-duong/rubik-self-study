@@ -18,6 +18,10 @@ const FREE = { 'f-start': async () => { for (const k of ['played', 'free3', 'fre
  'f-win': async () => { G().st = G().K.turn(G().K.solved, G().K.parse("R'")); G().turn('R'); await until(() => D().open, 5000); }, 'f-record': async () => { await shut(); G().level = 'full'; G().past = ["R'"]; G().ms = 61000; G().st = G().K.turn(G().K.solved, G().K.parse("R'")); G().turn('R'); await until(() => D().open, 5000); }, 'f-after': async () => { await shut(); await w(150); },
  'f-half': async () => { q('[data-m=full]').click(); await until(() => !G().busy); q('#f-help').click(); await until(() => G().id === 'solve', 20000); await seek(9); await hash('free'); q('#f-help').click(); await until(() => D().open); },
  'f-guide': async () => { q('#d-new').click(); await until(() => G().id === 'solve', 20000); const g = G(); if (!g.K.isSolved(g.K.run(g.st0, g.tl.map(x => x.t)))) throw Error('guide does not solve'); await w(200); } };
+const foreign = (t, l) => { const o = [], has = (r, n) => { const m = t.match(r); if (m) o.push(n + ' in ' + l + ': ' + m[0].trim()); }; // words of another language left on the screen
+  if (l !== 'zh') has(/.{0,12}[\u3000-\u9fff\uff00-\uffef].{0,12}/, 'Chinese'); else { has(/.{0,12}[a-z]{2,}.{0,12}/i, 'Latin words'); has(/[\u4e00-\u9fff][,.!?:;]|[，。！？：] /, 'Western punctuation'); }
+  if (l !== 'vi') has(/.{0,12}[ạảãàầấẩẫăắằặẳẵọỏõôộổỗồốơờớợởỡẻẹẽêếềệểễụủũưựữừứịỉĩỳỷỵỹđ].{0,12}/i, 'Vietnamese');
+  if (l !== 'en') has(/\b(the|your|turn|back|photo|side|again|close|done|solve|cube|hint|home)\b/i, 'English'); if (l !== 'es') has(/[¡¿ñ]|\b(el|los|las|cubo|giros?|capa|cara|para)\b/i, 'Spanish'); return o; };
 const audit = () => { // what is wrong on the screen right now
   const o = [], dlg = D().open ? D() : null, root = dlg || document.body, W = innerWidth, H = innerHeight, vis = e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && !e.closest('details:not([open]) > :not(summary)'); }, nm = e => (e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + e.className) + ' "' + (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 24) + '"';
   if (document.documentElement.scrollWidth > W + 1) o.push('page wider than the screen'); const play = q('.play'); if (play && !dlg) { const p = q('.pan'); if (p && p.scrollHeight > p.clientHeight + 2) o.push('panel hides ' + (p.scrollHeight - p.clientHeight) + ' px'); if (document.documentElement.scrollHeight > H + 2) o.push('page scrolls ' + (document.documentElement.scrollHeight - H)); const cv = q('.play .cv').getBoundingClientRect(); if (cv.height < 170) o.push('cube area only ' + Math.round(cv.height) + ' high'); }
@@ -32,7 +36,7 @@ const audit = () => { // what is wrong on the screen right now
   const lum = s => { const m = s.match(/[\d.]+/g).map(Number), f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return [.2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]), m[3] ?? 1]; };
   for (const e of tx) { if (![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())) continue; const c = getComputedStyle(e); let p = e, bg = null, op = 1; for (let n = e; n; n = n.parentElement) op *= +getComputedStyle(n).opacity; while (p && !bg) { const s = getComputedStyle(p); if (s.backgroundImage !== 'none' && s.backgroundImage.includes('gradient')) { bg = s.backgroundImage.match(/rgba?\([^)]+\)/g); break; } const [, a] = lum(s.backgroundColor); if (a > .9) bg = [s.backgroundColor]; p = p.parentElement; } if (!bg) continue; const t = lum(c.color)[0], k = Math.min(...bg.map(b => { const l = lum(b)[0]; return (Math.max(t, l) + .05) / (Math.min(t, l) + .05); })), big = parseFloat(c.fontSize) >= 18.5 && +c.fontWeight >= 700 || parseFloat(c.fontSize) >= 24; if (k < (big ? 3 : 4.5)) o.push('weak contrast ' + k.toFixed(1) + ' ' + nm(e)); if (op < .5 && !e.closest('[aria-disabled=true],.shots,.busy')) o.push('faded text ' + nm(e)); }
   for (const c of root.querySelectorAll('canvas')) { if (!vis(c) || c.id === 'ph' || c.closest('.shots') || !c.width) continue; const x = c.getContext('2d'), a = c.width, b = c.height, d = x.getImageData(0, 0, a, b).data; let m = 0; const at = (i, j) => d[(j * a + i) * 4 + 3]; for (let i = 0; i < a; i++) m = Math.max(m, at(i, 0), at(i, b - 1)); for (let j = 0; j < b; j++) m = Math.max(m, at(0, j), at(a - 1, j)); if (m > 130) o.push('picture cut off ' + (c.id || c.parentElement.className) + ' ' + c.offsetWidth); }
-  const t = root.innerText; if (/\{[a-zA-Z]\}|undefined|NaN|\[object|null/.test(t)) o.push('broken text ' + t.match(/.{0,20}(\{[a-zA-Z]\}|undefined|NaN|\[object|null).{0,20}/)[0]); if (document.documentElement.lang === 'en') { const v = t.replace(/Tiếng Việt/g, '').match(/.{0,12}[ạảãàáâậầấẩẫăắằặẳẵóòọõỏôộổỗồốơờớợởỡéèẻẹẽêếềệểễúùụủũưựữửừứíìịỉĩýỳỷỵỹđ].{0,12}/i); if (v) o.push('Vietnamese in English: ' + v[0]); } else { const v = t.match(/\b(the|your|turn|back|photo|side|again|close|done|solve|cube)\b/i); if (v) o.push('English in Vietnamese: ' + v[0]); }
+  const t = root.innerText; if (/\{[a-zA-Z]\}|undefined|NaN|\[object|null/.test(t)) o.push('broken text ' + t.match(/.{0,20}(\{[a-zA-Z]\}|undefined|NaN|\[object|null).{0,20}/)[0]); o.push(...foreign(t.replace(/Tiếng Việt|English|简体中文|Español|Rubik Self Study|中文|\b\d?[RLUDFB]w\b/g, ''), document.documentElement.lang.slice(0, 2)));
   return [...new Set(o)];
 };
 const S = {
@@ -43,6 +47,7 @@ const S = {
  'home-fold3': async () => { scrollTo(0, 1e6); await w(150); },
  'drop': async () => { await guide('photo', 30); await hash('home'); q('#m-scr').click(); await w(300); },
  'colours': async () => { await hash('home'); q('#t-col').click(); await w(300); },
+ 'lang': async () => { await shut(); q('#t-lang').click(); await w(250); }, 'colours2': async () => { await shut(); q('#t-col').click(); await w(200); },
  'colours-end': async () => { D().scrollTop = 1e5; await w(150); },
  'colours-white': async () => { q('[data-b=white]').click(); await w(200); D().scrollTop = 0; await w(100); },
  'colours-back': async () => { q('[data-b=black]').click(); await w(150); await shut(); },
@@ -98,10 +103,10 @@ Object.assign(S, {
  'p-stuck': async () => { __t.photoScreen({ list: [], mode: 'take', say: 'photoStuck' }); await w(150); }, 'p-broken': async () => { __t.photoScreen({ list: [], mode: 'take', say: 'photoBroken' }); await w(150); }, 'p-more': async () => { __t.photoScreen({ list: [], mode: 'take', say: 'photoMore' }); await w(150); },
  'p-pick': async () => { await photo(); const s = sides(K3.run(K3.solved, ['R', 'L', "R'"])); await upload(await Promise.all(s.map(x => pic(x)))); await until(() => q('.which') || q('#n-go') || G().P.say, 30000); await w(200); },
  'p-solved': async () => { await photo(); await upload(await Promise.all(sides(K3.solved).map(x => pic(x)))); await until(() => q('#n-rnd'), 30000); },
- 'p-kept': async () => { await photo(); await upload(await Promise.all([2, 0, 1].map(i => pic(SD[i])))); await hash('home'); await hash('photo'); if (!/thiếu|missing|to go/i.test(q('#p-say').textContent)) throw Error('photos not kept'); },
+ 'p-kept': async () => { await photo(); await upload(await Promise.all([2, 0, 1].map(i => pic(SD[i])))); await hash('home'); await hash('photo'); if (!/thiếu|missing|to go|还差|还缺|falta/i.test(q('#p-say').textContent)) throw Error('photos not kept'); },
  'p-live': async () => { await photo(); if (!navigator.mediaDevices?.getUserMedia || !self.CAMERA) return; q('#n-cam').click(); await until(() => q('#vid')?.videoWidth, 8000); await w(300); },
 });
 Object.assign(S, FREE);
-const COL = () => __t.col, LANG = () => document.documentElement.lang === 'en' ? 1 : 0;
+const COL = () => __t.col, LANG = () => ['vi', 'en', 'zh', 'es'].indexOf(document.documentElement.lang.slice(0, 2));
 return { FREE, pic, upload, S, audit, until, w, hash, shut, seek, names: Object.keys(S), go: async k => { try { await S[k](); return { k, bad: audit() }; } catch (e) { return { k, bad: ['STATE FAILED ' + e.message.slice(0, 160)] }; } } };
 })();
