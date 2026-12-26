@@ -104,6 +104,24 @@ final class AppTests: PageTestCase {
         try await js("localStorage.setItem('rubik-kids-size', '3'); localStorage.removeItem('rubik-kids-solve4')")
     }
 
+    func testFirstStartAsksForTheCubeOnce() async throws {
+        try await js("localStorage.removeItem('rubik-kids-asked'); localStorage.removeItem('rubik-kids-col'); location.hash = ''")
+        try await reload()
+        try await until("document.querySelector('#dlg').open")
+        let edge = web.safeAreaInsets
+        let fits = try await js("""
+        const box = document.querySelector('#dlg').getBoundingClientRect(), go = document.querySelector('#dlg .act.end button').getBoundingClientRect();
+        return box.top >= top && box.bottom <= innerHeight - bottom && box.left >= 0 && box.right <= innerWidth && go.bottom <= box.bottom;
+        """, ["top": edge.top, "bottom": edge.bottom]) as? Bool
+        XCTAssertEqual(fits, true, "the panel must stay clear of the clock and the home bar")
+        try await js("document.querySelector('#dlg .act.end button').click()")
+        try await until("!document.querySelector('#dlg').open")
+        try await reload()
+        try await Task.sleep(for: .milliseconds(500))
+        let again = try await js("return document.querySelector('#dlg').open") as? Bool
+        XCTAssertEqual(again, false, "the question comes once")
+    }
+
     func testFilesOutsideTheWebFolderAreRefused() {
         let files = WebFiles()
         XCTAssertNotNil(files.file(for: URL(string: "rubik://app/voice/vi.mp3?v=10")!))

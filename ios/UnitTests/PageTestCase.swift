@@ -10,6 +10,7 @@ class PageTestCase: XCTestCase {
 
     override func setUp() async throws {
         controller = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }.compactMap(find).first)
+        _ = try? await js("localStorage.setItem('rubik-kids-asked', 'true')") // the question of the first start has its own test
         try await reload()
     }
 
