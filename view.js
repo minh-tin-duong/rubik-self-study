@@ -1,12 +1,12 @@
 // Canvas renderer for the cube: no library, painter's order by slab.
-const PAINT = { white: '#ffffff', yellow: '#ffd800', black: '#17181c', red: '#e3152d', orange: '#ff7a00', green: '#00a550', blue: '#0a5be0', pink: '#ff6fae', purple: '#7b35c9' };
+const PAINT = { white: '#f9fafb', yellow: '#f4cf1a', black: '#222429', red: '#cc2233', orange: '#f27a1e', green: '#159a55', blue: '#1f5cc2', pink: '#f07fb0', purple: '#7a45b5' }; // like real stickers in daylight: black is a little softer than full black, no colour shouts over the others
 const shade = (hex, k, dim) => {
   let c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   if (dim) c = c.map((v, i) => v * .09 + [172, 179, 191][i] * .91); // set aside: nearly grey, so white, black and the bright colours all stand out
   return `rgb(${c.map(v => Math.round(v * k))})`;
 };
-// The plastic of the cube. All six sides have the same kind of sticker. The plastic is a little lighter than a black sticker and a little darker than a white one, so these two stand out without an outline of their own.
-const PLASTIC = { black: { seam: '#2b2e35', tile: '#4d525d' }, white: { seam: '#b3bac5', tile: '#e4e8ed', edge: 'rgba(28,38,58,.2)' }, none: { seam: '#24272d', tile: '#24272d' } }; // none: a cube made without stickers, each piece is coloured all the way
+// The plastic of the cube. All six sides have the same kind of sticker. Each has one thin edge, the sticker's own colour a little darker. The plastic is a little lighter than a black sticker and a little darker than a white one, so these two stand out as well.
+const PLASTIC = { black: { seam: '#42464f', tile: '#4e535e' }, white: { seam: '#b3bac5', tile: '#e4e8ed' }, none: { seam: '#4f545f', tile: '#4f545f' } }; // none: a cube made without stickers, each piece is coloured all the way
 let BODY = 'black'; const setBody = b => { BODY = PLASTIC[b] ? b : 'black'; }, tone = c => PAINT[c];
 const spin = (v, a, t) => { // clockwise seen from outside, like quarter()
   const c = Math.cos(t), s = Math.sin(t), [x, y, z] = v;
@@ -36,8 +36,8 @@ class View {
     else for (let i = 0; i < n; i++) { const m = T.layers.includes(i), l = slabs.at(-1); l && l.m === m ? l.hi = i : slabs.push({ lo: i, hi: i, m, ang: m ? T.ang : 0 }); }
     const e = E[a], mid = s => (s.lo + s.hi + 1) / n - 1;
     slabs.sort((p, q) => { const P = mid(p), Q = mid(q); return (P < e) === (Q < e) ? (P < e ? P - Q : Q - P) : 0; });
-    const heroIds = o.hero || [], rings = [], mid2 = this.pt([0, 0, 0]), far = this.s * .27, sheen = x.createLinearGradient(mid2[0] - far * .75, mid2[1] - far, mid2[0] + far * .75, mid2[1] + far), rim = x.createLinearGradient(mid2[0] - far * .4, mid2[1] - far, mid2[0] + far * .4, mid2[1] + far); // light from the top left, the same for every square
-    for (const [t, c] of [[0, 'rgba(255,255,255,.17)'], [.42, 'rgba(255,255,255,.05)'], [.6, 'rgba(10,16,34,0)'], [1, 'rgba(10,16,34,.08)']]) sheen.addColorStop(t, c); rim.addColorStop(0, 'rgba(255,255,255,.55)'); rim.addColorStop(.6, 'rgba(255,255,255,.14)'); rim.addColorStop(1, 'rgba(255,255,255,.05)');
+    const heroIds = o.hero || [], rings = [], mid2 = this.pt([0, 0, 0]), far = this.s * .27, sheen = x.createLinearGradient(mid2[0] - far * .75, mid2[1] - far, mid2[0] + far * .75, mid2[1] + far); // light from the top left, the same for every square
+    for (const [t, c] of [[0, 'rgba(255,255,255,.17)'], [.42, 'rgba(255,255,255,.05)'], [.6, 'rgba(10,16,34,0)'], [1, 'rgba(10,16,34,.08)']]) sheen.addColorStop(t, c); 
     for (const s of slabs) {
       const lo = [-1, -1, -1], hi = [1, 1, 1]; lo[a] = 2 * s.lo / n - 1; hi[a] = 2 * (s.hi + 1) / n - 1;
       for (const f of FACES) {
@@ -59,8 +59,8 @@ class View {
           if (o.home?.includes(i)) { x.save(); x.lineWidth = this.s * .011; x.strokeStyle = '#16171b'; x.stroke(); x.lineWidth = this.s * .006; x.setLineDash([this.s * .02, this.s * .014]); x.lineDashOffset = -(o.t || 0) * .02; x.strokeStyle = '#fff'; x.stroke(); x.restore(); }
           if (heroIds.includes(id)) rings.push([ps, shade(ink, light)]);
         });
-        x.fillStyle = sheen; x.fill(gloss); x.lineWidth = Math.max(.6, this.s * .0028); x.strokeStyle = rim; x.stroke(gloss);
-        x.globalAlpha = .45; x.fillStyle = sheen; x.fill(dark); x.stroke(dark); x.globalAlpha = 1; if (body.edge) { x.strokeStyle = body.edge; x.stroke(gloss); x.stroke(dark); } // the same light would turn a black sticker grey
+        x.fillStyle = sheen; x.fill(gloss); x.lineWidth = Math.max(.6, this.s * .0028); x.strokeStyle = 'rgba(12,18,32,.2)'; x.stroke(gloss);
+        x.globalAlpha = .45; x.fillStyle = sheen; x.fill(dark); x.stroke(dark); x.globalAlpha = 1; // the same light would turn a black sticker grey
       }
     }
     this.path = null; if (o.arrow) this.arrow(o.arrow, n, o.t || 0, o.still);
