@@ -19,7 +19,7 @@ const placed = st => CORNERS.filter(([x, z]) => {
 }).length;
 const low = st => crossN(st) === 4 && cornerN(st) === 4 && midN(st) === 4;
 const GOAL = [
-  st => petals(st) + crossN(st) === 4,
+  st => petals(st) === 4 || crossN(st) === 4, // an edge that is home already comes up too, so that the daisy is whole when the guide says so
   st => crossN(st) === 4,
   st => crossN(st) === 4 && cornerN(st) === 4,
   low,
