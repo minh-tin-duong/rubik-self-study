@@ -81,6 +81,26 @@ final class AppTests: PageTestCase {
         XCTAssertEqual(same, true)
     }
 
+    func testShortcutsOfTheIconOpenTheirPlace() async throws {
+        let listed = Bundle.main.object(forInfoDictionaryKey: "UIApplicationShortcutItems") as? [[String: Any]] ?? []
+        XCTAssertEqual(listed.compactMap { $0["UIApplicationShortcutItemType"] as? String }, Shortcut.places)
+        for language in ["en", "vi", "es", "zh-Hans"] {
+            let strings = try XCTUnwrap(Bundle.main.path(forResource: "InfoPlist", ofType: "strings", inDirectory: nil, forLocalization: language).flatMap { NSDictionary(contentsOfFile: $0) })
+            for item in listed { XCTAssertNotNil(strings[item["UIApplicationShortcutItemTitle"] as? String ?? ""], language) }
+        }
+        try await js("localStorage.setItem('rubik-kids-size', '4')")
+        try await reload()
+        for (place, hash) in [("free", "#free"), ("photo", "#photo"), ("solve", "#solve4")] {
+            XCTAssertTrue(Shortcut.choose(UIApplicationShortcutItem(type: place, localizedTitle: place))) // the app is running
+            try await until("location.hash === '\(hash)'")
+            try await reload(URL(string: "rubik://app/index.html?\(place)#open=\(place)")!) // the app is started by the shortcut
+            try await until("location.hash === '\(hash)'")
+        }
+        try await until("__t.G.id === 'solve' && __t.G.tl", 60)
+        XCTAssertFalse(Shortcut.choose(UIApplicationShortcutItem(type: "elsewhere", localizedTitle: "")))
+        try await js("localStorage.setItem('rubik-kids-size', '3'); localStorage.removeItem('rubik-kids-solve4')")
+    }
+
     func testFilesOutsideTheWebFolderAreRefused() {
         let files = WebFiles()
         XCTAssertNotNil(files.file(for: URL(string: "rubik://app/voice/vi.mp3?v=10")!))

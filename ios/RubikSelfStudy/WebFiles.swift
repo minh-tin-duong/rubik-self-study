@@ -7,6 +7,9 @@ final class WebFiles: NSObject, WKURLSchemeHandler {
     static let scheme = "rubik"
     static let start = URL(string: "rubik://app/index.html")!
 
+    /// native.js turns this address into the right screen.
+    static func opening(_ place: String) -> URL { URL(string: start.absoluteString + "#open=" + place)! }
+
     private let root: URL
 
     init(root: URL = Bundle.main.resourceURL!.appendingPathComponent("Web", isDirectory: true)) {

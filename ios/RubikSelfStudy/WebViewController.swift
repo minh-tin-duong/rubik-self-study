@@ -66,13 +66,20 @@ final class WebViewController: UIViewController {
         #endif
 
         webView.load(URLRequest(url: startURL))
+        NotificationCenter.default.addObserver(self, selector: #selector(openShortcut), name: Shortcut.chosen, object: nil)
+    }
+
+    /// A shortcut was chosen while the app is already running.
+    @objc private func openShortcut() {
+        guard let place = Shortcut.take() else { return }
+        if webView.isLoading { webView.load(URLRequest(url: WebFiles.opening(place))) } else { webView.evaluateJavaScript("location.hash = 'open=\(place)'") }
     }
 
     private var startURL: URL {
         #if DEBUG
         if let place = ProcessInfo.processInfo.environment["RUBIK_OPEN"] { return URL(string: WebFiles.start.absoluteString + "#" + place)! }
         #endif
-        return WebFiles.start
+        return Shortcut.take().map { WebFiles.opening($0) } ?? WebFiles.start
     }
 
     private func source(_ name: String) -> String {

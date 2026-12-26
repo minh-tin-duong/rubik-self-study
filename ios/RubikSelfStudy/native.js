@@ -6,6 +6,14 @@
   // Safari has no vibration; the app does.
   Object.defineProperty(navigator, 'vibrate', { value: () => (send({ do: 'tap' }), true) });
 
+  // The shortcuts of the Home Screen icon open one place of the app: the guide (of the size used last), free play or the photos.
+  const place = () => {
+    const id = /^#open=(\w+)/.exec(location.hash)?.[1], n = +localStorage.getItem('rubik-kids-size') || 3;
+    if (id) history.replaceState(null, '', '#' + (id === 'solve' && n > 3 ? id + n : id));
+  };
+  addEventListener('hashchange', () => { if (location.hash.startsWith('#open=')) { document.querySelector('dialog[open]')?.close(); place(); } }); // before the app looks at the address
+  place();
+
   // Someone who turns a real cube along with the guide does not touch the screen for minutes, so it must not go dark.
   const awake = () => send({ do: 'awake', on: /^#solve/.test(location.hash) });
   addEventListener('hashchange', awake); awake();
@@ -15,7 +23,7 @@
   if (ask) media.getUserMedia = o => ask(o).catch(e => { send({ do: 'camera' }); throw e; });
 
   addEventListener('DOMContentLoaded', () => {
-    // An app does not zoom by accident when a child taps twice.
+    // An app does not zoom by accident when someone taps twice.
     document.querySelector('meta[name=viewport]').content += ',maximum-scale=1,user-scalable=no';
     const css = document.createElement('style');
     css.textContent = 'body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#top{padding-left:calc(16px + var(--corner,0px))}';

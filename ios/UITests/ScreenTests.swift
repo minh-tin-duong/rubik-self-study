@@ -63,6 +63,32 @@ final class ScreenTests: XCTestCase {
         picture("touch-2-home-continue")
     }
 
+    /// Holds the icon on the Home Screen and picks a shortcut: once to start the app, once while it is already open.
+    func testShortcutsOfTheIcon() throws {
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        func choose(_ title: String) throws {
+            XCUIDevice.shared.press(.home)
+            Thread.sleep(forTimeInterval: 1.5)
+            let icon = home.icons["Rubik Self Study"].firstMatch
+            for _ in 0..<4 where !icon.isHittable { home.swipeLeft(); Thread.sleep(forTimeInterval: 1) }
+            try XCTSkipUnless(icon.isHittable, "the icon is on another page of the Home Screen")
+            icon.press(forDuration: 1.5)
+            let item = home.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 5), title)
+            picture("icon-shortcuts-\(title)", after: 0.8)
+            item.tap()
+        }
+        open()
+        app.terminate()
+        app.launchEnvironment = [:]
+        try choose("Free play")
+        XCTAssertTrue(app.webViews.staticTexts["Play 3x3"].waitForExistence(timeout: 20))
+        picture("icon-1-free-play")
+        try choose("Photograph your cube")
+        XCTAssertTrue(button("Upload photos").waitForExistence(timeout: 20))
+        picture("icon-2-photos")
+    }
+
     /// The system sheet for choosing or taking photos opens from the page.
     func testUploadOpensThePhotoSheet() {
         open("photo")

@@ -6,6 +6,24 @@
 	<key>ITSAppUsesNonExemptEncryption</key><false/>
 	<key>NSCameraUsageDescription</key><string>The camera takes photos of the six sides of your cube, so the app can show how to solve it. The photos stay on this device.</string>
 	<key>NSPhotoLibraryUsageDescription</key><string>Choose photos of your cube, so the app can show how to solve it. The photos stay on this device.</string>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key><string>solve</string>
+			<key>UIApplicationShortcutItemTitle</key><string>shortcut.solve</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key><string>list.number</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key><string>free</string>
+			<key>UIApplicationShortcutItemTitle</key><string>shortcut.free</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key><string>hand.draw</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key><string>photo</string>
+			<key>UIApplicationShortcutItemTitle</key><string>shortcut.photo</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key><string>camera</string>
+		</dict>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
 	<key>UILaunchScreen</key>

@@ -1,2 +1,5 @@
 "NSCameraUsageDescription" = "The camera takes photos of the six sides of your cube, so the app can show how to solve it. The photos stay on this device.";
 "NSPhotoLibraryUsageDescription" = "Choose photos of your cube, so the app can show how to solve it. The photos stay on this device.";
+"shortcut.solve" = "Step by step";
+"shortcut.free" = "Free play";
+"shortcut.photo" = "Photograph your cube";
