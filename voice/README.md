@@ -1,6 +1,6 @@
 # Recorded voice
 
-Every spoken phrase in `text.js` is a short clip inside `vi.mp3` or `en.mp3`; `index.json` gives its start and length in seconds. The clips are computer voices made ahead of time, so they sound the same on every device.
+Every spoken phrase in `text.js` is a short clip inside `vi.mp3` or `en.mp3`; `index.json` gives its start and length in seconds. The lines used only for 4x4, 5x5 and 6x6 are in `vi-big.mp3`, `en-big.mp3` and `big.json`, loaded when such a cube is open. The clips are computer voices made ahead of time, so they sound the same on every device.
 
 - Vietnamese: [Supertonic 3](https://github.com/supertone-inc/supertonic), voice 4, run with sherpa-onnx.
 - English: [Kokoro 82M v0.19](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), voice af_bella, run with sherpa-onnx.

@@ -28,8 +28,8 @@ const Big = (() => {
     const links = [], slot = {}; for (const key in line) { const at = Object.keys(line[key]).map(Number).sort((a, b) => a - b); slot[key] = []; for (let k = 0; k + 1 < at.length; k++) { const s = g => line[key][g].sort((a, b) => a[0] < b[0] ? -1 : 1).map(x => x[1]), [a, b] = s(at[k]), [c, d] = s(at[k + 1]); slot[key].push(links.length); links.push([a, b, c, d]); } }
     const sets = [{ m: [], q: from([], E) }]; const T = A("U U' D D' R R' L L' F F' y y'");
     for (const s of sets) if (s.m.length < 3) for (const t of T) { const l = s.m.at(-1); if (l && (l === Cube.invTok(t) || l === t && (t.endsWith("'") || s.m.at(-2) === t))) continue; const m = [...s.m, t]; sets.push({ m, q: from(m, E) }); }
-    const joins = ['Uw', "Uw'", ...n > 4 ? ['Dw', "Dw'"] : [], ...n > 5 ? ['3Uw', "3Uw'"] : []].map(j => ({ j, q: from([j], E), ends: [...STORE.map(x => ['save', x]), ...FLIP.map(x => ['flip', x])].map(([k, x]) => ({ k, x, q: from([...x, Cube.invTok(j)], E), all: from([j, ...x, Cube.invTok(j)], E), cost: x.length + 2 })) }));
-    return kits[n] = { K, E, F, H: holds(K), bits, full, turn, ups, ones, links, sets, joins, front: [...slot[[n - 1, '*', n - 1]], ...slot[[1 - n, '*', n - 1]]], fix: from(FIX[n][2], E) };
+    const joins = ["Uw'", 'Uw', 'Dw', "Dw'", ...n > 5 ? ["3Uw'", '3Uw'] : []].map(j => ({ j, ltr: ["Uw'", 'Dw', "3Uw'"].includes(j), q: from([j], E), ends: [...STORE.map(x => ['save', x]), ...FLIP.map(x => ['flip', x])].map(([k, x]) => ({ k, x, q: from([...x, Cube.invTok(j)], E), all: from([j, ...x, Cube.invTok(j)], E), cost: x.length + 2 })) }));
+    return kits[n] = { K, E, F, H: holds(K), bits, full, turn, ups, ones, links, sets, joins, front: slot[[n - 1, '*', n - 1]], fix: from(FIX[n][2], E) };
   }
   const go = (s, q) => { const o = new Uint8Array(s.length); for (let i = 0; i < o.length; i++) o[i] = s[q[i]]; return o; };
 
@@ -63,7 +63,7 @@ const Big = (() => {
     add('hold', r.m, null, 'h');
     r.path.forEach((x, i) => { // the marked pieces: those this round takes from the front to the top
       const y = rep('y', x.y), p = [['aim', rep('F', x.a)], ['U', rep('U', x.q)], ...x.one ? [['one', x.one]] : [['up', [x.u]], ['keep', rep('U', x.c)], ['down', [Cube.invTok(x.u)]]]], before = K.run(now, x.deep ? [...y, 'x'] : y), after = K.run(before, flat(p.map(c => ({ m: c[1] })))), on = (s, f) => k.bits[f].filter(p => K.color(s, p) === col).map(p => s[p]), a = on(before, 'F'), hero = on(after, 'U').filter(id => a.includes(id));
-      add('y', y, hero, i); if (x.deep) add('dig', ['x'], hero, i); p.forEach(([kind, m]) => add(kind, m, hero, i)); if (x.deep) add('undig', ["x'"], hero, i);
+      add('y', y, hero, i); if (x.deep) add('dig', ['x'], hero, i); p.forEach(([kind, m]) => add(kind === 'up' && !hero.length ? 'prep' : kind, m, hero, i)); if (x.deep) add('undig', ["x'"], hero, i);
     });
     return { plan, st: now, cost: r.cost };
   }
@@ -74,7 +74,7 @@ const Big = (() => {
   function options(k, s, deep = 3, flip = false) { // every single round that brings more pieces together
     const base = total(k, s), out = [];
     for (const q of k.sets) { if (q.m.length > deep) break; const a = go(s, q.q);
-      for (const j of k.joins) { const b = go(a, j.q); if (!flip && !k.front.some(l => linked(k, b, l) && !linked(k, a, l))) continue;
+      for (const j of k.joins) { const b = go(a, j.q); if (!flip && !(j.ltr && k.front.some(l => linked(k, b, l) && !linked(k, a, l)))) continue; // always one piece from the front left to its partner at the front right
         for (const e of j.ends) { if (flip && e.k !== 'flip') continue; const c = go(b, e.q), gain = total(k, c) - base; if (gain > 0) out.push({ p: [['set', q.m], ['join', [j.j]], [e.k, e.x], ['back', [Cube.invTok(j.j)]]], s: c, gain, cost: q.m.length + e.cost }); } }
     }
     return out;
@@ -88,9 +88,9 @@ const Big = (() => {
   }
   function edges(k, st) {
     const cs = s => Uint8Array.from(k.E, i => k.F.indexOf(k.K.color(s, i))); let s = cs(st), now = st; const plan = []; let g = 0;
-    const add = o => { // the marked pieces: the two that meet at the front right
-      const end = k.K.run(now, o.p.flatMap(x => x[1])), l = k.links.findIndex((_, l) => linked(k, o.s, l) && !linked(k, s, l)), hero = l < 0 ? null : k.links[l].map(i => end[k.E[i]]);
-      const meet = o.p.some(x => x[0] === 'save'); for (const [name, m] of o.p) { const kind = name === 'join' && !meet ? 'cut' : name; let run = []; const cut = () => { if (run.length) { const y = run[0][0] === 'y'; plan.push({ k: y ? 'y' : kind, m: run, hero, g }); now = k.K.run(now, run); run = []; } }; for (const t of m) { if (run.length && (run[0][0] === 'y') !== (t[0] === 'y') && kind === 'set') cut(); run.push(t); } cut(); } g++; s = o.s;
+    const add = o => { // the marked pieces: the two that meet at the front right, or the edge there that is flipped
+      const has = x => o.p.some(p => p[0] === x), a = k.K.run(now, o.p[0][1]), b = has('par') ? a : k.K.run(a, o.p[1][1]), ca = cs(a), cb = cs(b), l = has('save') && o.gain > 0 ? k.front.find(l => linked(k, cb, l) && !linked(k, ca, l)) : undefined, ids = l !== undefined ? k.links[l] : has('flip') ? [...new Set(k.front.flatMap(l => k.links[l]))] : [], hero = ids.length ? ids.map(i => b[k.E[i]]) : null;
+      for (const [name, m] of o.p) { const kind = name === 'par' || name === 'back' ? name : has('flip') ? name === 'flip' ? name : 'cut' : hero ? name : 'prep'; let run = []; const cut = () => { if (run.length) { const y = run[0][0] === 'y'; plan.push({ k: y ? 'y' : kind, m: run, hero, g }); now = k.K.run(now, run); run = []; } }; for (const t of m) { if (run.length && (run[0][0] === 'y') !== (t[0] === 'y') && kind === 'set') cut(); run.push(t); } cut(); } g++; s = o.s;
     };
     let lost = false; for (let guard = 0; total(k, s) < k.links.length; guard++) {
       if (guard > 40) return null; const o = best(options(k, s, 2))[0] || best(options(k, s, 3))[0] || best(options(k, s, 2, true))[0] || best(options(k, s, 3, true))[0]; if (o) { add(o); continue; }
@@ -100,6 +100,7 @@ const even = p.filter(x => x.gain === 0), more = (x, d) => options(k, x.s, d).le
       const next = even.find(x => more(x, 1)) || even.slice(0, 30).find(x => more(x, 2)) || even.slice(0, 8).find(x => blind(k, x.s)); if (next) { add(next); continue; }
       add(p[(guard * 37 + 5) % p.length]); lost = true; // a different place each time, so it cannot go round in circles
     }
+    const par = plan.filter(c => c.k === 'par'); if (k.K.n === 4 || par.length % 2 === 0) par.forEach(c => c.k = 'prep'); else par.slice(1).forEach(c => c.k = 'prep'); // two swapped pieces: said only when it is really so
     return { plan, st: now };
   }
 
