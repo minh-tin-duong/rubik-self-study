@@ -5,9 +5,9 @@ const shade = (hex, k, dim) => {
   if (dim) c = c.map((v, i) => v * .09 + [172, 179, 191][i] * .91); // set aside: nearly grey, so white, black and the bright colours all stand out
   return `rgb(${c.map(v => Math.round(v * k))})`;
 };
-// The plastic of the cube. A side in the plastic's own colour has no sticker: it is a bare tile, with darker seams around it.
-const PLASTIC = { black: { seam: '#08090a', tile: '#1d1f23', bare: '#3a3e46' }, white: { seam: '#9ba2ac', tile: '#eceded', bare: '#ffffff' }, none: { seam: '#24272d', tile: '#24272d' } }; // none: a cube without stickers, each piece is coloured all the way
-let BODY = 'black'; const setBody = b => { BODY = PLASTIC[b] ? b : 'black'; }, tone = c => c === BODY ? PLASTIC[BODY].bare : PAINT[c];
+// The plastic of the cube. Every side has a sticker, also one in the plastic's own colour: that sticker gets its own shade (same) and an outline (edge), so it stands out from the plastic.
+const PLASTIC = { black: { seam: '#050607', tile: '#121317', same: '#2c2f37', edge: '#818896' }, white: { seam: '#9ba2ac', tile: '#dfe3e8', same: '#ffffff', edge: '#a3abb7' }, none: { seam: '#24272d', tile: '#24272d' } }; // none: a cube made without stickers, each piece is coloured all the way
+let BODY = 'black'; const setBody = b => { BODY = PLASTIC[b] ? b : 'black'; }, tone = c => c === BODY ? PLASTIC[BODY].same : PAINT[c];
 const spin = (v, a, t) => { // clockwise seen from outside, like quarter()
   const c = Math.cos(t), s = Math.sin(t), [x, y, z] = v;
   return a === 0 ? [x, y * c + z * s, z * c - y * s] : a === 1 ? [x * c - z * s, y, z * c + x * s] : [x * c + y * s, y * c - x * s, z];
@@ -52,12 +52,12 @@ class View {
         K.pos.forEach((p, i) => {
           if (p.f !== f || p.L[a] < s.lo || p.L[a] > s.hi) return;
           const cu = p.c[u] / n, cv = p.c[v] / n, box = g => [[-g, -g], [g, -g], [g, g], [-g, g]].map(([i, j]) => this.pt(P(cu + i, cv + j, d * 1.004)));
-          const id = o.st[i], c = id == null ? null : o.col[K.pos[id].f], dim = c && o.rel && !o.rel(id), free = body === PLASTIC.none, bare = free || !dim && c === (o.body || BODY), own = free ? c ? PAINT[c] : '#c9ccd2' : body.bare, ps = box((free ? .965 : bare ? .93 : .83) / n);
-          this.round(box((free ? .965 : .95) / n), free ? .13 : .16); x.fillStyle = shade(bare ? own : body.tile, light, bare && dim); x.fill(); if (bare) { x.lineWidth = this.s * .005; x.strokeStyle = shade(body.seam, light); x.stroke(); }
-          this.round(ps, free ? .13 : .2, gloss); this.round(ps, free ? .13 : .2); if (!bare) { x.fillStyle = c ? shade(PAINT[c], light, dim) : '#c9ccd2'; x.fill(); }
+          const id = o.st[i], c = id == null ? null : o.col[K.pos[id].f], dim = c && o.rel && !o.rel(id), free = body === PLASTIC.none, same = !dim && c === (o.body || BODY), ink = c ? same ? body.same : PAINT[c] : '#c9ccd2', ps = box((free ? .965 : .83) / n);
+          this.round(box((free ? .965 : .95) / n), free ? .13 : .16); x.fillStyle = shade(free ? ink : body.tile, light, free && dim); x.fill(); if (free) { x.lineWidth = this.s * .005; x.strokeStyle = shade(body.seam, light); x.stroke(); }
+          this.round(ps, free ? .13 : .2, gloss); this.round(ps, free ? .13 : .2); if (!free) { x.fillStyle = shade(ink, light, dim); x.fill(); if (same) { x.lineWidth = this.s * .0055; x.strokeStyle = shade(body.edge, light); x.stroke(); } }
           this.hits.push({ i, ps, p });
           if (o.home?.includes(i)) { x.save(); x.lineWidth = this.s * .011; x.strokeStyle = '#16171b'; x.stroke(); x.lineWidth = this.s * .006; x.setLineDash([this.s * .02, this.s * .014]); x.lineDashOffset = -(o.t || 0) * .02; x.strokeStyle = '#fff'; x.stroke(); x.restore(); }
-          if (heroIds.includes(id)) rings.push([ps, shade(bare ? own : PAINT[c], light)]);
+          if (heroIds.includes(id)) rings.push([ps, shade(ink, light)]);
         });
         x.fillStyle = sheen; x.fill(gloss); x.lineWidth = Math.max(.6, this.s * .0028); x.strokeStyle = rim; x.stroke(gloss);
       }
