@@ -15,8 +15,8 @@ one() {
   case $kind in phone) model='iPhone .*Pro Max';; small) model='iPhone (SE|[0-9]+e)';; ipad) model='iPad Pro .?13';; mini) model='iPad mini';; *) echo "unknown kind $kind"; return 1;; esac
   runtime=$(xcrun simctl list runtimes available | grep '^iOS' | tail -1 | grep -oE 'com\.apple\.CoreSimulator\.SimRuntime\.iOS[-0-9]+')
   [ -n "$runtime" ] || { echo "No iOS simulator is installed in Xcode"; return 1; }
-  # the newest model of this kind that the runtime knows
-  type=; while read -r t; do id=$(xcrun simctl create "Rubik test $kind" "$t" "$runtime" 2>/dev/null) && { type=$t; break; }; done < <(xcrun simctl list devicetypes | grep -E "^$model" | grep -oE 'com\.apple\.CoreSimulator\.SimDeviceType\.[^)]+' | tail -r 2>/dev/null || true)
+  # the newest model of this kind that the runtime knows: simctl lists the newest first
+  type=; while read -r t; do id=$(xcrun simctl create "Rubik test $kind" "$t" "$runtime" 2>/dev/null) && { type=$t; break; }; done < <(xcrun simctl list devicetypes | grep -E "^$model" | grep -oE 'com\.apple\.CoreSimulator\.SimDeviceType\.[^)]+')
   [ -n "$type" ] || { echo "No simulator for $kind"; return 1; }
   mkdir -p "$dir"; echo "$kind: ${type##*.} on ${runtime##*.}" | tee "$dir/device.txt"
   xcrun simctl bootstatus "$id" -b > /dev/null
@@ -33,6 +33,6 @@ while [ $i -lt ${#kinds[@]} ]; do # two at a time
   one "${kinds[$i]}" & a=$!; b=; [ $((i + 1)) -lt ${#kinds[@]} ] && { one "${kinds[$((i + 1))]}" & b=$!; }
   wait $a || bad=1; [ -z "$b" ] || wait $b || bad=1; i=$((i + 2))
 done
-for k in "${kinds[@]}"; do [ -f "$out/$k/test.log" ] && grep -E "error:" "$out/$k/test.log" | sed -E "s/^.*error: (-\[[^]]*\] : )?(failed - )?/$k: /" | sort -u; done > "$out/problems.txt"
+for k in "${kinds[@]}"; do [ -f "$out/$k/test.log" ] && sed -nE "s/^.*\.swift:[0-9]+: error: -\[([^]]*)\] : (failed - )?/$k: [\1] /p" "$out/$k/test.log" | sort -u; done > "$out/problems.txt"
 echo "$(wc -l < "$out/problems.txt" | tr -d ' ') problems, see $out/problems.txt"
 exit $bad
