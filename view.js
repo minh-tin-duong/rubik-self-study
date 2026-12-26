@@ -1,0 +1,81 @@
+// Canvas renderer for the cube: no library, painter's order by slab.
+const PAINT = { white: '#ffffff', yellow: '#ffd800', black: '#17181c', red: '#e3152d', orange: '#ff7a00', green: '#00a550', blue: '#0a5be0', pink: '#ff6fae', purple: '#7b35c9' };
+const shade = (hex, k, dim) => {
+  let c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  if (dim) c = c.map(v => v * .32 + 200 * .68);
+  return `rgb(${c.map(v => Math.round(v * k))})`;
+};
+// Black stickers vanish on a black cube, so those cubes get a light body, as real ones do.
+const bodyOf = col => { const v = Object.values(col); return !v.includes('black') ? '#16171b' : v.includes('white') ? '#8d96a3' : '#f1f1ee'; };
+const spin = (v, a, t) => { // clockwise seen from outside, like quarter()
+  const c = Math.cos(t), s = Math.sin(t), [x, y, z] = v;
+  return a === 0 ? [x, y * c + z * s, z * c - y * s] : a === 1 ? [x * c - z * s, y, z * c + x * s] : [x * c + y * s, y * c - x * s, z];
+};
+class View {
+  constructor(cv, opt = {}) { Object.assign(this, { cv, x: cv.getContext('2d'), yaw: -.52, pitch: .5, zoom: 1, hits: [] }, opt); }
+  size() {
+    const r = this.cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2.5), w = r.width || +this.cv.dataset.w, h = r.height || +this.cv.dataset.w;
+    if (this.cv.width !== Math.round(w * d) || this.cv.height !== Math.round(h * d)) { this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); }
+    this.x.setTransform(d, 0, 0, d, 0, 0); this.w = w; this.h = h; this.s = Math.min(w, h * 1.02) * 1.62 * this.zoom;
+  }
+  cam(v) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw), C = Math.cos(this.pitch), S = Math.sin(this.pitch), x = v[0] * c + v[2] * s, z = v[2] * c - v[0] * s; return [x, v[1] * C - z * S, v[1] * S + z * C]; }
+  pt(v) { const [x, y, z] = this.cam(v), k = this.s * 1.5 / (9 - z); return [this.w / 2 + x * k, this.h / 2 - y * k + (this.dy ?? -.02) * this.h]; }
+  eye() { const C = Math.cos(this.pitch), S = Math.sin(this.pitch); return [-9 * C * Math.sin(this.yaw), 9 * S, 9 * C * Math.cos(this.yaw)]; }
+  poly(ps) { const x = this.x; x.beginPath(); ps.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); }
+  round(ps, r) { const x = this.x, m = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; x.beginPath(); ps.forEach((p, i) => { const q = ps[(i + 3) % 4], n = ps[(i + 1) % 4], a = m(p, q, r); i ? x.lineTo(...a) : x.moveTo(...a); x.quadraticCurveTo(...p, ...m(p, n, r)); }); x.closePath(); }
+  // o: {cube, st, col, turn:{a,layers,ang}, rel(id), hero:[ids], home:[pos], arrow:{a,layers,q}, t}
+  draw(o) {
+    this.size(); const { x, w, h } = this, K = o.cube, n = K.n, E = this.eye(), body = bodyOf(o.col); x.clearRect(0, 0, w, h); this.hits = [];
+    if (!this.flat) { // shadow on the table
+      const c = this.pt([0, -1.15, 0]), r = this.s / 6; x.fillStyle = 'rgba(120,60,0,.22)'; x.beginPath(); x.ellipse(c[0] + r * .16, c[1] + r * .3, r * 1.34, r * .56, 0, 0, 7); x.fill();
+    }
+    const T = o.turn, a = T ? T.a : 0, slabs = [];
+    if (!T || T.layers.length === n) slabs.push({ lo: 0, hi: n - 1, ang: T ? T.ang : 0 });
+    else for (let i = 0; i < n; i++) { const m = T.layers.includes(i), l = slabs.at(-1); l && l.m === m ? l.hi = i : slabs.push({ lo: i, hi: i, m, ang: m ? T.ang : 0 }); }
+    const e = E[a], mid = s => (s.lo + s.hi + 1) / n - 1;
+    slabs.sort((p, q) => { const P = mid(p), Q = mid(q); return (P < e) === (Q < e) ? (P < e ? P - Q : Q - P) : 0; });
+    const heroIds = o.hero || []; let best = null;
+    for (const s of slabs) {
+      const lo = [-1, -1, -1], hi = [1, 1, 1]; lo[a] = 2 * s.lo / n - 1; hi[a] = 2 * (s.hi + 1) / n - 1;
+      for (const f of FACES) {
+        const N = NORMAL[f], ax = N.findIndex(v => v), sg = N[ax], [u, v] = [0, 1, 2].filter(k => k !== ax), d = sg > 0 ? hi[ax] : lo[ax];
+        const R = p => s.ang ? spin(p, a, s.ang) : p, P = (i, j, l = d) => { const p = [0, 0, 0]; p[ax] = l; p[u] = i; p[v] = j; return R(p); };
+        const M = R(N), c0 = P((lo[u] + hi[u]) / 2, (lo[v] + hi[v]) / 2);
+        const face = M.reduce((t, k, i) => t + k * (E[i] - c0[i]), 0); if (face <= 0) continue;
+        const light = Math.min(1, .84 + .16 * (M[0] * .1 + M[1] * .9 + M[2] * .55)), z = .035;
+        this.poly([[lo[u] + z, lo[v] + z], [hi[u] - z, lo[v] + z], [hi[u] - z, hi[v] - z], [lo[u] + z, hi[v] - z]].map(q => this.pt(P(...q))));
+        x.fillStyle = x.strokeStyle = shade(body, light); x.lineJoin = 'round'; x.lineWidth = this.s * .012; x.fill(); x.stroke();
+        if (Math.abs(d) < .999) continue;
+        K.pos.forEach((p, i) => {
+          if (p.f !== f || p.L[a] < s.lo || p.L[a] > s.hi) return;
+          const g = .86 / n, cu = p.c[u] / n, cv = p.c[v] / n, ps = [[-g, -g], [g, -g], [g, g], [-g, g]].map(([i, j]) => this.pt(P(cu + i, cv + j, d * 1.004)));
+          const id = o.st[i]; this.round(ps, .2);
+          x.fillStyle = id == null ? '#c9ccd2' : shade(PAINT[o.col[K.pos[id].f]], light, o.rel && !o.rel(id)); x.fill();
+          this.hits.push({ i, ps, p });
+          if (o.home?.includes(i)) { x.save(); x.lineWidth = this.s * .011; x.strokeStyle = '#16171b'; x.stroke(); x.lineWidth = this.s * .006; x.setLineDash([this.s * .02, this.s * .014]); x.lineDashOffset = -(o.t || 0) * .02; x.strokeStyle = '#fff'; x.stroke(); x.restore(); }
+          if (heroIds.includes(id)) { const area = Math.abs((ps[2][0] - ps[0][0]) * (ps[3][1] - ps[1][1]) - (ps[3][0] - ps[1][0]) * (ps[2][1] - ps[0][1])); if (!best || area > best.area) best = { area, ps }; }
+        });
+      }
+    }
+    if (best) this.face(best.ps, o.t);
+    if (o.arrow) this.arrow(o.arrow, n, o.t || 0, o.still);
+  }
+  face(ps, t = 0) { // the piece that wants to go home gets eyes
+    const x = this.x, c = [0, 1].map(k => (ps[0][k] + ps[1][k] + ps[2][k] + ps[3][k]) / 4), W = Math.max(...ps.map(p => p[0])) - Math.min(...ps.map(p => p[0])), H = Math.max(...ps.map(p => p[1])) - Math.min(...ps.map(p => p[1])), r = Math.min(W, H) * .19, blink = t % 3200 < 130 ? .15 : 1;
+    for (const s of [-1, 1]) { const X = c[0] + s * r * 1.12, Y = c[1] - r * .1; x.beginPath(); x.ellipse(X, Y, r, r * 1.12 * blink, 0, 0, 7); x.fillStyle = '#fff'; x.fill(); x.lineWidth = Math.max(1.5, r * .16); x.strokeStyle = '#16171b'; x.stroke(); if (blink === 1) { x.beginPath(); x.arc(X + r * .12, Y + r * .18, r * .52, 0, 7); x.fillStyle = '#16171b'; x.fill(); x.beginPath(); x.arc(X + r * .3, Y - r * .05, r * .17, 0, 7); x.fillStyle = '#fff'; x.fill(); } }
+  }
+  arrow(m, n, t, still) {
+    const E = this.eye(), a = m.a, whole = m.layers.length === n, frontal = a === 2 && !whole && m.layers.includes(n - 1);
+    const L = whole ? 0 : (m.layers[0] * 2 + 1) / n - 1, r = frontal ? .66 : whole ? 1.5 : 1.47, lvl = frontal ? 1.06 : L;
+    const [u, v] = a === 0 ? [2, 1] : a === 1 ? [0, 2] : [0, 1]; // angle measured from u to v
+    const base = frontal ? Math.PI / 2 : Math.atan2(E[v], E[u]), dir = -Math.sign(m.q) * 1; // spin() runs v -> -u for +turns
+    const sgn = a === 0 ? (m.q > 0 ? 1 : -1) : a === 1 ? (m.q > 0 ? 1 : -1) : dir, half = frontal ? 2.2 : whole ? .62 : .8;
+    const P = g => { const p = [0, 0, 0]; p[a] = lvl; p[u] = r * Math.cos(g); p[v] = r * Math.sin(g); return this.pt(p); };
+    const k = still ? 1 : .35 + .65 * Math.min(1, (t % 1500) / 900), from = base - sgn * half, to = from + sgn * half * 2 * k, pts = [];
+    for (let i = 0; i <= 30; i++) pts.push(P(from + (to - from) * i / 30));
+    const W = this.s * .036, x = this.x, q = pts[30], b = pts[27], l = Math.hypot(q[0] - b[0], q[1] - b[1]) || 1, dx = (q[0] - b[0]) / l, dy = (q[1] - b[1]) / l, H = W * 1.55;
+    const head = [[q[0] + dx * H * 1.15, q[1] + dy * H * 1.15], [q[0] - dy * H - dx * H * .3, q[1] + dx * H - dy * H * .3], [q[0] + dy * H - dx * H * .3, q[1] - dx * H - dy * H * .3]];
+    for (const [c, g] of [['#16171b', W * .42], ['#ff2f7d', 0]]) { x.lineCap = x.lineJoin = 'round'; x.strokeStyle = x.fillStyle = c; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.lineWidth = W + g; x.stroke(); this.poly(head); x.lineWidth = g + 2; x.stroke(); x.fill(); }
+  }
+  hit(X, Y) { const inside = ps => { let c = 0; ps.forEach((p, i) => { const q = ps[(i + 1) % 4]; c += Math.sign((q[0] - p[0]) * (Y - p[1]) - (q[1] - p[1]) * (X - p[0])); }); return Math.abs(c) === 4; }; return [...this.hits].reverse().find(h => inside(h.ps)); }
+}
