@@ -8,7 +8,7 @@ let lang = store.get('lang', null) ?? firstLang(), sound = store.get('sound', tr
 const an = s => s.replace(/\ba (?=orange\b)/g, 'an ');
 if (!LANGS[lang]) lang = 1; const code = () => LANGS[lang].code, sp = () => lang === 2 ? '' : ' '; // Chinese has no space between sentences
 const L = a => a[lang], name = f => NAMES[col[f]][lang], fem = (w, e) => e ? w.replace(/o\b/g, 'a') + (e === 'as' ? /l$/.test(w) ? 'es' : 's' : '') : w, // Spanish colours agree with their noun: {Da} blanca, {Das} blancas
-  fill = s => an(s.replace(/\{([UDFBLR])(as?)?\}/g, (_, f, e) => fem(name(f), e))), T = (k, v = {}) => fill(L(UI[k]).replace(/\{([ncr])(as?)?\}/g, (_, x, e) => fem(String(v[x]), e)));
+  fill = s => an(s.replace(/\{([UDFBLR])(as?)?\}/g, (_, f, e) => fem(name(f), e))), T = (k, v = {}) => fill(L(UI[k]).replace(/\{([ncrt])(as?)?\}/g, (_, x, e) => fem(String(v[x]), e)));
 const steps = n => n > 3 ? [...BIG, ...STAGES] : STAGES, label = n => lang === 2 ? '三四五六'[n - 3] + '阶' : `${n}x${n}`, kub = () => G?.K || K3, slot = n => n > 3 ? 'solve' + n : 'solve'; // each size keeps its own cube
 
 /* ---------- voice and sound ---------- */
@@ -557,13 +557,13 @@ function turnsDialog(n) { // every turn with its letter
   const turns = n > 3 ? [...new Set(['R', 'Rw', ...n === 5 ? ['3R'] : [], ...n > 4 ? ['3Rw'] : [], ...n > 5 ? ['3R'] : [], 'L', 'Lw', 'U', 'Uw', 'D', 'F', 'x', 'y', 'z'])] : Object.keys(MOVES).filter(k => k[0] !== 'B');
   show(`<h2>${T('letters')}</h2><p>${T('lettersS')}</p><div class="lets">${turns.map(k => `<div>${pict(k, '', n)}<span><b>${k}</b><br>${L(moveText(k, n))}</span></div>`).join('')}</div><div class="act end"><button class="big" id="i-ok">${T('close')}</button></div>`); $('#i-ok').onclick = () => dlg.close(); dlg.scrollTop = 0;
 }
-const pairs = () => `<div class="opp">${['UD', 'FB', 'LR'].map(([a, b]) => `<span>${[a, b].map(f => `<i style="background:${PAINT[col[f]]}"></i>${NAMES[col[f]][lang]}`).join(' <em>↔</em> ')}</span>`).join('')}</div>`; // the colours on opposite sides
+const pairs = () => `<div class="opp">${['UD', 'FB', 'LR'].map(([a, b]) => `<span>${[a, b].map(f => `<i style="background:${PAINT[col[f]]}"></i><b>${NAMES[col[f]][lang]}</b>`).join('<em>↔</em>')}</span>`).join('')}</div>`; // the colours on opposite sides
 function introScreen() { // what a newcomer needs before the first turn: pieces, colours, turns, the way to solve
   G = { id: 'intro', idle: true, st: K3.solved };
   const card = (pic, t, line, id, link) => `<div class="card"><div class="pic">${pic}</div><div class="txt"><b>${T(t)}</b><p>${T(line)}</p>${t === 'inCol' ? pairs() : ''}${id ? `<button class="new" id="${id}">${T(link, { n: steps(3).length })}${ic('next')}</button>` : ''}</div></div>`, cv = '<canvas data-w="150"></canvas>';
-  app.innerHTML = `${tabs('intro')}<section class="map practice intro"><div class="lead"><div><h1>${T('inT')}</h1><p>${T('inG')}</p></div></div><div class="cards">${card(`<div class="kinds">${['inC', 'inE', 'inK'].map(k => `<figure><canvas data-w="110"></canvas><figcaption>${T(k)}</figcaption></figure>`).join('')}</div>`, 'inPart', 'inPartS')}${card(cv + cv, 'inCol', 'inColS', 'i-cube', 'inColB')}${card(cv, 'inTurn', 'inTurnS', 'i-turns', 'seeTurns')}${card(cv, 'inWay', 'inWayS', 'i-steps', 'seeSteps')}</div><button class="big" id="i-go">${T('inGo')}${ic('next')}</button>${BY}</section>`;
-  tabClicks(); const c = $$('.intro canvas'), only = t => ({ rel: id => K3.pos[id].type === t });
-  still(c[0], only('m')); still(c[1], only('e')); still(c[2], only('c')); still(c[3], {}); still(c[4], {}, BACK); still(c[5], { arrow: K3.parse('R'), still: true, t: 0 }, { zoom: 1 }); picStage(c[6], 4);
+  app.innerHTML = `${tabs('intro')}<section class="map practice intro"><div class="lead"><div><h1>${T('inT')}</h1><p>${T('inG')}</p></div></div><div class="cards">${card(`<div class="kinds">${['inC', 'inE', 'inK'].map((k, i) => `<figure><canvas data-w="110"></canvas><figcaption><b>${T(k)}</b> ${L(UI.inHas[i])}</figcaption></figure>`).join('')}</div>`, 'inPart', 'inPartS')}${card(cv + cv, 'inCol', 'inColS', 'i-cube', 'inColB')}${card(cv, 'inTurn', 'inTurnS', 'i-turns', 'seeTurns')}${card(cv, 'inWay', 'inWayS', 'i-steps', 'seeSteps')}</div><button class="big" id="i-go">${T('inGo')}${ic('next')}</button>${BY}</section>`;
+  tabClicks(); const c = $$('.intro canvas'), only = at => ({ rel: id => K3.pos[id].c.join() === at }); // one piece in colour, the others gray
+  still(c[0], only('0,0,2')); still(c[1], only('0,2,2')); still(c[2], only('2,2,2')); still(c[3], {}); still(c[4], {}, BACK); still(c[5], { arrow: K3.parse('R'), still: true, t: 0 }, { zoom: 1 }); picStage(c[6], 4);
   $('#i-cube').onclick = colorDialog; $('#i-turns').onclick = () => turnsDialog(3); $('#i-steps').onclick = () => stepsDialog(3); $('#i-go').onclick = () => go('practice');
 }
 function practiceScreen() { // five short lessons, from the first colour to three turns
