@@ -60,16 +60,16 @@ class View {
       }
     }
     this.path = null; if (o.arrow) this.arrow(o.arrow, n, o.t || 0, o.still);
-    rings.forEach(([ps, c]) => this.mark(ps, o.t, c));
+    rings.forEach(([ps, c]) => this.mark(ps, o.t, c, n > 4 ? .4 : n > 3 ? .34 : .27)); // bigger rings on smaller squares
   }
-  mark(ps, t = 0, fill) { // a ring on each side of the piece this step is about
-    const x = this.x, c = [0, 1].map(k => (ps[0][k] + ps[1][k] + ps[2][k] + ps[3][k]) / 4), l = (a, b) => Math.hypot(ps[a][0] - ps[b][0], ps[a][1] - ps[b][1]), r = Math.min(l(0, 1), l(1, 2)) * (.27 + .03 * Math.sin(t / 260));
+  mark(ps, t = 0, fill, size = .27) { // a ring on each side of the piece this step is about
+    const x = this.x, c = [0, 1].map(k => (ps[0][k] + ps[1][k] + ps[2][k] + ps[3][k]) / 4), l = (a, b) => Math.hypot(ps[a][0] - ps[b][0], ps[a][1] - ps[b][1]), r = Math.min(l(0, 1), l(1, 2)) * (size + .03 * Math.sin(t / 260));
     x.beginPath(); x.arc(c[0], c[1], r, 0, 7); x.fillStyle = fill; x.fill(); // its colour stays in sight under an arrow
     for (const [w, k] of [[.42, '#16171b'], [.24, '#fff']]) { x.beginPath(); x.arc(c[0], c[1], r, 0, 7); x.lineWidth = r * w; x.strokeStyle = k; x.stroke(); }
   }
   arrow(m, n, t, still) {
     const E = this.eye(), a = m.a, off = (r, L, u, v) => { const l = Math.hypot(E[u], E[v]), s = l / Math.max(Math.abs(E[u]), Math.abs(E[v])); return L + (r - s) / (l - s) * (E[a] - L); }, whole = m.layers.length === n, frontal = a === 2 && !whole && m.layers.includes(n - 1);
-    const L = whole ? 0 : (m.layers[0] * 2 + 1) / n - 1, r = frontal ? .66 : whole ? 1.5 : 1.47;
+    const L = whole ? 0 : (m.layers[0] + m.layers.at(-1) + 1) / n - 1, r = frontal ? .66 : whole ? 1.5 : 1.47;
     const [u, v] = a === 0 ? [2, 1] : a === 1 ? [0, 2] : [0, 1], lvl = frontal ? 1.06 : off(r, L, u, v); // angle measured from u to v
     const base = frontal ? Math.PI / 2 : Math.atan2(E[v], E[u]), dir = -Math.sign(m.q) * 1; // spin() runs v -> -u for +turns
     const sgn = a === 0 ? (m.q > 0 ? 1 : -1) : a === 1 ? (m.q > 0 ? 1 : -1) : dir, half = frontal ? 2.2 : whole ? .62 : .8;
