@@ -1,10 +1,10 @@
-Học giải khối lập phương, từng lượt xoay một.
+Học giải khối lập phương, từng lần xoay một.
 
-Khối lớn trên màn hình chỉ cho bạn việc cần làm. Mỗi lượt xoay đều có mũi tên, một câu ngắn và giọng đọc. Bạn làm theo với khối thật, hoặc chỉ dùng khối trên màn hình.
+Khối lớn trên màn hình chỉ cho bạn việc cần làm. Mỗi lần xoay đều có mũi tên, một câu ngắn và giọng đọc. Bạn làm theo với khối thật, hoặc chỉ dùng khối trên màn hình.
 
 GIẢI TỪNG BƯỚC
 • Một cách giải đơn giản: tám bước cho 3x3, mười hai bước cho 4x4, 5x5 và 6x6
-• Lượt xoay nào cũng hiện ngay trên khối. Bấm "Xem phim" để xem khối tự xoay
+• Lần xoay nào cũng hiện ngay trên khối. Bấm "Tự chạy" để xem khối tự xoay
 • Lùi lại, xem lại hoặc đổi tốc độ bất cứ lúc nào
 • Khối đang giải được giữ lại để bạn làm tiếp sau
 
@@ -14,12 +14,12 @@ DÙNG KHỐI CỦA BẠN
 • Hình chỉ được đọc trên máy, không gửi đi đâu
 
 KHÔNG CÓ KHỐI THẬT? VẪN CHƠI ĐƯỢC
-• Xáo khối trên màn hình rồi dùng ngón tay xoay từng lớp
-• Xáo nhẹ, xáo vừa hoặc xáo hết, có đồng hồ, số lần xoay và kỷ lục
+• Xáo khối trên màn hình rồi dùng ngón tay xoay từng tầng
+• Xáo nhẹ, xáo vừa hoặc xáo kỹ, có đồng hồ, số lần xoay và kỷ lục
 • Bị kẹt? Ứng dụng chỉ đường cho bạn
 
 TRÒ CHƠI NGẮN ĐỂ LÀM QUEN
-• Tìm màu, thử các lượt xoay, đưa khối về nhà trong một, hai hoặc ba lượt
+• Tìm màu, thử các lần xoay, đưa khối về nhà sau một, hai hoặc ba lần xoay
 
 DÀNH CHO iPHONE VÀ iPAD
 • Dùng dọc, dùng ngang, hoặc đặt cạnh ứng dụng khác trên iPad

@@ -45,7 +45,7 @@ final class PlayerUITests: XCTestCase {
     private func free(_ size: Int) throws {
         button("\(size)x\(size)").tap()
         button("Free play").tap()
-        button("Full").tap()
+        button("Hard").tap()
         let page = app.webViews.firstMatch.coordinate(withNormalizedOffset: .zero)
         var step = 0, drags = 0
         while drags < 400 {

@@ -1,1 +1,1 @@
-Mỗi lượt xoay đều có mũi tên, một câu ngắn và giọng đọc. Có tiếng Việt, Anh, Trung và Tây Ban Nha. Không cần tài khoản, không quảng cáo, không cần mạng.
+Mỗi lần xoay đều có mũi tên, một câu ngắn và giọng đọc. Có tiếng Việt, Anh, Trung và Tây Ban Nha. Không cần tài khoản, không quảng cáo, không cần mạng.

@@ -5,11 +5,11 @@ const root = path.join(__dirname, '../..'), assets = path.join(root, 'ios/RubikS
 const CUBE = { col: { U: 'yellow', D: 'white', F: 'red', B: 'orange', R: 'green', L: 'blue' }, body: 'black', still: true, turn: { a: 1, layers: [2], ang: .42 } };
 const BLUE = 'radial-gradient(120% 120% at 34% 8%, #4a90ff 0%, #1f5fe0 48%, #0c318f 100%)';
 const NIGHT = 'radial-gradient(120% 120% at 34% 8%, #333d57 0%, #1a2032 50%, #0b0e17 100%)';
-// file, size in pixels, background, part of the side that the cube fills, filter
+// file, size in pixels, background, part of the side that the cube fills, filter, another colour for the front
 const OUT = [
   [`${app}/icon-1024.png`, 1024, BLUE, .8, 'drop-shadow(0 46px 44px rgba(3,14,52,.5))'],
   [`${app}/icon-dark-1024.png`, 1024, NIGHT, .8, 'drop-shadow(0 46px 44px rgba(0,0,0,.55))'],
-  [`${app}/icon-tinted-1024.png`, 1024, '#000', .8, 'grayscale(1) brightness(1.25)'],
+  [`${app}/icon-tinted-1024.png`, 1024, '#000', .8, 'grayscale(1) brightness(1.4)', 'orange'], // red would be too dark without its colour
   [`${root}/icon-512.png`, 512, BLUE, .8, 'drop-shadow(0 23px 22px rgba(3,14,52,.5))'],
   [`${root}/icon-192.png`, 192, BLUE, .82, 'drop-shadow(0 8px 8px rgba(3,14,52,.5))'],
   [`${root}/icon-180.png`, 180, BLUE, .82, 'drop-shadow(0 8px 8px rgba(3,14,52,.5))'],
@@ -19,7 +19,7 @@ const OUT = [
   const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1024, height: 1024 } });
   await page.setContent('<style>*{margin:0}body{background:none}div{position:absolute;left:0;top:0;display:grid;place-items:center;overflow:hidden}</style><div><canvas></canvas></div>');
   for (const f of ['cube.js', 'view.js']) await page.addScriptTag({ content: fs.readFileSync(path.join(root, f), 'utf8') });
-  for (const [file, size, back, part, filter] of OUT) {
+  for (const [file, size, back, part, filter, front] of OUT) {
     await page.evaluate(([cube, size, back, part, filter]) => {
       // draw it large, cut away the empty border, then make it small in one step from there
       const big = document.createElement('canvas'), K = Cube.of(3); big.style.cssText = 'position:fixed;left:0;top:0;width:2048px;height:2048px'; document.body.append(big);
@@ -29,7 +29,7 @@ const OUT = [
       const box = document.querySelector('div'), c = document.querySelector('canvas'), k = size * part / Math.max(r - l + 1, b - t + 1), x = c.getContext('2d');
       box.style.cssText = `width:${size}px;height:${size}px;background:${back || 'none'}`; c.style.filter = filter;
       c.width = Math.round((r - l + 1) * k); c.height = Math.round((b - t + 1) * k); x.imageSmoothingQuality = 'high'; x.drawImage(big, l, t, r - l + 1, b - t + 1, 0, 0, c.width, c.height);
-    }, [CUBE, size, back, part, filter]);
+    }, [front ? { ...CUBE, col: { ...CUBE.col, F: front } } : CUBE, size, back, part, filter]);
     await page.screenshot({ path: file, clip: { x: 0, y: 0, width: size, height: size }, omitBackground: !back });
   }
   await browser.close();

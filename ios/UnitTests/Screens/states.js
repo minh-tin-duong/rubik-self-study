@@ -103,7 +103,7 @@ Object.assign(S, {
  'p-stuck': async () => { __t.photoScreen({ list: [], mode: 'take', say: 'photoStuck' }); await w(150); }, 'p-broken': async () => { __t.photoScreen({ list: [], mode: 'take', say: 'photoBroken' }); await w(150); }, 'p-more': async () => { __t.photoScreen({ list: [], mode: 'take', say: 'photoMore' }); await w(150); },
  'p-pick': async () => { await photo(); const s = sides(K3.run(K3.solved, ['R', 'L', "R'"])); await upload(await Promise.all(s.map(x => pic(x)))); await until(() => q('.which') || q('#n-go') || G().P.say, 30000); await w(200); },
  'p-solved': async () => { await photo(); await upload(await Promise.all(sides(K3.solved).map(x => pic(x)))); await until(() => q('#n-rnd'), 30000); },
- 'p-kept': async () => { await photo(); await upload(await Promise.all([2, 0, 1].map(i => pic(SD[i])))); await hash('home'); await hash('photo'); if (!/thiếu|missing|to go|还差|还缺|falta/i.test(q('#p-say').textContent)) throw Error('photos not kept'); },
+ 'p-kept': async () => { await photo(); await upload(await Promise.all([2, 0, 1].map(i => pic(SD[i])))); await hash('home'); await hash('photo'); if (!/thiếu|missing|left to|还差|还缺|falta/i.test(q('#p-say').textContent)) throw Error('photos not kept'); },
  'p-live': async () => { await photo(); if (!navigator.mediaDevices?.getUserMedia || !self.CAMERA) return; q('#n-cam').click(); await until(() => q('#vid')?.videoWidth, 8000); await w(300); },
 });
 Object.assign(S, FREE);

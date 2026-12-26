@@ -4,22 +4,22 @@ A big cube on the screen shows you what to do. Every turn has an arrow, a short 
 
 SOLVE STEP BY STEP
 • One simple method in eight steps for the 3x3, and twelve steps for the 4x4, 5x5 and 6x6
-• Every turn is shown on the cube. Press "Play film" to watch it move
+• Every turn is shown on the cube. Tap "Autoplay" to watch the cube move by itself
 • Go back, repeat, or change the speed at any time
-• Your cube is kept, so you can go on later
+• Your cube is saved, so you can continue later
 
 USE YOUR OWN CUBE
-• Take a photo of each side and the app reads the colours
+• Take a photo of each side and the app reads the colors
 • The guide then starts from exactly your cube
 • Photos are read on your device and are never sent anywhere
 
 NO CUBE? PLAY ANYWAY
-• Mix a cube on the screen and turn its layers with your finger
-• Easy, medium or full mix, with time, number of turns and your best time
+• Scramble the cube on the screen and turn its layers with your finger
+• Easy, medium or hard, with a timer, a turn counter and your best time
 • Stuck? The app shows you the way
 
 SHORT GAMES TO START WITH
-• Find the colours, try the turns, bring the cube home in one, two or three turns
+• Find the colors, try the turns, bring the cube home in one, two or three turns
 
 MADE FOR iPHONE AND iPAD
 • Upright, sideways and beside other apps on iPad

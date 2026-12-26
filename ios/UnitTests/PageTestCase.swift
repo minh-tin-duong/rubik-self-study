@@ -31,9 +31,9 @@ class PageTestCase: XCTestCase {
         XCTFail("never became true: \(what)", file: file, line: line)
     }
 
-    func reload(_ url: URL = WebFiles.start) async throws {
+    func reload(_ url: URL? = nil) async throws {
         _ = try? await js("self.__t = null")
-        web.load(URLRequest(url: url))
+        web.load(URLRequest(url: url ?? WebFiles.start))
         try await Task.sleep(for: .milliseconds(300))
         let end = Date().addingTimeInterval(20)
         while Date() < end, (try? await js("return !!self.__t && !!document.querySelector('#top button')") as? Bool) != true { try await Task.sleep(for: .milliseconds(100)) }
