@@ -1,5 +1,5 @@
 // The timer for real cubes: a clock that starts and stops by touch, for one player or for several around one screen, and every time kept on this device.
-// Times of one size are a list of [milliseconds, 0, when, scramble, where]: the second value held a competition penalty up to version 20 and is not used any more; where 0 is a real cube, 1 the cube on the screen (free play), 2 a round of several players: its second value is the list of all their times and the first one is the winner's.
+// Times of one size are a list of [milliseconds, 0, when, '', where]: the second value held a competition penalty up to version 20 and the fourth a scramble up to version 24, both are not used any more; where 0 is a real cube, 1 the cube on the screen (free play), 2 a round of several players: its second value is the list of all their times and the first one is the winner's.
 const Times = {
   of: s => s[0],
   mean: l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0,
@@ -24,8 +24,8 @@ const Times = {
 };
 
 function Timer(e) { // e: the parts of the app that this screen uses
-  const { $, $$, app, dlg, T, ic, store, show, still, label } = e, BOUNCE = 300, LOOK = 15000, FAST = '#1553d6', MEAN = '#7d8696';
-  let many = !!store.get('timeMany', false), kind = many ? 2 : 0, look = store.get('timePrep', true), mix = store.get('timeMix', false), st = 'idle', t0 = 0, seen = 0, wait = 0, raf = 0, lock = null, scr = {}, last = null, gone = [], note = '', quiet = 0, beeps = 0, taps = [], tapped = null, refresh = null;
+  const { $, $$, app, dlg, T, ic, store, show, label } = e, BOUNCE = 300, LOOK = 15000, FAST = '#1553d6', MEAN = '#7d8696';
+  let many = !!store.get('timeMany', false), kind = many ? 2 : 0, look = store.get('timePrep', false), st = 'idle', t0 = 0, seen = 0, wait = 0, raf = 0, lock = null, last = null, gone = [], note = '', quiet = 0, beeps = 0, taps = [], tapped = null, refresh = null;
   const key = n => 'times' + n, load = n => { const l = store.get(key(n), []); return Array.isArray(l) ? l : []; }, mine = () => load(e.size).filter(s => s[4] === kind);
   const best = () => { const l = mine(); return Math.min(Times.best(l), kind === 1 && l.length && store.get('best' + e.size, 0) || Infinity); };
   const add = (n, ...l) => { store.set(key(n), Times.trim([...load(n), ...l].sort((a, b) => a[2] - b[2]))); navigator.storage?.persist?.().catch(() => { }); }; // asks the browser not to clear the times
@@ -38,7 +38,6 @@ function Timer(e) { // e: the parts of the app that this screen uses
   };
   const undo = () => { const l = gone.pop(); if (!l) return; add(e.size, ...l); record(e.size, l, true); if (!last && l.length === 1 && kind !== 1) last = l[0]; note = ''; face(); figures(); refresh?.(); };
   const date = (d, long) => new Intl.DateTimeFormat(document.documentElement.lang, long ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short' }).format(d);
-  const scramble = fresh => { const n = e.size; return fresh || !scr[n] ? scr[n] = Cube.of(n).scramble(e.full[n]) : scr[n]; };
 
   const place = i => T('tmPlace', { n: document.documentElement.lang === 'en' ? i + (i % 100 > 10 && i % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][i % 10] || 'th') : i }), places = l => l.map((ms, i) => `<li><strong>${place(i + 1)}</strong>${Times.text(ms)}</li>`).join(''), crowd = n => n === 1 ? T('tm1') : T('tmPlayers', { n });
 
@@ -53,6 +52,7 @@ function Timer(e) { // e: the parts of the app that this screen uses
   const face = () => { // what the pad shows in each state
     const p = pad(); if (!p) return; p.dataset.st = st; document.body.classList.toggle('timing', busy()); if (busy() && !p.matches('.all')) p.parentNode.style.height = p.offsetHeight + 'px'; else if (!busy()) p.parentNode.style.height = ''; p.classList.toggle('all', busy()); // the page keeps its height, so nothing moves under the finger
     const round = many && st === 'run', how = T(look ? 'tmInspGo' : 'tmHold'); p.classList.remove('won'); $('#tm-x').hidden = st !== 'look';
+    const holds = st === 'look' || round; p.setAttribute('role', holds ? 'group' : 'button'); holds ? p.removeAttribute('tabindex') : p.setAttribute('tabindex', 0); // a screen reader can't reach buttons inside a button
     $('#tm-hint').textContent = note || (round ? T(taps.length ? 'tmTapNext' : 'tmTapFirst') : st === 'run' ? T('tmStop') : st === 'look' ? T('tmLook') : how); const k = $('#tm-key'); k.hidden = busy(); k.classList.toggle('how', !!note); k.textContent = note ? how : T('tmKey'); // under a message stands how to start again
     if (!busy()) $('#tm-time').textContent = last ? Times.text(last[0]) : '0.00'; $('#tm-time').classList.toggle('long', $('#tm-time').textContent.length > 5);
     const l = round ? taps : !busy() && many && last ? last[1] : []; $('#tm-places').innerHTML = places(l); $('#tm-places').hidden = !l.length; $('#tm-round').hidden = !round; $('#tm-back').hidden = !taps.length; $('#tm-end').textContent = T(taps.length ? 'tmEnd1' : 'tmCancel');
@@ -65,15 +65,15 @@ function Timer(e) { // e: the parts of the app that this screen uses
   const lift = () => { if (!wait) return; wait = 0; if (st === 'look' || !look) return begin(); st = 'look'; seen = Date.now(); beeps = 0; note = ''; last = null; gone = []; awake(1); face(); loop(); };
   const letGo = () => { wait = 0; };
   const begin = () => { st = 'run'; note = ''; last = null; gone = []; taps = []; tapped = null; t0 = Date.now(); e.hush(); awake(1); face(); loop(); if (look) e.beep(660); };
-  const keepTime = (first, all, now, where) => { last = [first, all, now, mix ? scramble().join(' ') : '', where]; add(e.size, last); if (mix) scramble(1); };
+  const keepTime = (first, all, now, where) => { last = [first, all, now, '', where]; add(e.size, last); };
   const stop = now => {
     const ms = Math.floor((now - t0) / 10) * 10, was = best(), had = mine().length; st = 'idle'; quiet = performance.now() + 500; awake(0); cancelAnimationFrame(raf);
-    keepTime(ms, 0, now, 0); const won = had && ms < was; note = won ? T('record') : ''; face(); pad().classList.toggle('won', !!won); paper(); figures(); if (won) { e.beep(523, 659, 784, 1047); e.speak(T('great'), true); } else e.beep(660);
+    keepTime(ms, 0, now, 0); const won = had && ms < was; note = won ? T('record') : ''; face(); pad().classList.toggle('won', !!won); figures(); if (won) { e.beep(523, 659, 784, 1047); e.speak(T('great'), true); } else e.beep(660);
   };
   const tap = (now, at) => { // the next player is done. One finger that bounces is not two players, but two hands in different places are
     if (tapped && now - tapped.now < BOUNCE && Math.hypot(at.x - tapped.x, at.y - tapped.y) < 70) return; tapped = { now, ...at }; taps.push(Math.floor((now - t0) / 10) * 10); face(); e.beep(taps.length === 1 ? 784 : 660); const l = $('#tm-places'); l.scrollTop = l.scrollHeight; l.lastChild.classList.add('fresh');
   };
-  const finish = () => { const now = Date.now(); if (st !== 'run') return; if (!taps.length) return quit(); st = 'idle'; quiet = performance.now() + 500; awake(0); cancelAnimationFrame(raf); keepTime(taps[0], taps, now, 2); taps = []; note = ''; face(); paper(); figures(); };
+  const finish = () => { const now = Date.now(); if (st !== 'run') return; if (!taps.length) return quit(); st = 'idle'; quiet = performance.now() + 500; awake(0); cancelAnimationFrame(raf); keepTime(taps[0], taps, now, 2); taps = []; note = ''; face(); figures(); };
   const goOn = () => { const l = last, ids = id(l); store.set(key(e.size), load(e.size).filter(x => id(x) !== ids)); taps = [...l[1]]; last = null; gone = []; note = ''; st = 'run'; tapped = null; awake(1); figures(); face(); loop(); }; // finished too early: the clock never stopped
   const leave = () => { cancelAnimationFrame(raf); awake(0); st = 'idle'; wait = 0; t0 = 0; note = ''; last = null; gone = []; taps = []; refresh = null; kind = many ? 2 : 0; document.body.classList.remove('timing'); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && busy()) awake(1); }); // the clock goes by the time of day, so it stays right in the background
@@ -81,15 +81,6 @@ function Timer(e) { // e: the parts of the app that this screen uses
   addEventListener('keydown', ev => { if (!here(ev)) return; const on = ev.target.matches('button,summary'); if (ev.key === 'Escape' && (st === 'look' || many && st === 'run')) st === 'look' ? quit() : finish(); else if (st === 'run' && !many || ev.key === ' ' && !on) { ev.preventDefault(); if (!ev.repeat) press(mid); } });
   addEventListener('keyup', ev => { if (pad() && ev.key === ' ' && wait) { ev.preventDefault(); lift(); } }); addEventListener('blur', letGo);
   const quit = () => { leave(); face(); };
-
-  /* the scramble for a real cube */
-  const paper = () => { const n = e.size, K = Cube.of(n), s = scramble(), b = $('#tm-scr'); if (!b || !mix) return; b.innerHTML = s.map(t => `<span>${t}</span>`).join(' '); still($('#tm-cube'), { cube: K, st: K.run(K.solved, s) }); };
-  const steps = () => { // the scramble as pictures, one turn at a time
-    const n = e.size, K = Cube.of(n), s = scramble(); let i = 0;
-    show(`<h2>${T('tmScr')} ${label(n)}</h2><div class="tm-film"><canvas data-w="230"></canvas><b id="tm-tok"></b><p id="tm-say" aria-live="polite"></p><small id="tm-pos"></small></div><div class="act two-up"><button id="tm-prev">${ic('back')}${T('back')}</button><button class="big" autofocus id="tm-next"></button></div>`);
-    const draw = () => { const t = s[i], end = i === s.length; still($('.tm-film canvas'), { cube: K, st: K.run(K.solved, s.slice(0, i)), ...end ? {} : { arrow: K.parse(t), still: true, t: 0 } }, { zoom: .88 }); $('#tm-tok').textContent = end ? '' : t; $('#tm-say').textContent = end ? T('tmEnd') : e.move(t, n); $('#tm-pos').textContent = `${Math.min(i + 1, s.length)} / ${s.length}`; $('#tm-prev').setAttribute('aria-disabled', !i); $('#tm-next').textContent = T(end ? 'close' : 'tmNext'); };
-    $('#tm-prev').onclick = () => { if (i) { i--; draw(); } }; $('#tm-next').onclick = () => { if (i === s.length) return dlg.close(); i++; draw(); }; draw();
-  };
 
   /* the figures, the days and the list */
   const tile = (v, k) => `<div><b>${v}</b><small>${k}</small></div>`;
@@ -107,7 +98,7 @@ function Timer(e) { // e: the parts of the app that this screen uses
   }
   function chart(days) { // fastest and average time of each day of practice, the last 14 of them
     const box = $('#tm-chart'); if (!box) return; if (days.length < 2) { box.innerHTML = `<p class="tm-fine">${T('tmMore')}</p>`; return; }
-    const W = Math.max(240, box.clientWidth), H = 190, L = 44, R = 14, Y0 = 12, Y1 = H - 28, v = days.flatMap(d => [d.best, d.avg]).map(x => x / 1000), lo = Math.min(...v), hi = Math.max(...v), step = [.1, .2, .5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200, 3600].find(s => (Math.ceil(hi / s) - Math.floor(lo / s)) <= 4) || 7200, a = Math.floor(lo / step) * step, z = Math.max(a + step, Math.ceil(hi / step) * step);
+    const W = Math.max(240, box.clientWidth), H = innerWidth > 820 && innerHeight < 720 ? 146 : 190, L = 44, R = 14, Y0 = 12, Y1 = H - 28, v = days.flatMap(d => [d.best, d.avg]).map(x => x / 1000), lo = Math.min(...v), hi = Math.max(...v), step = [.1, .2, .5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200, 3600].find(s => (Math.ceil(hi / s) - Math.floor(lo / s)) <= 4) || 7200, a = Math.floor(lo / step) * step, z = Math.max(a + step, Math.ceil(hi / step) * step);
     const x = i => L + 6 + (W - L - R - 12) * i / (days.length - 1), y = s => Y1 - (Y1 - Y0) * (s - a) / (z - a), tick = s => step < 1 ? s.toFixed(1) : s >= 60 ? Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0') : String(Math.round(s)), marks = []; for (let s = a; s <= z + step / 9; s += step) marks.push(s);
     const line = (k, c) => `<path d="${days.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(d[k] / 1000).toFixed(1)}`).join('')}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${days.map((d, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(d[k] / 1000).toFixed(1)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="2"/>`).join('')}`;
     const every = Math.ceil(days.length / Math.max(2, Math.floor((W - L) / 72))), names = days.map((d, i) => (days.length - 1 - i) % every ? '' : `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="${i === days.length - 1 ? 'end' : 'middle'}" ${i === days.length - 1 ? `dx="${R}"` : ''}>${date(d.day)}</text>`).join('');
@@ -119,12 +110,12 @@ function Timer(e) { // e: the parts of the app that this screen uses
     let pick = null; show(`<h2>${T(kind === 2 ? 'tmAllR' : 'tmAll')}</h2><p>${label(e.size)} · ${T(['tmReal', 'tmScreen', 'tmN'][kind])}</p><p id="tm-how"></p>${kind === 1 ? '<div class="stats four" id="tm-sum"></div><div id="tm-chart"></div>' : ''}<div class="tm-list"></div><div class="act end tm-bar"></div>`);
     const hour = new Intl.DateTimeFormat(document.documentElement.lang, { hour: 'numeric', minute: '2-digit' });
     const bar = () => { // the buttons below the list, always in view
-      const l = mine(), all = pick && pick.size === l.length, b = $('.tm-bar'), how = $('#tm-how'); how.textContent = !l.length ? T(['tmFirst', 'tmFirstS', 'tmFirstR'][kind]) : pick ? T('tmPick') : kind === 2 ? T('tmTapR') : l.some(s => s[3]) ? T('tmTap') : ''; how.hidden = !how.textContent;
+      const l = mine(), all = pick && pick.size === l.length, b = $('.tm-bar'), how = $('#tm-how'); how.textContent = !l.length ? T(['tmFirst', 'tmFirstS', 'tmFirstR'][kind]) : pick ? T('tmPick') : kind === 2 ? T('tmTapR') : ''; how.hidden = !how.textContent;
       b.innerHTML = pick ? `<button data-b="all">${T(all ? 'tmSelNo' : 'tmSelAll')}</button><button data-b="no">${T('tmCancel')}</button>${pick.size ? `<button class="big" data-b="del">${ic('bin')}${T('tmDelN', { n: pick.size })}</button>` : ''}` : `${gone.length ? `<button data-b="undo">${ic('back')}${T('tmUndo')} · ${T('tmGoneN', { n: gone.at(-1).length })}</button>` : ''}${l.length ? `<button data-b="sel">${T('tmSel')}</button>` : ''}`; b.hidden = !b.innerHTML;
       const act = { all: () => { pick = new Set(all ? [] : l.map(id)); }, no: () => { pick = null; }, sel: () => { pick = new Set(); }, undo, del: () => { drop(l.filter(s => pick.has(id(s)))); pick = null; } }; b.querySelectorAll('button').forEach(x => x.onclick = () => { act[x.dataset.b](); draw(); });
     };
     const draw = () => { const all = mine(), top = best(), y = dlg.scrollTop; if (kind === 1) { $('#tm-sum').innerHTML = sums(all, top); $('#tm-sum').hidden = !all.length; const d = Times.days(all); $('#tm-chart').hidden = d.length < 2; if (d.length > 1) chart(d.slice(-14)); } let left = 300; // the newest 300 are shown; Select all takes the older ones too
-      $('.tm-list').innerHTML = Times.days(all).reverse().map(d => { const rows = d.list.slice().reverse().slice(0, Math.max(0, left)); left -= rows.length; return !rows.length ? '' : `<h3><b>${date(d.day, 1)}</b>${kind === 2 ? '' : `<span>${T('tmBestD')} ${Times.text(d.best)} · ${T('tmAvg')} ${Times.text(d.avg, 1)}</span>`}</h3>${rows.map(s => { const k = id(s), t = Times.text(s[0]), more = (kind === 2 ? `<ol class="tm-places">${places(s[1])}</ol>` : '') + (s[3] ? `<p class="tm-letters">${s[3]}</p>` : ''), line = `<b>${t}</b>${kind === 2 ? `<em>${crowd(s[1].length)}</em>` : s[0] === top ? `<em>${T('best')}</em>` : ''}<span>${hour.format(s[2])}</span>`;
+      $('.tm-list').innerHTML = Times.days(all).reverse().map(d => { const rows = d.list.slice().reverse().slice(0, Math.max(0, left)); left -= rows.length; return !rows.length ? '' : `<h3><b>${date(d.day, 1)}</b>${kind === 2 ? '' : `<span>${T('tmBestD')} ${Times.text(d.best)} · ${T('tmAvg')} ${Times.text(d.avg, 1)}</span>`}</h3>${rows.map(s => { const k = id(s), t = Times.text(s[0]), more = kind === 2 ? `<ol class="tm-places">${places(s[1])}</ol>` : '', line = `<b>${t}</b>${kind === 2 ? `<em>${crowd(s[1].length)}</em>` : s[0] === top ? `<em>${T('best')}</em>` : ''}<span>${hour.format(s[2])}</span>`;
         return `<div class="tm-row" data-id="${k}">${pick ? `<button class="tm-line" role="checkbox" aria-checked="${pick.has(k)}"><i></i>${line}</button>` : `${more ? `<details><summary>${line}</summary>${more}</details>` : `<div class="tm-line">${line}</div>`}<button data-a="del" aria-label="${T('tmDel')} ${t}">${ic('bin')}</button>`}</div>`; }).join('')}`; }).join('');
       $$('.tm-row').forEach(r => { const k = r.dataset.id, b = r.lastChild; b.onclick = pick ? () => { pick.has(k) ? pick.delete(k) : pick.add(k); b.setAttribute('aria-checked', pick.has(k)); bar(); } : () => { drop(mine().filter(s => id(s) === k)); draw(); }; });
       bar(); dlg.scrollTop = y; dlg.dispatchEvent(new Event('scroll'));
@@ -139,15 +130,14 @@ function Timer(e) { // e: the parts of the app that this screen uses
     <div class="tm-spot"><div id="tm-pad" class="tm-pad" role="button" tabindex="0" aria-describedby="tm-hint"><button class="i" id="tm-x" hidden aria-label="${T('shut')}">${ic('x')}</button><b id="tm-time" role="timer">0.00</b><ol id="tm-places" class="tm-places" hidden></ol><p id="tm-hint" aria-live="polite"></p><small id="tm-key">${T('tmKey')}</small><div id="tm-round" hidden><button id="tm-back">${T('tmUndoTap')}</button><button id="tm-end"></button></div></div></div>
     <div id="tm-after" class="tm-after" hidden></div>
     <button id="tm-look" class="tm-switch" role="switch" aria-checked="${look}"><span>${T('tmInsp')}</span><i></i></button>
-    <details class="tm-mix"${mix ? ' open' : ''}><summary>${T('tmMix')}</summary><div class="tm-paper${n > 3 ? ' long' : ''}"><p>${T('tmFrom')}</p><canvas id="tm-cube"></canvas><p class="tm-letters${n > 4 ? ' many' : ''}" id="tm-scr" translate="no"></p><div class="tm-acts"><button id="tm-steps">${ic('play')}${T('tmSteps')}</button><button id="tm-new">${ic('mix')}${T('tmNew')}</button></div></div></details>
     ${many ? '' : `<button class="new" id="tm-free">${T('tmNoCube')}${ic('next')}</button>`}
     </div><div class="tm-side">${many ? '' : '<div class="stats four" id="tm-fig"></div>'}<div class="tm-card" id="tm-days"></div></div></section>`;
     e.tabClicks(); $('.tm').addEventListener('click', ev => { if (ev.detail) document.activeElement?.blur(); }); // after a click the space bar belongs to the clock again
     $$('[data-n]', app).forEach(b => b.onclick = ev => { e.size = +b.dataset.n; screen(); if (!ev.detail) $(`.tm-seg [data-n="${e.size}"]`).focus({ preventScroll: true }); }); $$('[data-k]', app).forEach(b => b.onclick = ev => { many = b.dataset.k === '1'; store.set('timeMany', many); screen(); if (!ev.detail) $(`.tm-seg [data-k="${+many}"]`).focus({ preventScroll: true }); });
     const p = pad(); p.onpointerdown = ev => { if (ev.target.closest('button') || ev.button) return; ev.preventDefault(); document.activeElement?.blur(); try { p.setPointerCapture(ev.pointerId); } catch { } press({ x: ev.clientX, y: ev.clientY }); }; p.onpointerup = lift; p.onpointercancel = letGo; p.oncontextmenu = ev => ev.preventDefault();
-    $('#tm-x').onclick = quit; $('#tm-end').onclick = finish; $('#tm-back').onclick = () => { taps.pop(); tapped = null; face(); }; $('#tm-steps').onclick = steps; $('#tm-new').onclick = () => { scramble(1); paper(); }; $('#tm-look').onclick = () => { look = !look; store.set('timePrep', look); $('#tm-look').setAttribute('aria-checked', look); note = ''; face(); };
-    $('#tm-free')?.addEventListener('click', () => e.go('free')); $('.tm-mix').ontoggle = ev => { mix = ev.target.open; store.set('timeMix', mix); paper(); }; paper(); face(); figures();
+    $('#tm-x').onclick = quit; $('#tm-end').onclick = finish; $('#tm-back').onclick = () => { taps.pop(); tapped = null; face(); }; $('#tm-look').onclick = () => { look = !look; store.set('timePrep', look); $('#tm-look').setAttribute('aria-checked', look); note = ''; face(); };
+    $('#tm-free')?.addEventListener('click', () => e.go('free')); face(); figures();
   }
-  let wide = innerWidth; addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; if (app.querySelector('.tm') && !busy() && !wait) { figures(); paper(); } });
+  let wide = innerWidth; addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; if (app.querySelector('.tm') && !busy() && !wait) figures(); });
   return { screen, leave, add: (n, ms) => add(n, [Math.floor(ms / 10) * 10, 0, Date.now(), '', 1]), list: f => { kind = 1; refresh = f; list(); } }; // list: the times of the cube on the screen, for free play
 }
