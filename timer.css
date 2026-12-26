@@ -25,7 +25,7 @@
 @media(max-height:520px) and (min-width:560px){.tm{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:4px 16px 16px}.tm-pick{grid-template-columns:minmax(0,1fr);gap:6px}.tm-spot{display:grid}.tm-pad:not(.all){min-height:max(190px,calc(100vh - 82px));align-self:start}
  .tm{grid-template-columns:minmax(0,1fr);gap:10px}.tm-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 14px;align-content:start;grid-auto-flow:dense}.tm-main>*{grid-column:1}.tm-main>.tm-spot{grid-column:2;grid-row:1/span 4}.tm-main>.tm-after{grid-column:2;grid-row:5}.tm-what{font-size:14px}
  .stats.four b{font-size:16px}.stats.four small{font-size:12px}.tabs button{min-width:0;padding:0 11px;font-size:15px}}
-@media(min-width:821px) and (max-width:1100px),(min-width:621px) and (max-width:660px){#top .col span:last-child{display:none}} /* three tabs in the middle of the bar need the room */
+@media(min-width:821px) and (max-width:1100px) and (orientation:landscape),(min-width:621px) and (max-width:660px){#top .col span:last-child{display:none}} /* three tabs in the middle of the bar need the room */
 @media(min-width:821px) and (min-height:600px){.tm-pad:not(.all){min-height:clamp(210px,calc(100vh - 475px),560px)}.tm-pad:not(.all) b:not(.long){font-size:clamp(104px,12vw,150px)}} /* a big tablet: room for a whole hand */
 @media(min-width:821px) and (max-width:1080px){.stats.four b{font-size:18px}}@media(max-width:340px){.stats.four b{font-size:15px}} /* 12:34.56 four times side by side */
 /* a big tablet held upright: one column over the whole width, the clock large in the middle, and below it the figures of the day beside their chart */
