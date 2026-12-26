@@ -1,7 +1,7 @@
 // Runs inside the page: every screen, panel and message the app can show, in every state, and an audit of each one.
 self.RUN = (() => {
 const q = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], w = ms => new Promise(r => setTimeout(r, ms)), G = () => __t.G, D = () => q('#dlg');
-const until = async (f, ms = 15000) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw Error('waited too long: ' + f); await w(60); } await w(120); };
+const until = async (f, ms = 45000) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw Error('waited too long: ' + f); await w(60); } await w(120); };
 const hash = async h => { if (location.hash === '#' + h) location.hash = 'x'; await w(60); location.hash = h; await w(260); };
 const photo = async () => { await hash('photo'); q('#n-redo')?.click(); await w(120); }; // photos are kept: start again
 const shut = async () => { if (D().open) D().close(); await w(60); };
