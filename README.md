@@ -12,4 +12,6 @@ Plain HTML, CSS and JavaScript with no build step. Serve this folder with any st
 | `solver.js` | Beginner solver that plans each stage |
 | `view.js` | Canvas 3D drawing |
 | `text.js` | All wording, Vietnamese and English |
+| `photo.js` | Reads the colours of a real cube from six photos, on the device |
+| `voice/` | Recorded lines in both languages, with sources and licences |
 | `app.js` | Screens, player, voice and saving |
