@@ -19,6 +19,7 @@ const OUT = [
   const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1024, height: 1024 } });
   await page.setContent('<style>*{margin:0}body{background:none}div{position:absolute;left:0;top:0;display:grid;place-items:center;overflow:hidden}</style><div><canvas></canvas></div>');
   for (const f of ['cube.js', 'view.js']) await page.addScriptTag({ content: fs.readFileSync(path.join(root, f), 'utf8') });
+  await page.evaluate(() => Object.assign(PLASTIC.black, { seam: '#08090a', tile: '#1d1f23' })); // darker than in the app: no black sticker here, and clear gaps when it is small
   for (const [file, size, back, part, filter, front] of OUT) {
     await page.evaluate(([cube, size, back, part, filter]) => {
       // draw it large, cut away the empty border, then make it small in one step from there

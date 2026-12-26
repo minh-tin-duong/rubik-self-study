@@ -8,6 +8,7 @@ const CUBES = [[3, .185, .5, .98, { a: 1, layers: [2], ang: .42 }], [4, .395, .5
   const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: W, height: H } });
   await page.setContent('<style>*{margin:0}body{width:3840px;height:1646px;overflow:hidden;background:radial-gradient(90% 150% at 38% 0%,#4a90ff 0%,#1f5fe0 46%,#0c318f 100%)}canvas{position:absolute}</style>');
   for (const f of ['cube.js', 'view.js']) await page.addScriptTag({ content: fs.readFileSync(path.join(root, f), 'utf8') });
+  await page.evaluate(() => Object.assign(PLASTIC.black, { seam: '#08090a', tile: '#1d1f23' })); // darker than in the app: no black sticker here, and clear gaps when it is small
   await page.evaluate(([CUBES, W, H]) => {
     const col = { U: 'yellow', D: 'white', F: 'red', B: 'orange', R: 'green', L: 'blue' };
     for (const [n, x, y, k, turn] of CUBES) {
