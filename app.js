@@ -7,7 +7,8 @@ const firstLang = () => { try { if (Object.keys(localStorage).some(k => k.starts
 let lang = store.get('lang', null) ?? firstLang(), sound = store.get('sound', true), col = store.get('col', STD), done = store.get('done', {}), speed = store.get('speed', 1), size = store.get('size', 3); if (![3, 4, 5, 6].includes(size)) size = 3; setBody(store.get('body', 'black')); store.set('lang', lang);
 const an = s => s.replace(/\ba (?=orange\b)/g, 'an ');
 if (!LANGS[lang]) lang = 1; const code = () => LANGS[lang].code, sp = () => lang === 2 ? '' : ' '; // Chinese has no space between sentences
-const L = a => a[lang], name = f => NAMES[col[f]][lang], fill = s => an(s.replace(/\{([UDFBLR])\}/g, (_, f) => name(f))), T = (k, v = {}) => fill(L(UI[k]).replace(/\{([ncr])\}/g, (_, x) => v[x]));
+const L = a => a[lang], name = f => NAMES[col[f]][lang], fem = (w, e) => e ? w.replace(/o\b/g, 'a') + (e === 'as' ? /l$/.test(w) ? 'es' : 's' : '') : w, // Spanish colours agree with their noun: {Da} blanca, {Das} blancas
+  fill = s => an(s.replace(/\{([UDFBLR])(as?)?\}/g, (_, f, e) => fem(name(f), e))), T = (k, v = {}) => fill(L(UI[k]).replace(/\{([ncr])(as?)?\}/g, (_, x, e) => fem(String(v[x]), e)));
 const steps = n => n > 3 ? [...BIG, ...STAGES] : STAGES, label = n => lang === 2 ? '三四五六'[n - 3] + '阶' : `${n}x${n}`, kub = () => G?.K || K3, slot = n => n > 3 ? 'solve' + n : 'solve'; // each size keeps its own cube
 
 /* ---------- voice and sound ---------- */
