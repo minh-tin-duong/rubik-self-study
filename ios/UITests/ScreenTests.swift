@@ -71,7 +71,7 @@ final class ScreenTests: XCTestCase {
         XCTAssertTrue(next.waitForExistence(timeout: 10))
         for _ in 0..<3 where next.isEnabled { next.tap(); Thread.sleep(forTimeInterval: 2.5) }
         picture("touch-1-after-turns")
-        press("Home")
+        press("Back to Solve")
         XCTAssertTrue(button("Continue").waitForExistence(timeout: 10))
         picture("touch-2-home-continue")
     }
