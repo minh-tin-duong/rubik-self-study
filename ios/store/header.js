@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '../..'), W = 3840, H = 1646;
 // size of the cube, middle (part of the width and height), scale, one layer turned?
-const CUBES = [[3, .185, .5, .98, { a: 1, layers: [2], ang: .42 }], [4, .395, .5, .98], [5, .605, .5, .98], [6, .815, .5, .98]];
+const CUBES = [[3, .215, .5, .89, { a: 1, layers: [2], ang: .42 }], [4, .405, .5, .89], [5, .595, .5, .89], [6, .785, .5, .89]]; // the App Store cuts about 8 % off each side on an iPhone
 (async () => {
   const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: W, height: H } });
   await page.setContent('<style>*{margin:0}body{width:3840px;height:1646px;overflow:hidden;background:radial-gradient(90% 150% at 38% 0%,#4a90ff 0%,#1f5fe0 46%,#0c318f 100%)}canvas{position:absolute}</style>');
