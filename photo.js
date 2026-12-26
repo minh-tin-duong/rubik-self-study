@@ -10,12 +10,12 @@ const Photo = {
   // --- find the 3x3 face ---
   // Regions of even colour that sit in a 3x3 pattern give a first outline; the outline is then moved until its
   // lines lie on the gaps between the squares, and kept only if the nine squares and their gaps are really there.
-  smooth({ data, width: w, height: h }) {
+  smooth({ data, width: w, height: h }, size = 3) {
     const n = w * h, a = new Float32Array(n * 3), b = new Float32Array(n * 3), top = [0, 1, 2].map(c => { const s = new Uint32Array(256); for (let i = c; i < n * 4; i += 4) s[data[i]]++; let k = 255, m = 0; while (k > 40 && (m += s[k]) < n * .02) k--; return k; }), z = 235 / Math.max(...top); // a dark photo is stretched
     for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) a[i * 3 + c] = data[i * 4 + c] * z;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = (y * w + x) * 3, l = x ? -3 : 0, r = x < w - 1 ? 3 : 0; for (let c = 0; c < 3; c++) b[p + c] = (a[p + l + c] + a[p + c] + a[p + r + c]) / 3; }
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = (y * w + x) * 3, l = y ? -w * 3 : 0, r = y < h - 1 ? w * 3 : 0; for (let c = 0; c < 3; c++) a[p + c] = (b[p + l + c] + b[p + c] + b[p + r + c]) / 3; }
-    return { px: a, w, h };
+    return { px: a, w, h, n: size };
   },
   blobs({ px, w, h }, step, least = .002, thin = .3) {
     const n = w * h, seen = new Uint8Array(n), out = [], d = (a, r, g, b) => Math.abs(px[a] - r) + Math.abs(px[a + 1] - g) + Math.abs(px[a + 2] - b), stack = new Int32Array(n);
@@ -37,15 +37,15 @@ const Photo = {
     const A = b[0] - a[0] + g * b[0], B = d[0] - a[0] + h * d[0], C = b[1] - a[1] + g * b[1], D = d[1] - a[1] + h * d[1]; return (u, v) => { const k = 1 / (1 + g * u + h * v); return [(A * u + B * v + a[0]) * k, (C * u + D * v + a[1]) * k]; };
   },
   // how well an outline (in pixels) fits: gaps where gaps should be, even colour inside the squares. About 0..1
-  fits({ px, w, h }, quad) {
+  fits({ px, w, h, n = 3 }, quad) {
     const at = Photo.warp(quad), get = (u, v) => { const [x, y] = at(u, v), X = Math.round(x), Y = Math.round(y); return X < 0 || Y < 0 || X >= w || Y >= h ? -1 : (Y * w + X) * 3; }, dif = (p, q) => Math.abs(px[p] - px[q]) + Math.abs(px[p + 1] - px[q + 1]) + Math.abs(px[p + 2] - px[q + 2]);
-    let gaps = 0, rough = 0, edge = 0, low = 9; const o = .028;
-    for (let way = 0; way < 2; way++) for (let l = 0; l < 4; l++) for (let j = 0; j < 3; j++) {
-      let s = 0; for (const e of [.2, .4, .6, .8]) { const t = (j + e) / 3, L = l / 3, g = d => way ? get(t, L + d) : get(L + d, t); let m = 0; if (l === 0 || l === 3) { const i = g(l ? -o * 1.6 : o * 1.6), k = g(0), n = g(l ? o * .8 : -o * .8); if (i >= 0 && k >= 0) m = Math.max(dif(i, k), n >= 0 ? dif(i, n) : 0); } else { const a = g(-o * 1.6), b = g(o * 1.6), k = g(0); if (a >= 0 && b >= 0 && k >= 0) m = Math.max(dif(a, b), Math.min(dif(a, k), dif(b, k))); } s += Math.min(1, m / 60); }
-      if (l === 0 || l === 3) edge += s / 4; else gaps += s / 4;
+    let gaps = 0, rough = 0, edge = 0, low = 9; const o = .084 / n;
+    for (let way = 0; way < 2; way++) for (let l = 0; l <= n; l++) for (let j = 0; j < n; j++) {
+      let s = 0; for (const e of [.2, .4, .6, .8]) { const t = (j + e) / n, L = l / n, g = d => way ? get(t, L + d) : get(L + d, t); let m = 0; if (l === 0 || l === n) { const i = g(l ? -o * 1.6 : o * 1.6), k = g(0), n = g(l ? o * .8 : -o * .8); if (i >= 0 && k >= 0) m = Math.max(dif(i, k), n >= 0 ? dif(i, n) : 0); } else { const a = g(-o * 1.6), b = g(o * 1.6), k = g(0); if (a >= 0 && b >= 0 && k >= 0) m = Math.max(dif(a, b), Math.min(dif(a, k), dif(b, k))); } s += Math.min(1, m / 60); }
+      if (l === 0 || l === n) edge += s / 4; else gaps += s / 4;
     }
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { let s = 0; const p = get((c + .5) / 3, (r + .5) / 3); for (const [i, j] of [[-.3, -.3], [.3, -.3], [.3, .3], [-.3, .3], [0, -.32], [0, .32], [-.32, 0], [.32, 0]]) { const q = get((c + .5 + i) / 3, (r + .5 + j) / 3), m = get((c + .5 + i / 2) / 3, (r + .5 + j / 2) / 3); s += p < 0 || q < 0 || m < 0 ? 2 : Math.min(1, dif(p, m) / 90) + Math.min(1, dif(q, m) / 90); } rough += s / 16; }
-    return (gaps / 12) * .6 + (edge / 12) * .4 - rough / 9 * .7;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { let s = 0; const p = get((c + .5) / n, (r + .5) / n); for (const [i, j] of [[-.3, -.3], [.3, -.3], [.3, .3], [-.3, .3], [0, -.32], [0, .32], [-.32, 0], [.32, 0]]) { const q = get((c + .5 + i) / n, (r + .5 + j) / n), m = get((c + .5 + i / 2) / n, (r + .5 + j / 2) / n); s += p < 0 || q < 0 || m < 0 ? 2 : Math.min(1, dif(p, m) / 90) + Math.min(1, dif(q, m) / 90); } rough += s / 16; }
+    return (gaps / (2 * n * (n - 1))) * .6 + (edge / (4 * n)) * .4 - rough / (n * n) * .7;
   },
   settle(S, quad, steps = [.05, .025, .012, .006]) { // slide the corners a little at a time while the fit improves
     let best = Photo.fits(S, quad), q = quad.map(p => [...p]); const size = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]);
@@ -57,10 +57,11 @@ const Photo = {
     }
     return { quad: q, score: best };
   },
-  find(im, guess) { // guess: outline to try as well, such as the frame on the camera screen
-    const S = Photo.smooth(im), { w, h } = S, n = w * h, tries = []; let spare = [];
+  find(im, guess, size = 3) { // guess: outline to try as well, such as the frame on the camera screen
+    const S = Photo.smooth(im, size), { w, h } = S, n = w * h, tries = []; let spare = [];
     for (const step of [20, 11, 34]) {
-      const blobs = Photo.blobs(S, step), cand = [];
+      if (size > 3) tries.push(...Photo.lattice(S, Photo.blobs(S, step, .015 / size ** 2)));
+      const blobs = size > 3 ? [] : Photo.blobs(S, step), cand = [];
       for (const c of blobs) {
         const near = blobs.filter(b => { if (b === c || b.m < c.m * .45 || b.m > c.m * 2.2) return false; const l = Math.hypot(b.x - c.x, b.y - c.y) / c.s; return l > .85 && l < 1.9; });
         for (const a of near) for (const b of near) {
@@ -73,7 +74,7 @@ const Photo = {
       }
       cand.sort((a, b) => b.val - a.val); const used = new Set(); for (const { got, key } of cand) { if (used.has(key)) continue; used.add(key); if (used.size > 6) break; const q = Photo.square(got); if (q) tries.push({ q, hits: got.length }); }
       for (const t of tries.splice(0)) { spare.push({ hits: t.hits, ...Photo.settle(S, t.q) }); if (spare.at(-1).score > .93) break; } spare.sort((a, b) => b.score - a.score); for (let n = 0, more = true; more && n < 3 && spare[0] && spare[0].score < .93; n++) { // one square off? look next door
-        more = false; const at = Photo.warp(spare[0].quad), t = 1 / 3; for (const [i, j] of [[t, 0], [-t, 0], [0, t], [0, -t]]) { const r = Photo.settle(S, [at(i, j), at(1 + i, j), at(1 + i, 1 + j), at(i, 1 + j)]); if (r.score > spare[0].score + .02) { spare.unshift({ hits: spare[0].hits, ...r }); more = true; break; } }
+        more = false; const at = Photo.warp(spare[0].quad), t = 1 / size; for (const [i, j] of [[t, 0], [-t, 0], [0, t], [0, -t]]) { const r = Photo.settle(S, [at(i, j), at(1 + i, j), at(1 + i, 1 + j), at(i, 1 + j)]); if (r.score > spare[0].score + .02) { spare.unshift({ hits: spare[0].hits, ...r }); more = true; break; } }
       }
       if (spare[0]?.score > .88) break;
     }
@@ -144,7 +145,7 @@ const Photo = {
     for (const q of starts) for (const F of [.72, 1.1]) { const p = Photo.stand(q, F * big, w, h); add(p); add(Photo.lean(p)); }
     const best = (l, n) => { l.sort((a, b) => b.v - a.v); const o = []; for (const t of l) { if (!o.some(x => Math.abs(x.v - t.v) < 1e-6)) o.push(t); if (o.length >= n) break; } return o; }, good = t => t.v > .72 && Object.values(t.see).every(s => s.score > .6), done = t => { let e = Photo.meet(S, t.p, 3, [.02, .01, .005]); if (!good(e)) e = Photo.pose(S, e.p, [.012, .006, .003]); return { ...e, ok: good(e) }; };
     const met = []; for (const t of best(tries, most)) { const m = Photo.meet(S, t.p, 3); if (m.v > .66) { const e = done(m); if (e.ok) return e; } met.push(m); }
-    tries = []; for (const t of best(met, 2)) for (let a = 0; a < 3; a++) for (const d of [2 / 3, -2 / 3]) add({ ...t.p, t: t.p.t.map((v, k) => v + t.p.r[a][k] * d) }); // one square off? look next door
+    tries = []; for (const t of best(met, 2)) for (let a = 0; a < 3; a++) for (const d of [2 / S.n, -2 / S.n]) add({ ...t.p, t: t.p.t.map((v, k) => v + t.p.r[a][k] * d) }); // one square off? look next door
     for (const t of best(tries, 4)) { const m = Photo.meet(S, t.p, 3); if (m.v > .6) { const e = done(m); if (e.ok) return e; } met.push(m); }
     return best(met, 1)[0] || null;
   },
@@ -155,10 +156,10 @@ const Photo = {
   },
   // The side to read in a photo. Seen straight on, that is all there is. In a photo of a corner, with two or three sides,
   // it is the one that faces the camera most: the slanted ones mirror the room, and their colours cannot be trusted.
-  side(im, guess) {
-    const { width: w, height: h } = im, one = Photo.find(Photo.shrink(im, 300), guess); if (guess) return one; const px = q => q.map(p => [p[0] * w, p[1] * h]);
+  side(im, guess, n = 3) {
+    const { width: w, height: h } = im, one = Photo.find(Photo.shrink(im, n > 3 ? 480 : 300), guess, n); if (guess) return one; const px = q => q.map(p => [p[0] * w, p[1] * h]);
     if (one?.sure) { const q = px(one.quad), l = q.map((p, i) => Math.hypot(p[0] - q[(i + 1) % 4][0], p[1] - q[(i + 1) % 4][1])); if (Photo.area(q) > .16 * Math.min(w, h) ** 2 && Math.max(...l) < 1.3 * Math.min(...l)) return one; }
-    const S = Photo.even(Photo.smooth(im)); let c = one?.sure ? Photo.corner(S, [px(one.quad)], 4) : null; if (!c?.ok) c = Photo.corner(S, Photo.slants(S).map(s => s.quad), 10); if (!c?.ok) return one;
+    const S = Photo.even(Photo.smooth(im, n)); let c = one?.sure ? Photo.corner(S, [px(one.quad)], 4) : null; if (!c?.ok) c = Photo.corner(S, Photo.slants(S).map(s => s.quad), 10); if (!c?.ok) return one;
     const see = Object.values(c.see), best = see.reduce((a, b) => b.face > a.face ? b : a), e = Photo.settle(S, best.quad, [.012, .006]);
     return { quad: e.quad.map(p => [p[0] / w, p[1] / h]), score: e.score, sure: best.face > .42, corner: best.face < .75 }; // too slanted: better to ask for another photo
   },
@@ -166,6 +167,7 @@ const Photo = {
   slants(S) {
     const { w, h } = S, n = w * h, out = [];
     for (const step of [20, 34, 11]) {
+      if (S.n > 3) { for (const t of Photo.lattice(S, Photo.blobs(S, step, .0054 / S.n ** 2, .08), true).slice(0, 9)) out.push(Photo.settle(S, t.q)); continue; }
       const blobs = Photo.blobs(S, step, .0006, .08), cand = [];
       for (const c of blobs) {
         const near = blobs.filter(b => { if (b === c || b.m < c.m * .4 || b.m > c.m * 2.5) return false; const l = Math.hypot(b.x - c.x, b.y - c.y) / c.s; return l > .6 && l < 2.6; });
@@ -185,7 +187,32 @@ const Photo = {
     for (let i = 0; i < m.length; i++) m[i] /= k[i]; const R = 2, b = new Float32Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, c = 0; for (let j = Math.max(0, y - R); j <= Math.min(H - 1, y + R); j++) for (let i = Math.max(0, x - R); i <= Math.min(W - 1, x + R); i++) { s += m[j * W + i]; c++; } b[y * W + x] = 130 / (s / c + 12); }
     const o = new Float32Array(px.length); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const X = Math.min(W - 1.001, Math.max(0, x / d - .5)), Y = Math.min(H - 1.001, Math.max(0, y / d - .5)), i = X | 0, j = Y | 0, u = X - i, v = Y - j, i1 = Math.min(W - 1, i + 1), j1 = Math.min(H - 1, j + 1), g = Math.max(.7, Math.min(5, (b[j * W + i] * (1 - u) + b[j * W + i1] * u) * (1 - v) + (b[j1 * W + i] * (1 - u) + b[j1 * W + i1] * u) * v)), p = (y * w + x) * 3; for (let c = 0; c < 3; c++) o[p + c] = px[p + c] * g; }
-    return { px: o, w, h };
+    return { px: o, w, h, n: S.n };
+  },
+  // Outlines for a side of four or more squares a row: squares that lie next to each other are followed from one to the
+  // next, which gives each a place in a pattern; every window of the right size over that pattern is a possible side
+  lattice(S, blobs, loose = false) {
+    const { n } = S, out = [], used = new Set(), runs = [], [a, b, c, d] = loose ? [.6, 2.6, .35, 2.6] : [.85, 1.9, .7, 1.5];
+    for (const c0 of [...blobs].sort((x, y) => y.m - x.m)) {
+      const near = blobs.filter(q => { if (q === c0 || q.m < c0.m * .4 || q.m > c0.m * 2.5) return false; const l = Math.hypot(q.x - c0.x, q.y - c0.y) / c0.s; return l > a && l < b; }); let best = null, most = 0;
+      for (const p of near) for (const q of near) {
+        const u = [p.x - c0.x, p.y - c0.y], v = [q.x - c0.x, q.y - c0.y], lu = Math.hypot(...u), lv = Math.hypot(...v), cr = u[0] * v[1] - u[1] * v[0]; if (cr < c * lu * lv || lu / lv > d || lv / lu > d || u[0] < (loose ? 0 : Math.abs(u[1]) * .99) || cr > c0.m * 2.6) continue;
+        const at = new Map([['0,0', c0]]), took = new Set([c0]), queue = [[0, 0, c0, u, v]]; for (let k = 0; k < queue.length; k++) { const [i, j, o, U, V] = queue[k]; for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const key = (i + x) + ',' + (j + y); if (at.has(key) || Math.abs(i + x) >= n || Math.abs(j + y) >= n) continue; const X = o.x + x * U[0] + y * V[0], Y = o.y + x * U[1] + y * V[1]; let t = null, l = Math.min(Math.hypot(...U), Math.hypot(...V)) * .3; for (const z of blobs) { if (took.has(z) || z.m < o.m * .5 || z.m > o.m * 2) continue; const e = Math.hypot(z.x - X, z.y - Y); if (e < l) { l = e; t = z; } } if (!t) continue; at.set(key, t); took.add(t); const s = x + y, step = [(t.x - o.x) * s, (t.y - o.y) * s]; queue.push([i + x, j + y, t, x ? step.map((w, k) => (w + U[k]) / 2) : U, y ? step.map((w, k) => (w + V[k]) / 2) : V]); } }
+        const good = at.size + 3 * cr / lu / lv - Math.abs(Math.log(lu / lv)); if (good > most) { most = good; best = at; } // of two patterns with as many squares, the one with the straighter corners
+      }
+      if (!best || best.size < n) continue; const key = [...best.values()].map(q => blobs.indexOf(q)).sort((x, y) => x - y).join(); if (used.has(key)) continue; used.add(key); runs.push([...best].map(([k, q]) => [...k.split(',').map(Number), q])); if (runs.length > 12 || runs.length > 3 && runs[0].length > n * n * .8) break;
+    }
+    for (const got of runs.sort((x, y) => y.length - x.length).slice(0, 4)) {
+      const at = Photo.plane(got); if (!at) continue; const X = got.map(g => g[0]), Y = got.map(g => g[1]), wins = l => { const lo = Math.min(...l), hi = Math.max(...l), o = []; for (let s = Math.min(lo, hi - n + 1); s <= Math.max(lo, hi - n + 1); s++) o.push(s); return o; };
+      for (const x of wins(X)) for (const y of wins(Y)) { const hits = got.filter(g => g[0] >= x && g[0] < x + n && g[1] >= y && g[1] < y + n).length, q = [at(x - .5, y - .5), at(x + n - .5, y - .5), at(x + n - .5, y + n - .5), at(x - .5, y + n - .5)]; if (hits > n && q.flat().every(isFinite)) out.push({ q, hits, v: Photo.fits(S, q) + hits / n / n * .3 }); }
+    }
+    out.sort((x, y) => y.v - x.v); return out.filter(o => o.v > out[0].v - .35).slice(0, 4);
+  },
+  plane(got) { // the flat picture of a pattern, from the middles of its squares: least squares with perspective
+    const mx = got.reduce((s, g) => s + g[2].x, 0) / got.length, my = got.reduce((s, g) => s + g[2].y, 0) / got.length, z = got[0][2].s, K = got.length > 7 ? 8 : 6, M = [...Array(K)].map(() => Array(K + 1).fill(0));
+    for (const [i, j, q] of got) { const x = (q.x - mx) / z, y = (q.y - my) / z; for (const [f, t] of [[[i, j, 1, 0, 0, 0, -i * x, -j * x], x], [[0, 0, 0, i, j, 1, -i * y, -j * y], y]]) for (let r = 0; r < K; r++) { for (let c = 0; c < K; c++) M[r][c] += f[r] * f[c]; M[r][K] += f[r] * t; } }
+    for (let r = 0; r < K; r++) M[r][r] += 1e-7; for (let r = 0; r < K; r++) { let m = r; for (let q = r; q < K; q++) if (Math.abs(M[q][r]) > Math.abs(M[m][r])) m = q; [M[r], M[m]] = [M[m], M[r]]; if (Math.abs(M[r][r]) < 1e-9) return null; for (let q = 0; q < K; q++) if (q !== r) { const g = M[q][r] / M[r][r]; for (let c = r; c <= K; c++) M[q][c] -= g * M[r][c]; } }
+    const [a, b, c, d, e, f, g = 0, h = 0] = M.map((r, i) => r[K] / r[i]); return (i, j) => { const w = 1 + g * i + h * j; return [(a * i + b * j + c) / w * z + mx, (d * i + e * j + f) / w * z + my]; };
   },
   // corners from the squares found: least squares, with perspective when there are enough of them
   square(got) {
@@ -196,12 +223,12 @@ const Photo = {
     const X = solve('x'), Y = solve('y'), at = (i, j) => { const f = basis([i, j]); return [f.reduce((s, v, k) => s + v * X[k], 0), f.reduce((s, v, k) => s + v * Y[k], 0)]; }, q = [at(-1.5, -1.5), at(1.5, -1.5), at(1.5, 1.5), at(-1.5, 1.5)];
     return q.flat().every(isFinite) ? q : null;
   },
-  // nine colours inside an outline given in 0..1 picture coordinates (clockwise from top left)
-  read({ data, width: w, height: h }, quad) {
+  // the colours inside an outline given in 0..1 picture coordinates (clockwise from top left)
+  read({ data, width: w, height: h }, quad, n = 3) {
     const at = Photo.warp(quad), out = [], mid = l => l.sort((x, y) => x - y)[l.length >> 1];
-    for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) {
-      const own = r === 1 && q === 1, px = [];
-      for (let i = -5; i < 6; i++) for (let j = -5; j < 6; j++) { if (own && Math.max(Math.abs(i), Math.abs(j)) < 4) continue; const [X, Y] = at((q + .5 + i * .056) / 3, (r + .5 + j * .056) / 3), p = (Math.min(h - 1, Math.max(0, Y * h | 0)) * w + Math.min(w - 1, Math.max(0, X * w | 0))) * 4; px.push([data[p], data[p + 1], data[p + 2]]); } // a maker's mark sits in the middle of the middle square
+    for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) {
+      const own = r * 2 === n - 1 && q === r, px = [];
+      for (let i = -5; i < 6; i++) for (let j = -5; j < 6; j++) { if (own && Math.max(Math.abs(i), Math.abs(j)) < 4) continue; const [X, Y] = at((q + .5 + i * .056) / n, (r + .5 + j * .056) / n), p = (Math.min(h - 1, Math.max(0, Y * h | 0)) * w + Math.min(w - 1, Math.max(0, X * w | 0))) * 4; px.push([data[p], data[p + 1], data[p + 2]]); } // a maker's mark sits in the middle of the middle square
       const vivid = c => Math.max(...c) - Math.min(...c), by = [...px].sort((a, b) => vivid(b) - vivid(a)), best = by.slice(0, px.length * .3 | 0), all = [0, 1, 2].map(k => mid(px.map(c => c[k]))), clear = [0, 1, 2].map(k => mid(best.map(c => c[k])));
       out.push(!own && Math.max(...all) > 200 && vivid(clear) > vivid(all) + 30 ? clear : all); // a shiny patch washes colour out: trust the part without it
     }
@@ -210,16 +237,16 @@ const Photo = {
   // the same side photographed twice looks the same in one of four rotations, once the change of light is taken out
   // near 0: the same side; past 1: another side
   apart(a, b) {
-    const lin = c => c.map(v => (v /= 255) > .04045 ? ((v + .055) / 1.055) ** 2.4 : v / 12.92), back = v => Photo.lab(v.map(x => 255 * (x <= .0031308 ? 12.92 * x : 1.055 * Math.min(1, x) ** (1 / 2.4) - .055))), A = a.map(lin), B = b.map(lin), L = a.map(Photo.lab), plain = L.every(c => Photo.dist(c, L[4]) < 20); // one colour all over: red in one light can pass for orange in another
+    const lin = c => c.map(v => (v /= 255) > .04045 ? ((v + .055) / 1.055) ** 2.4 : v / 12.92), back = v => Photo.lab(v.map(x => 255 * (x <= .0031308 ? 12.92 * x : 1.055 * Math.min(1, x) ** (1 / 2.4) - .055))), A = a.map(lin), B = b.map(lin), L = a.map(Photo.lab), all = a.length, plain = L.every(c => Photo.dist(c, L[all >> 1]) < 20); // one colour all over: red in one light can pass for orange in another
     return Math.min(...[0, 1, 2, 3].map(k => {
-      const t = Photo.turnGrid([0, 1, 2, 3, 4, 5, 6, 7, 8], k), g = [0, 1, 2].map(c => A.map((x, i) => Math.log((x[c] + .004) / (B[t[i]][c] + .004))).sort((x, y) => x - y)[4]); const tint = (Math.max(...g) - Math.min(...g)) / (plain ? .23 : .5);
-      const far = t.map((j, i) => Photo.dist(back(A[i].map((v, c) => v * Math.exp(-g[c] / 2))), back(B[j].map((v, c) => v * Math.exp(g[c] / 2))))); return Math.max(tint, Math.max(...far) / 20, far.reduce((s, v) => s + v) / 9 / 12);
+      const t = Photo.turnGrid([...a.keys()], k), g = [0, 1, 2].map(c => A.map((x, i) => Math.log((x[c] + .004) / (B[t[i]][c] + .004))).sort((x, y) => x - y)[all >> 1]); const tint = (Math.max(...g) - Math.min(...g)) / (plain ? .23 : .5);
+      const far = t.map((j, i) => Photo.dist(back(A[i].map((v, c) => v * Math.exp(-g[c] / 2))), back(B[j].map((v, c) => v * Math.exp(g[c] / 2))))); return Math.max(tint, [...far].sort((x, y) => y - x)[all / 12 | 0] / 20, far.reduce((s, v) => s + v) / all / 12);
     }));
   },
   same: (a, b) => Photo.apart(a, b) < 1.5,
   // --- from six readings to a cube ---
-  cells: f => { const N = NORMAL[f], up = f === 'U' ? [0, 0, -1] : f === 'D' ? [0, 0, 1] : [0, 1, 0], rt = [up[1] * N[2] - up[2] * N[1], up[2] * N[0] - up[0] * N[2], up[0] * N[1] - up[1] * N[0]], o = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o.push(K3.idx[[0, 1, 2].map(k => 2 * (N[k] + rt[k] * (c - 1) + up[k] * (1 - r)) + 0) + f]); return o; },
-  turnGrid: (g, k) => { for (; k > 0; k--) g = [6, 3, 0, 7, 4, 1, 8, 5, 2].map(i => g[i]); return g; },
+  cells: (f, n = 3) => { const m = n - 1, N = NORMAL[f], up = f === 'U' ? [0, 0, -1] : f === 'D' ? [0, 0, 1] : [0, 1, 0], rt = [up[1] * N[2] - up[2] * N[1], up[2] * N[0] - up[0] * N[2], up[0] * N[1] - up[1] * N[0]], o = []; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) o.push(Cube.of(n).idx[[0, 1, 2].map(k => N[k] * m + rt[k] * (2 * c - m) + up[k] * (m - 2 * r) + 0) + f]); return o; },
+  turnGrid: (g, k) => { const n = Math.sqrt(g.length); for (; k > 0; k--) g = g.map((_, i) => g[(n - 1 - i % n) * n + (i / n | 0)]); return g; },
   // Every rotation of the six photos and every state a real cube can reach is searched, and the state that
   // agrees best with the colours is returned, with how far behind the next best state is.
   shape() {
@@ -320,11 +347,11 @@ const Photo = {
   // sure: the next best cube fits the photos far worse, and every square is plain to see (or a shiny few are, with room to spare)
   sure: r => (r.gap >= 16 && !r.doubt || r.gap >= 28 && r.doubt < 4) && r.cost < 130,
   // is the plastic black or white? The seams between the squares are darker than nearly every square, or lighter
-  body(list) {
+  body(list, n = 3) {
     const lum = (s, p) => { const { data, width: w, height: h } = s.small, i = (Math.min(h - 1, Math.max(0, p[1] * h | 0)) * w + Math.min(w - 1, Math.max(0, p[0] * w | 0))) * 4; return .3 * data[i] + .6 * data[i + 1] + .1 * data[i + 2]; }; let light = 0, all = 0;
     for (const s of list) {
-      const at = Photo.warp(s.quad), seam = []; for (const l of [1 / 3, 2 / 3]) for (let t = .06; t < 1; t += .04) { if (Math.abs(t * 3 % 1) < .12 || t * 3 % 1 > .88) continue; seam.push(lum(s, at(l, t)), lum(s, at(t, l))); }
-      const m = seam.sort((a, b) => a - b)[seam.length >> 1]; for (let k = 0; k < 9; k++) { all++; if (lum(s, at((k % 3 + .5) / 3, ((k / 3 | 0) + .3) / 3)) < m - 12) light++; }
+      const at = Photo.warp(s.quad), seam = []; for (let i = 1; i < n; i++) for (let t = .18 / n; t < 1; t += .12 / n) { const l = i / n; if (Math.abs(t * n % 1) < .12 || t * n % 1 > .88) continue; seam.push(lum(s, at(l, t)), lum(s, at(t, l))); }
+      const m = seam.sort((a, b) => a - b)[seam.length >> 1]; for (let k = 0; k < n * n; k++) { all++; if (lum(s, at((k % n + .5) / n, ((k / n | 0) + .3) / n)) < m - 12) light++; }
     }
     return light > all * .5 ? 'white' : 'black';
   },
@@ -334,8 +361,8 @@ const Photo = {
   // red, orange, green and blue, with pink or purple in place of one of them if need be. The right pieces can come with wrong names when a cube has its colours in an order, or in shades, that are not
   // in the list. One light falls on all six, so a set of names is judged after taking out one tint; a strong tint, and
   // the rare pink and purple, need a clearly better fit
-  naming(r, got, col) {
-    const grids = Photo.grids(r), F = [...FACES], mid = l => l.sort((a, b) => a - b)[l.length >> 1], m = F.map(f => { const l = grids.flatMap((g, i) => g.flatMap((x, k) => x === f ? [Photo.logs(got[i][k])] : [])); return [0, 1, 2].map(k => mid(l.map(v => v[k]))); });
+  naming(r, got, col, grids = Photo.grids(r)) {
+    const F = [...FACES], mid = l => l.sort((a, b) => a - b)[l.length >> 1], m = F.map(f => { const l = grids.flatMap((g, i) => g.flatMap((x, k) => x === f ? [Photo.logs(got[i][k])] : [])); return [0, 1, 2].map(k => mid(l.map(v => v[k]))); });
     const all = Object.keys(Photo.INK), rgb = Object.values(Photo.INK), ink = rgb.map(Photo.logs), lab = rgb.map(Photo.lab), rare = all.map(c => c === 'pink' || c === 'purple' ? 40 : 0);
     const light = m.map(v => v[0] * .3 + v[1] * .6 + v[2] * .1), dark = light.map((l, i) => l < mid(light.filter((_, k) => k !== i))); // a black side is darker than most of the others, a white one lighter, in any light
     const cost = (set, stop) => { // set: six paints. The best way to give them to the six sides
@@ -392,7 +419,7 @@ const Photo = {
     const st = Photo.pieces(raw); return !!st && !Photo.solvable(raw);
   },
   // too little or too much light in a photo, judged by its nine colours
-  light(nine) { const top = nine.map(c => Math.max(...c)), pale = nine.filter(c => Math.min(...c) > 215).length; return top.sort((a, b) => a - b)[4] < 85 ? 'dark' : pale > 3 && nine.filter(c => Math.max(...c) > 247).length > 5 ? 'bright' : ''; },
+  light(nine) { const top = nine.map(c => Math.max(...c)), pale = nine.filter(c => Math.min(...c) > 215).length; return top.sort((a, b) => a - b)[nine.length >> 1] < 85 ? 'dark' : pale > nine.length / 3 && nine.filter(c => Math.max(...c) > 247).length > nine.length * .6 ? 'bright' : ''; },
   solvable(raw) { const st = Photo.pieces(raw); return st && solveAll(st) ? st : null; },
   pieces(raw) { // side letters -> real pieces, or null
     const out = [], used = new Set(), groups = Object.values(K3.groups);

@@ -108,7 +108,19 @@
 "một cạnh trên bị lật ngược":[207.587, 1.822],
 "khối 3x3 không có trường hợp này":[209.609, 2.781],
 "hai cạnh trên bị đổi chỗ":[212.59, 1.694],
-"chuẩn bị cho lượt sau":[214.484, 1.756]
+"chuẩn bị cho lượt sau":[214.484, 1.756],
+"cầm khối như hình":[216.44, 0.964],
+"nhìn góc trên bên phải":[217.605, 1.33],
+"màu trắng ở bên phải":[219.134, 1.399],
+"màu vàng ở bên phải":[220.733, 1.353],
+"màu đen ở bên phải":[222.286, 1.362],
+"màu đỏ ở bên phải":[223.848, 1.344],
+"màu cam ở bên phải":[225.392, 1.257],
+"màu xanh lá ở bên phải":[226.849, 1.54],
+"màu xanh dương ở bên phải":[228.589, 1.973],
+"màu hồng ở bên phải":[230.763, 1.259],
+"màu tím ở bên phải":[232.221, 1.39],
+"mặt được khoanh chưa rõ":[233.811, 2.077]
 },
 "en-big":{
 "two right layers up":[0.2, 0.994],
@@ -219,6 +231,18 @@
 "one top edge is upside down":[189.88, 1.872],
 "this never happens on a 3x3":[191.951, 2.224],
 "two top edges are swapped":[194.375, 1.568],
-"get ready for the next round":[196.143, 1.676]
+"get ready for the next round":[196.143, 1.676],
+"hold your cube like the picture":[198.018, 1.587],
+"look at the top right corner":[199.805, 1.571],
+"put white on the right":[201.577, 1.166],
+"put yellow on the right":[202.943, 1.285],
+"put black on the right":[204.428, 1.211],
+"put red on the right":[205.839, 1.117],
+"put orange on the right":[207.156, 1.292],
+"put green on the right":[208.648, 1.193],
+"put blue on the right":[210.04, 1.119],
+"put pink on the right":[211.359, 1.192],
+"put purple on the right":[212.752, 1.272],
+"the marked side is not clear":[214.224, 1.654]
 }
 }
