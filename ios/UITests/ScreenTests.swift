@@ -38,16 +38,16 @@ final class ScreenTests: XCTestCase {
     private func walk(_ language: String) throws {
         let wanted = ProcessInfo.processInfo.environment["LANGS"] ?? ""
         try XCTSkipUnless(wanted.isEmpty || wanted.split(separator: ",").contains(language.prefix(2)))
-        let places: [(place: String?, seconds: TimeInterval)] = [(nil, 1.2), ("solve", 2), ("solve5", 8), ("free", 1.2), ("photo", 1.2), ("practice", 1.2), ("colors", 1.2), ("timer", 1.2)]
-        // The page follows the language of the device: seen on the button of the first question and on the first screen.
-        let (use, learn) = ["en": ("Use this cube", "Learn step by step"), "vi": ("Dùng khối này", "Học giải từng bước"), "zh": ("就用这个", "一步一步学"), "es": ("Usar este cubo", "Aprende paso a paso")][String(language.prefix(2))]!
+        let places: [(place: String?, seconds: TimeInterval)] = [(nil, 1.2), ("home", 1.2), ("solve", 2), ("solve5", 8), ("free", 1.2), ("photo", 1.2), ("practice", 1.2), ("colors", 1.2), ("timer", 1.2)]
+        // The page follows the language of the device: seen on the introduction, the first screen of a new user, and on the Solve page.
+        let (start, learn) = ["en": ("Start practicing", "Learn step by step"), "vi": ("Bắt đầu luyện tập", "Học giải từng bước"), "zh": ("开始练习", "一步一步学"), "es": ("Empezar a practicar", "Aprende paso a paso")][String(language.prefix(2))]!
         open(language: language, first: true)
-        XCTAssertTrue(button(use).waitForExistence(timeout: 10), "the first start is not in \(language)")
+        XCTAssertTrue(button(start).waitForExistence(timeout: 10), "the first start is not in \(language)")
         picture("\(language)-0-first-start")
         for (i, p) in places.enumerated() {
             open(p.place, language: language)
-            if p.place == nil { XCTAssertTrue(button(learn).waitForExistence(timeout: 10), "the app is not in \(language)") }
-            picture("\(language)-\(i + 1)-\(p.place ?? "home")", after: p.seconds)
+            if p.place == "home" { XCTAssertTrue(button(learn).waitForExistence(timeout: 10), "the app is not in \(language)") }
+            picture("\(language)-\(i + 1)-\(p.place ?? "intro")", after: p.seconds)
         }
     }
 
@@ -58,14 +58,14 @@ final class ScreenTests: XCTestCase {
 
     func testSideways() {
         XCUIDevice.shared.orientation = .landscapeLeft
-        let places: [String?] = [nil, "solve", "free", "photo", "practice", "timer"]
-        for (i, place) in places.enumerated() { open(place); picture("side-\(i + 1)-\(place ?? "home")", after: 2) }
+        let places: [String?] = [nil, "home", "solve", "free", "photo", "practice", "timer"]
+        for (i, place) in places.enumerated() { open(place); picture("side-\(i + 1)-\(place ?? "intro")", after: 2) }
         XCUIDevice.shared.orientation = .portrait
     }
 
     /// A real tap through: the guide, three turns, back home, continue where it was.
     func testGuideByTouch() {
-        open()
+        open("home")
         press("Learn step by step")
         let next = app.webViews.buttons["Turn"]
         XCTAssertTrue(next.waitForExistence(timeout: 10))

@@ -57,7 +57,7 @@ self.PLAYER = (() => {
     let todo = [], seen = 0, g = null, missed = 0, last = '', count = 0, mine = null; const errors = []; addEventListener('error', e => errors.push(e.message));
     setInterval(() => {
       const now = __t.G, dlg = q('#dlg').open; let m = { open: dlg, id: now?.id || '', at: now?.i ?? 0, turns: now?.tl?.length ?? 0, errors: errors.length, busy: !!(__t.anim || now?.busy || now?.mixing) };
-      if (now?.free) {
+      if (now?.free && now.past) { // free play; the cube on the Solve page can be turned too, but keeps no list
         if (now !== g) { g = now; way = mine = null; todo = []; }
         if (way && way !== mine && !now.busy) { mine = way; todo = back(now.K); seen = 0; missed = 0; }
         for (; seen < now.past.length; seen++) for (const [a, l, s] of units(now.K, now.past[seen])) { const t = todo[0]; if (t && t[0] === a && t[1] === l && t[2] === s) todo.shift(); else { missed++; todo.unshift([a, l, -s]); } }

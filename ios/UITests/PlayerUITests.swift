@@ -13,6 +13,7 @@ final class PlayerUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en"]
         app.launchEnvironment["RUBIK_FRESH"] = "1"
+        app.launchEnvironment["RUBIK_OPEN"] = "home"
         app.launchEnvironment["RUBIK_PLAYER"] = try String(contentsOf: source, encoding: .utf8) + "\nPLAYER.finger(text => webkit.messageHandlers.native.postMessage({ do: 'probe', text }));"
         app.launch()
         XCTAssertTrue(app.webViews.buttons.firstMatch.waitForExistence(timeout: 30))

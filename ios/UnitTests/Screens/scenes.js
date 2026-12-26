@@ -16,7 +16,7 @@ self.SCENES = (() => {
     { name: 'progress', run: () => go('tm-first', 'tm-days').then(async () => { await time(27860); Date.now = now; await RUN.w(300); if (innerWidth > 820) return scrollTo(0, 0); scrollTo(0, scrollY + q('.tm-pad').getBoundingClientRect().top - 74); /* the whole clock below the status bar, then the chart */ await RUN.w(200); }), say: { vi: 'Thấy mình tiến bộ\ntừng ngày', en: 'See your progress,\nday by day', zh: '每天的进步\n一目了然', es: 'Mira tu progreso,\ndía a día' } },
     { name: 'sizes', run: async () => { await go(); await RUN.hash('solve5'); await RUN.until(() => G().tl?.length && !G().mixing, 40000); await RUN.seek(top(8)); }, say: { vi: '3x3, 4x4,\n5x5 và 6x6', en: '3x3, 4x4,\n5x5 and 6x6', zh: '三阶、四阶\n五阶、六阶', es: '3x3, 4x4,\n5x5 y 6x6' } },
     { name: 'free', run: () => go('f-start', 'f-easy'), say: { vi: 'Không có khối thật?\nXoay ngay trên màn hình', en: 'No cube at hand?\nTurn this one', zh: '手边没有魔方？\n直接在屏幕上转', es: '¿No tienes un cubo?\nGira este' } },
-    { name: 'practice', run: () => go('kids'), say: { vi: 'Mới bắt đầu?\nNăm bài học ngắn', en: 'New to the cube?\nFive short lessons', zh: '刚开始学？\n先做五个小练习', es: '¿Empiezas de cero?\nCinco ejercicios cortos' } },
+    { name: 'intro', run: () => go('intro'), say: { vi: 'Mới bắt đầu?\nLàm quen từ đây', en: 'New to the cube?\nStart here', zh: '刚开始学？\n从这里入门', es: '¿Empiezas de cero?\nConoce el cubo' } },
     { name: 'cube', run: () => go('colours'), say: { vi: 'Hình trong app\ngiống khối của bạn', en: 'Looks just like\nyour own cube', zh: '屏幕上的魔方\n和你的一模一样', es: 'Igual que\ntu propio cubo' } }
   ];
 })();

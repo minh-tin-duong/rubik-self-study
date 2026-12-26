@@ -10,7 +10,7 @@ final class PlayerTests: PageTestCase {
         web.configuration.userContentController.addUserScript(WKUserScript(source: """
         (() => { const real = matchMedia.bind(window); window.matchMedia = q => /reduced-motion/.test(q) ? { matches: true, addEventListener() {}, addListener() {} } : real(q); })();
         """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        try await js("localStorage.clear(); localStorage.setItem('rubik-kids-asked', 'true'); localStorage.setItem('rubik-kids-lang', i);", ["i": language])
+        try await js("localStorage.clear(); localStorage.setItem('rubik-kids-lang', i);", ["i": language])
         try await reload()
         let player = try String(contentsOf: XCTUnwrap(Bundle(for: PlayerTests.self).url(forResource: "player", withExtension: "js")), encoding: .utf8)
         try await js("(0, eval)(code)", ["code": player])

@@ -104,9 +104,28 @@ final class AppTests: PageTestCase {
         try await js("localStorage.setItem('rubik-kids-size', '3'); localStorage.removeItem('rubik-kids-solve4')")
     }
 
-    func testFirstStartAsksForTheCubeOnce() async throws {
-        try await js("localStorage.removeItem('rubik-kids-asked'); localStorage.removeItem('rubik-kids-col'); location.hash = ''")
+    /// The first start shows the introduction. Later the app opens the tab used last, and the screen stays on there if it is the timer.
+    func testStartsWithTheIntroductionThenWithTheLastTab() async throws {
+        try await js("localStorage.removeItem('rubik-kids-tab')")
         try await reload()
+        let first = try await js("return location.hash + ' ' + document.querySelector('#dlg').open + ' ' + !!document.querySelector('#i-go')") as? String
+        XCTAssertEqual(first, "#intro false true")
+        for tab in ["practice", "home", "timer"] {
+            try await js("document.querySelector('[data-t=\(tab)]').click()")
+            try await until("location.hash === '#\(tab)'")
+            try await reload()
+            let again = try await js("return location.hash") as? String
+            XCTAssertEqual(again, "#\(tab)")
+            try await Task.sleep(for: .milliseconds(300))
+            XCTAssertEqual(UIApplication.shared.isIdleTimerDisabled, tab == "timer", tab)
+        }
+        try await js("localStorage.removeItem('rubik-kids-tab')")
+    }
+
+    func testCubePanelStaysClearOfTheEdges() async throws {
+        try await js("localStorage.removeItem('rubik-kids-col'); location.hash = 'intro'")
+        try await until("document.querySelector('#i-cube')")
+        try await js("document.querySelector('#i-cube').click()")
         try await until("document.querySelector('#dlg').open")
         let edge = web.safeAreaInsets
         let fits = try await js("""
@@ -114,17 +133,8 @@ final class AppTests: PageTestCase {
         return box.top >= top && box.bottom <= innerHeight - bottom && box.left >= 0 && box.right <= innerWidth && go.bottom <= box.bottom;
         """, ["top": edge.top, "bottom": edge.bottom]) as? Bool
         XCTAssertEqual(fits, true, "the panel must stay clear of the clock and the home bar")
-        XCTAssertTrue(Shortcut.choose(UIApplicationShortcutItem(type: "timer", localizedTitle: ""))) // a shortcut while the question is open
+        XCTAssertTrue(Shortcut.choose(UIApplicationShortcutItem(type: "timer", localizedTitle: ""))) // a shortcut while a panel is open
         try await until("location.hash === '#timer' && !document.querySelector('#dlg').open")
-        try await js("localStorage.removeItem('rubik-kids-asked'); location.hash = ''")
-        try await reload()
-        try await until("document.querySelector('#dlg').open")
-        try await js("document.querySelector('#dlg .act.end button').click()")
-        try await until("!document.querySelector('#dlg').open")
-        try await reload()
-        try await Task.sleep(for: .milliseconds(500))
-        let again = try await js("return document.querySelector('#dlg').open") as? Bool
-        XCTAssertEqual(again, false, "the question comes once")
     }
 
     func testFilesOutsideTheWebFolderAreRefused() {

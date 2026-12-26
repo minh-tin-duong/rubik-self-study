@@ -16,6 +16,7 @@
 
   // Someone who turns a real cube along with the guide does not touch the screen for minutes, nor does someone whose solve is timed, so it must not go dark.
   const awake = () => send({ do: 'awake', on: /^#(solve|timer)/.test(location.hash) });
+  const replace = history.replaceState.bind(history); history.replaceState = (...a) => { replace(...a); awake(); }; // the app opens the tab used last this way, without a hashchange
   addEventListener('hashchange', awake); awake();
 
   // The cube, the best times and the settings stay when the device runs short of space.

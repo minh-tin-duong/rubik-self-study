@@ -21,8 +21,8 @@ final class WebViewController: UIViewController {
         content.add(WeakHandler(self), name: "native")
         var scripts = [source("native")]
         #if DEBUG
-        if let fresh = ProcessInfo.processInfo.environment["RUBIK_FRESH"] { // as on a new device; "first" also shows the question of the first start
-            scripts.insert("localStorage.clear(); indexedDB.deleteDatabase('rubik-self-study');" + (fresh == "first" ? "" : "localStorage.setItem('rubik-kids-asked', 'true'); localStorage.setItem('rubik-kids-lang', Math.max(0, ['vi', 'en', 'zh', 'es'].indexOf(navigator.language.slice(0, 2))));"), at: 0)
+        if let fresh = ProcessInfo.processInfo.environment["RUBIK_FRESH"] { // as on a new device
+            scripts.insert("localStorage.clear(); indexedDB.deleteDatabase('rubik-self-study');" + (fresh == "first" ? "" : "localStorage.setItem('rubik-kids-lang', Math.max(0, ['vi', 'en', 'zh', 'es'].indexOf(navigator.language.slice(0, 2))));"), at: 0)
         }
         #endif
         for script in scripts {
