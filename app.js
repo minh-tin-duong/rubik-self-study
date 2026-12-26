@@ -371,6 +371,7 @@ function colorGame(n = 0) {
 
 /* ---------- a real mixed cube, read from six photos on this device ---------- */
 // The photos stay on this device for two hours, or until the guide starts: phones often reload a page after the camera was open
+const opened = im => Promise.race([im.decode(), new Promise((_, no) => setTimeout(no, 20000, Error('photo')))]); // a photo that the device never opens must not hold up the others
 const album = {
   now: null, ready: false, busy: null, late: false,
   open: () => album.db ||= new Promise((ok, no) => { const q = indexedDB.open('rubik-self-study', 1); q.onupgradeneeded = () => q.result.createObjectStore('photos'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => no(q.error); }),
@@ -388,7 +389,7 @@ const album = {
   },
   async load() {
     const page = (await album.run('readonly', s => s.get('page'))).result; if (!page) return null; if (Date.now() - page.at > 72e5) { await album.write(null); return null; }
-    page.n ||= 3; const back = async o => { const v = (await album.run('readonly', s => s.get(o.id))).result, im = new Image(), u = URL.createObjectURL(new Blob([v.jpg], { type: 'image/jpeg' })), big = document.createElement('canvas'); im.src = u; await im.decode(); big.width = im.naturalWidth; big.height = im.naturalHeight; big.getContext('2d').drawImage(im, 0, 0); URL.revokeObjectURL(u); return { ...o, big, small: new ImageData(new Uint8ClampedArray(v.data), v.width, v.height) }; };
+    page.n ||= 3; const back = async o => { const v = (await album.run('readonly', s => s.get(o.id))).result, im = new Image(), u = URL.createObjectURL(new Blob([v.jpg], { type: 'image/jpeg' })), big = document.createElement('canvas'); im.src = u; await opened(im); big.width = im.naturalWidth; big.height = im.naturalHeight; big.getContext('2d').drawImage(im, 0, 0); URL.revokeObjectURL(u); return { ...o, big, small: new ImageData(new Uint8ClampedArray(v.data), v.width, v.height) }; };
     return { ...page, list: await Promise.all(page.list.map(async s => ({ ...await back(s), more: await Promise.all(s.more.map(back)) }))) };
   },
 };
@@ -452,9 +453,9 @@ function photoScreen(P = { list: [], mode: 'take', n: size }) {
   };
   $('#n-up')?.addEventListener('click', () => $('#n-file').click()); $('#n-rnd')?.addEventListener('click', scramble); $('#n-mend')?.addEventListener('click', () => again({ mode: 'fix', k: P.k ?? 0, cell: null, say: '' }));
   $('#n-file').onchange = async e => {
-    const files = [...e.target.files].slice(0, 40), lot = files.length > 1; if (!files.length) return; if (P.back && files.length > 5 && !(P.redo >= 0)) P.list = []; P.back = false; let done = 0; // a whole new set after a break: a new cube
+    const files = [...e.target.files].slice(0, 40), lot = files.length > 1; if (!files.length) return; if (P.back && files.length > 5 && !(P.redo >= 0)) P.list = []; P.back = false; album.now ||= P; let done = 0; // a whole new set after a break: a new cube; photos of before that come back only now must not replace it
      const tell = () => { $('.pan').classList.add('busy'); $('#p-say').textContent = T('photoBusy') + (lot ? ` ${++done} / ${files.length}` : ''); if (lot) { $('.load').classList.remove('wait'); $('.load').style.setProperty('--p', done / files.length * 100 + '%'); } };
-    const how = []; for (const f of files) { tell(); await new Promise(r => setTimeout(r)); const u = URL.createObjectURL(f), im = new Image(); im.src = u; try { await im.decode(); if (G?.P !== P) return; how.push(add(im, im.naturalWidth, im.naturalHeight, null, lot)); album.keep(P); } catch { how.push('miss'); } URL.revokeObjectURL(u); }
+    const how = []; for (const f of files) { tell(); await new Promise(r => setTimeout(r)); const u = URL.createObjectURL(f), im = new Image(); im.src = u; try { await opened(im); if (G?.P !== P) return; how.push(add(im, im.naturalWidth, im.naturalHeight, null, lot)); album.keep(P); } catch { how.push('miss'); } URL.revokeObjectURL(u); }
     P.cam = false; after(how, lot);
   };
   $('#n-cam')?.addEventListener('click', async () => {
