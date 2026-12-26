@@ -1,5 +1,5 @@
 // The network comes first, so a new version is seen at once. The copy is used when there is no connection, or a very slow one.
-const NAME = 'rubik-self-study-13', FILES = ['./', 'style.css', 'timer.css', 'cube.js', 'solver.js', 'big.js', 'worker.js', 'view.js', 'photo.js', 'photobig.js', 'text.js', 'timer.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'voice/index.json', 'voice/big.json', ...['latin', 'vietnamese'].flatMap(s => [500, 700].map(w => `fonts/be-vietnam-pro-${s}-${w}.woff2`))];
+const NAME = 'rubik-self-study-14', FILES = ['./', 'style.css', 'timer.css', 'cube.js', 'solver.js', 'big.js', 'worker.js', 'view.js', 'photo.js', 'photobig.js', 'text.js', 'timer.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'voice/index.json', 'voice/big.json', ...['latin', 'vietnamese'].flatMap(s => [500, 700].map(w => `fonts/be-vietnam-pro-${s}-${w}.woff2`))];
 addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); });
 addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('rubik-self-study-') && k !== NAME).map(k => caches.delete(k)))).then(() => clients.claim())));
 // Voices are large, so only the language in use is kept: the page says which one, on every visit and at every change.
