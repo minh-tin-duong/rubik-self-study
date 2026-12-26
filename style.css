@@ -217,3 +217,16 @@ dialog{inset:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);max-
  .practice{gap:10px;padding-top:6px;justify-content:flex-start}.lead h1{font-size:22px}.lead p{display:none}.lead{align-items:center}.lessons{gap:10px}.lesson{padding:7px 7px 10px;gap:8px;border-radius:16px}.pic{padding:6px;border-radius:11px}.pic canvas{max-width:86px}.txt b{font-size:15px}.txt small{display:none}.mk{top:11px;right:11px;width:26px;height:26px}
  #p-dot{width:40px;height:40px;border-radius:11px;border-width:4px}.find .say{grid-template-columns:40px minmax(0,1fr)}
 }
+/* half of an iPad mini: short lines need less room, so the cube gets it */
+@media(max-width:620px) and (min-height:721px) and (max-height:760px){.play .cv{min-height:170px}}
+@media(min-width:480px) and (max-width:620px) and (min-height:721px) and (max-height:830px){.run .say.plain{min-height:62px}.pan{gap:9px}.ctl i{display:inline}.ctl button{min-height:50px}.ctl .go,.ctl .film{min-height:54px}.scrub{height:28px}.scrub input{height:36px;margin:-4px 0}}
+/* long titles of the lessons on the narrowest iPhones */
+@media(max-width:385px){#top b:not(.brand){font-size:14.5px;letter-spacing:-.025em}#top:has(b:not(.brand)){gap:4px;padding-left:8px;padding-right:8px}#top:has(b:not(.brand)) button{padding:0 9px}}
+/* a big tablet held upright: the five lessons fill the page, three above and two below */
+@media(min-width:1001px) and (min-height:900px) and (orientation:portrait){.lessons{grid-template-columns:repeat(6,minmax(0,1fr))}.lesson{grid-column:span 2}.lesson:nth-child(n+4){grid-column:span 3}}
+/* the colour to look for never touches its words on an iPad mini */
+@media(min-width:621px) and (max-width:820px){#p-dot{width:48px;height:48px;border-width:4px;border-radius:14px}}
+/* pages that scroll fade out under the clock and the battery */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:rgba(243,246,251,.93);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);pointer-events:none}
+/* sideways on a phone: button names on one line, and the ring of a chosen photo clear of the sentence above it */
+@media(max-height:520px) and (min-width:640px){.act button:not(.big),.tm-acts button{font-size:14px;letter-spacing:-.01em;gap:6px;padding-left:6px;padding-right:6px}.act button:not(.big) svg,.tm-acts svg{width:16px;height:16px;flex:none}.say:has(+.shots){padding-bottom:5px}}
