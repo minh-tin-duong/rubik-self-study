@@ -33,7 +33,7 @@ final class AppTests: PageTestCase {
     func testBigCubeIsPlannedInTheBackground() async throws {
         for n in [4, 5, 6] {
             let turns = try await js("""
-            const w = new Worker('worker.js');
+            const w = self.testWorker = new Worker('worker.js'); // held, or it can be cleaned away before it answers
             return await new Promise((ok, no) => { w.onmessage = e => ok(e.data.plan.length); w.onerror = e => no(new Error('worker failed ' + e.message)); w.postMessage(n); });
             """, ["n": n]) as? Int
             XCTAssertGreaterThan(turns ?? 0, 0, "\(n)x\(n)")

@@ -178,12 +178,14 @@ function finish() {
 const shelf = {}; let maker = null;
 function prepare(n) {
   return shelf[n] ||= new Promise(ok => {
-    const here = () => setTimeout(() => ok(Big.make(n)), 30); // no worker: do it on the page
-    try { maker ||= new Worker('worker.js' + (V && '?' + V)); const hear = e => { if (e.data.n !== n || e.data.own) return; end(); ok(e.data); }, fail = () => { end(); maker = null; here(); }, end = () => { maker?.removeEventListener('message', hear); maker?.removeEventListener('error', fail); }; maker.addEventListener('message', hear); maker.addEventListener('error', fail); maker.postMessage(n); } catch { here(); }
+    let late = 0; const here = () => setTimeout(() => ok(Big.make(n)), 30); // no worker, or no answer: do it on the page
+    try { maker ||= new Worker('worker.js' + (V && '?' + V)); const w = maker, hear = e => { if (e.data.n !== n || e.data.own) return; end(); ok(e.data); }, fail = () => { end(); if (maker === w) maker = null; w.terminate(); here(); }, end = () => { clearTimeout(late); w.removeEventListener('message', hear); w.removeEventListener('error', fail); }; w.addEventListener('message', hear); w.addEventListener('error', fail); w.postMessage(n); late = setTimeout(fail, 45000); } catch { here(); }
   });
 }
+const atWork = new Set(); // keeps a worker until it has answered: one that nothing holds can be cleaned away with its answer
 const planFor = (n, st0) => new Promise(ok => { // the way home for one given cube, such as a photographed one
-  const here = () => setTimeout(() => ok({ n, st0, plan: Big.solve(n, st0) }), 30); try { const w = new Worker('worker.js' + (V && '?' + V)); w.onmessage = e => { w.terminate(); ok(e.data); }; w.onerror = () => { w.terminate(); here(); }; w.postMessage({ n, st: st0 }); } catch { here(); }
+  let w = null, late = 0; const end = () => { clearTimeout(late); w?.terminate(); atWork.delete(w); }, here = () => { end(); setTimeout(() => ok({ n, st0, plan: Big.solve(n, st0) }), 30); };
+  try { w = new Worker('worker.js' + (V && '?' + V)); atWork.add(w); w.onmessage = e => { end(); ok(e.data); }; w.onerror = here; w.postMessage({ n, st: st0 }); late = setTimeout(here, 20000); } catch { here(); }
 });
 let wanted = 0;
 async function newCube(n) { // straight away for a 3x3; for the others as soon as the way home is known
