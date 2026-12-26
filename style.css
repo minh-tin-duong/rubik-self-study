@@ -167,3 +167,7 @@ dialog h3{font-size:16px;margin:20px 0 10px;line-height:1.3}dialog>p{color:var(-
 dialog{--pad:26px}@media(max-width:620px){dialog{--pad:20px}}@media(max-height:520px) and (min-width:560px){dialog{--pad:16px}}
 /* two buttons under a question: side by side when both fit, else one above the other, both full width */
 .act:not(.col,.end)>button{flex:1 1 auto}
+/* long step names beside the button on a phone held upright */
+@media(max-width:430px) and (min-height:721px){.steps b{font-size:18.5px}.strip,.strip.many{gap:5px}.strip svg,.strip.many svg{width:36px}}
+/* the card at the bottom reaches down behind the home bar, so no strip of another colour shows below it */
+@media(max-width:820px) and (min-height:521px){.play .pan{margin-bottom:calc(0px - env(safe-area-inset-bottom,0px));padding-bottom:max(14px,calc(4px + env(safe-area-inset-bottom,0px)))}}
