@@ -52,9 +52,14 @@ final class PlayerUITests: XCTestCase {
         press("Free play")
         press("Hard")
         let page = app.webViews.firstMatch.coordinate(withNormalizedOffset: .zero)
-        var step = 0, drags = 0
+        var step = 0, drags = 0, again = 0
+        var last: Probe?
         while drags < 400 {
-            let p = try probe { $0.open || ($0.step > step && !$0.busy && $0.x != nil) }
+            // A touch can get lost on a busy Mac: when nothing at all has changed after 8 seconds, pull the same square again, like a person would.
+            let end = Date().addingTimeInterval(8)
+            let p = try probe { $0.open || (!$0.busy && $0.x != nil && ($0.step > step || ($0.step == step && last != nil && Date() > end))) }
+            if p.step == step, !p.open { again += 1 }
+            last = p
             if p.open { break }
             step = p.step; drags += 1
             if drags == 12 { picture("player-finger-\(size)-middle") }
@@ -63,8 +68,9 @@ final class PlayerUITests: XCTestCase {
             if drags % 30 == 0 { press("Back"); Thread.sleep(forTimeInterval: 0.6); press("Forward"); Thread.sleep(forTimeInterval: 0.6) }
         }
         let end = try probe { $0.open }
-        print("PLAYER finger \(size)x\(size): \(drags) drags, \(end.missed ?? -1) missed")
+        print("PLAYER finger \(size)x\(size): \(drags) drags, \(end.missed ?? -1) missed, \(again) pulled again")
         XCTAssertEqual(end.errors, 0)
+        XCTAssertLessThanOrEqual(again, 2, "too many drags did nothing")
         XCTAssertLessThanOrEqual(end.missed ?? 99, 2, "too many drags turned something else")
         picture("player-finger-\(size)-solved")
     }
@@ -79,7 +85,7 @@ final class PlayerUITests: XCTestCase {
         let start = try probe { $0.id == "solve" && !$0.busy && $0.turns > 0 }
         let turn = button("Turn").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         var p = start, taps = 0
-        while !p.open, taps < start.turns + 40 {
+        while !p.open, p.at < p.turns, taps < start.turns + 40 { // after the last turn the button says "New cube"
             turn.tap(); taps += 1
             if taps == 20 { press("Back"); picture("player-guide-3-middle") }
             p = try probe { !$0.busy }
