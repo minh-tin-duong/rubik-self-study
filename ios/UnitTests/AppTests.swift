@@ -144,6 +144,7 @@ final class AppTests: PageTestCase {
     func testFilesOutsideTheWebFolderAreRefused() {
         let files = WebFiles()
         XCTAssertNotNil(files.file(for: URL(string: "rubik://app/voice/vi.mp3?v=10")!))
+        XCTAssertTrue(files.file(for: URL(string: "rubik://app/privacy.html#zh")!).map { FileManager.default.fileExists(atPath: $0.path) } ?? false)
         XCTAssertNil(files.file(for: URL(string: "rubik://app/../Info.plist")!))
         XCTAssertNil(files.file(for: URL(string: "rubik://app/%2e%2e/Info.plist")!))
     }

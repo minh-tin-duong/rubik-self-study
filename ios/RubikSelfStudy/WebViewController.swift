@@ -173,6 +173,12 @@ extension WebViewController: WKUIDelegate {
     func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
         decisionHandler(origin.protocol == WebFiles.scheme && type == .camera ? .grant : .deny)
     }
+
+    /// The link to the privacy page asks for a new window: here it opens in a sheet.
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        PageSheet.over(self, action.request.url)
+        return nil
+    }
 }
 
 /// The content controller holds its handlers strongly, so it gets a weak stand-in.

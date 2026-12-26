@@ -163,6 +163,21 @@ final class ScreenTests: XCTestCase {
         picture("timer-6-after-restart")
     }
 
+    /// Apple wants the privacy page inside the app, easy to find: Settings, then the link at the end. It opens in the language of the app.
+    func testPrivacyPageFromSettings() {
+        for (language, settings, link, heading) in [("en", "Settings", "Privacy and help", "What we collect"), ("vi", "Cài đặt", "Quyền riêng tư và trợ giúp", "Dữ liệu thu thập")] {
+            open("home", language: language)
+            press(settings)
+            let to = app.webViews.links.matching(NSPredicate(format: "label BEGINSWITH %@", link)).firstMatch
+            XCTAssertTrue(to.waitForExistence(timeout: 20), "no link to the privacy page in \(language)")
+            to.tap()
+            XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 20), "the privacy page did not open in \(language)")
+            picture("\(language)-privacy")
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(to.waitForExistence(timeout: 20), "the way back is closed")
+        }
+    }
+
     /// The system sheet for choosing or taking photos opens from the page.
     func testUploadOpensThePhotoSheet() throws {
         try onlyOnASimulator()
