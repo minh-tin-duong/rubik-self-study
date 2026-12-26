@@ -49,12 +49,13 @@ const Sides = {
       for (let a = 0; a < 24; a++) for (let b = 0; b < 24; b++) { if ((a >> 2) === (b >> 2)) continue; for (let c = 0; c < 24; c++) { if ((c >> 2) === (a >> 2) || (c >> 2) === (b >> 2)) continue; let v = 1e9; for (const [x, y, z] of tri) { const w = nk[a][x] + nk[b][y] + nk[c][z]; if (w < v) v = w; } T[(a * 24 + b) * 24 + c] = v; } let s = 0; for (let i = 0; i < n - 2; i++) { const A = ln[a][i], B = ln[b][n - 3 - i]; let v = 1e9; for (const [x, y] of two) if (A[x] + B[y] < v) v = A[x] + B[y]; s += v; } E[a * 24 + b] = s; }
       const r = { T, E }; tabs.set(lap, r); return r;
     };
+    const twin = [0, 1, 2, 3, 4, 5].map(i => { const l = D.slice(i * q, i * q + q), c = l.map(d => d.indexOf(Math.min(...d))), plain = l.every(d => { const [a, b] = [...d].sort((x, y) => x - y); return b - a > 6; }), looks = k.rot.map(r => r.map(j => c[j]).join('')); return looks.map((x, r) => plain && looks.indexOf(x) < r); }); // a side that plainly looks the same turned round needs trying once
     const leaves = limit => { // every way to lay the six photos whose lower bound is within the limit
       const out = []; for (const lap of laps) {
         const { T, E } = table(lap), who = Array(6), way = Array(6); let used = 0;
         const go = (d, v) => { if (out.length > 2500) return; if (d === 6) { out.push({ v, lap, who: [...who], way: [...way] }); return; } const f = k.order[d], s = k.steps[d];
           for (let i = 0; i < 6; i++) { if (used >> i & 1 || !odd && !d && i) continue; const m = odd ? D[i * q + mid][lap[f]] : 0; if (v + m > limit) continue; used |= 1 << i; who[f] = i;
-            for (let r = 0; r < 4; r++) { if (!odd && !d && r) break; way[f] = r; let w = v + m; for (const c of s.c) { let x = 0; for (const [g, e] of c) x = x * 24 + who[g] * 4 + k.nookFrom[way[g]][e]; w += T[x]; } if (w > limit) continue; for (const [a, b, c, e] of s.e) w += E[(who[a] * 4 + k.sideFrom[way[a]][b]) * 24 + who[c] * 4 + k.sideFrom[way[c]][e]]; if (w <= limit) go(d + 1, w); }
+            for (let r = 0; r < 4; r++) { if (!odd && !d && r) break; if (twin[i][r]) continue; way[f] = r; let w = v + m; for (const c of s.c) { let x = 0; for (const [g, e] of c) x = x * 24 + who[g] * 4 + k.nookFrom[way[g]][e]; w += T[x]; } if (w > limit) continue; for (const [a, b, c, e] of s.e) w += E[(who[a] * 4 + k.sideFrom[way[a]][b]) * 24 + who[c] * 4 + k.sideFrom[way[c]][e]]; if (w <= limit) go(d + 1, w); }
             used &= ~(1 << i); } };
         go(0, full); if (out.length > 2500) { over = true; break; }
       } return out.sort((a, b) => a.v - b.v);

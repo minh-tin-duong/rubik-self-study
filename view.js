@@ -2,7 +2,7 @@
 const PAINT = { white: '#ffffff', yellow: '#ffd800', black: '#17181c', red: '#e3152d', orange: '#ff7a00', green: '#00a550', blue: '#0a5be0', pink: '#ff6fae', purple: '#7b35c9' };
 const shade = (hex, k, dim) => {
   let c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-  if (dim) c = c.map(v => v * .13 + 160 * .87); // set aside: nearly grey, so white, black and the bright colours all stand out
+  if (dim) c = c.map((v, i) => v * .09 + [172, 179, 191][i] * .91); // set aside: nearly grey, so white, black and the bright colours all stand out
   return `rgb(${c.map(v => Math.round(v * k))})`;
 };
 // The plastic of the cube. A side in the plastic's own colour has no sticker: it is a bare tile, with darker seams around it.
@@ -23,19 +23,21 @@ class View {
   pt(v) { const [x, y, z] = this.cam(v), k = this.s * 1.5 / (9 - z); return [this.w / 2 + x * k, this.h / 2 - y * k + (this.dy ?? -.02) * this.h]; }
   eye() { const C = Math.cos(this.pitch), S = Math.sin(this.pitch); return [-9 * C * Math.sin(this.yaw), 9 * S, 9 * C * Math.cos(this.yaw)]; }
   poly(ps) { const x = this.x; x.beginPath(); ps.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); }
-  round(ps, r) { const x = this.x, m = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; x.beginPath(); ps.forEach((p, i) => { const q = ps[(i + 3) % 4], n = ps[(i + 1) % 4], a = m(p, q, r); i ? x.lineTo(...a) : x.moveTo(...a); x.quadraticCurveTo(...p, ...m(p, n, r)); }); x.closePath(); }
+  round(ps, r, x = this.x) { const m = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; x.beginPath?.(); ps.forEach((p, i) => { const q = ps[(i + 3) % 4], n = ps[(i + 1) % 4], a = m(p, q, r); i ? x.lineTo(...a) : x.moveTo(...a); x.quadraticCurveTo(...p, ...m(p, n, r)); }); x.closePath(); }
   // o: {cube, st, col, turn:{a,layers,ang}, rel(id), hero:[ids], home:[pos], arrow:{a,layers,q}, t}
   draw(o) {
     this.size(); const { x, w, h } = this, K = o.cube, n = K.n, E = this.eye(), body = PLASTIC[o.body || BODY]; x.clearRect(0, 0, w, h); this.hits = [];
     if (!this.flat) { // shadow on the table
-      const c = this.pt([0, -1.15, 0]), r = this.s / 6; x.save(); x.translate(c[0] + r * .1, c[1] + r * .3); x.scale(r * 1.62, r * .7); const g = x.createRadialGradient(0, 0, .3, 0, 0, 1); g.addColorStop(0, 'rgba(22,20,30,.36)'); g.addColorStop(.6, 'rgba(22,20,30,.2)'); g.addColorStop(1, 'rgba(22,20,30,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore();
+      const c = this.pt([0, -1.15, 0]), r = this.s / 6; for (const [w, h, y, k] of [[1.95, .82, .34, .2], [1.3, .5, .2, .34]]) { // a wide soft one and a darker one close to the cube
+        x.save(); x.translate(c[0] + r * .06, c[1] + r * y); x.scale(r * w, r * h); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); for (const [t, v] of [[0, 1], [.35, .82], [.65, .36], [.85, .09], [1, 0]]) g.addColorStop(t, `rgba(24,32,54,${k * v})`); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); }
     }
     const T = o.turn, a = T ? T.a : 0, slabs = [];
     if (!T || T.layers.length === n) slabs.push({ lo: 0, hi: n - 1, ang: T ? T.ang : 0 });
     else for (let i = 0; i < n; i++) { const m = T.layers.includes(i), l = slabs.at(-1); l && l.m === m ? l.hi = i : slabs.push({ lo: i, hi: i, m, ang: m ? T.ang : 0 }); }
     const e = E[a], mid = s => (s.lo + s.hi + 1) / n - 1;
     slabs.sort((p, q) => { const P = mid(p), Q = mid(q); return (P < e) === (Q < e) ? (P < e ? P - Q : Q - P) : 0; });
-    const heroIds = o.hero || [], rings = [];
+    const heroIds = o.hero || [], rings = [], mid2 = this.pt([0, 0, 0]), far = this.s * .27, sheen = x.createLinearGradient(mid2[0] - far * .75, mid2[1] - far, mid2[0] + far * .75, mid2[1] + far), rim = x.createLinearGradient(mid2[0] - far * .4, mid2[1] - far, mid2[0] + far * .4, mid2[1] + far); // light from the top left, the same for every square
+    for (const [t, c] of [[0, 'rgba(255,255,255,.3)'], [.42, 'rgba(255,255,255,.05)'], [.6, 'rgba(10,16,34,0)'], [1, 'rgba(10,16,34,.13)']]) sheen.addColorStop(t, c); rim.addColorStop(0, 'rgba(255,255,255,.55)'); rim.addColorStop(.6, 'rgba(255,255,255,.14)'); rim.addColorStop(1, 'rgba(255,255,255,.05)');
     for (const s of slabs) {
       const lo = [-1, -1, -1], hi = [1, 1, 1]; lo[a] = 2 * s.lo / n - 1; hi[a] = 2 * (s.hi + 1) / n - 1;
       for (const f of FACES) {
@@ -43,20 +45,21 @@ class View {
         const R = p => s.ang ? spin(p, a, s.ang) : p, P = (i, j, l = d) => { const p = [0, 0, 0]; p[ax] = l; p[u] = i; p[v] = j; return R(p); };
         const M = R(N), c0 = P((lo[u] + hi[u]) / 2, (lo[v] + hi[v]) / 2);
         const face = M.reduce((t, k, i) => t + k * (E[i] - c0[i]), 0); if (face <= 0) continue;
-        const light = Math.min(1, .84 + .16 * (M[0] * .1 + M[1] * .9 + M[2] * .55)), z = .035;
+        const light = Math.min(1, .82 + .18 * (M[0] * .1 + M[1] * .95 + M[2] * .62)), z = .035;
         this.poly([[lo[u] + z, lo[v] + z], [hi[u] - z, lo[v] + z], [hi[u] - z, hi[v] - z], [lo[u] + z, hi[v] - z]].map(q => this.pt(P(...q))));
-        x.fillStyle = x.strokeStyle = shade(body.seam, light); x.lineJoin = 'round'; x.lineWidth = this.s * .012; x.fill(); x.stroke();
-        if (Math.abs(d) < .999) continue;
+        x.fillStyle = x.strokeStyle = shade(body.seam, light); x.lineJoin = 'round'; x.lineWidth = this.s * .016; x.fill(); x.stroke();
+        if (Math.abs(d) < .999) continue; const gloss = new Path2D();
         K.pos.forEach((p, i) => {
           if (p.f !== f || p.L[a] < s.lo || p.L[a] > s.hi) return;
           const cu = p.c[u] / n, cv = p.c[v] / n, box = g => [[-g, -g], [g, -g], [g, g], [-g, g]].map(([i, j]) => this.pt(P(cu + i, cv + j, d * 1.004)));
           const id = o.st[i], c = id == null ? null : o.col[K.pos[id].f], dim = c && o.rel && !o.rel(id), bare = c === (o.body || BODY), ps = box((bare ? .93 : .83) / n);
           this.round(box(.95 / n), .16); x.fillStyle = shade(bare ? body.bare : body.tile, light, bare && dim); x.fill(); if (bare) { x.lineWidth = this.s * .005; x.strokeStyle = shade(body.seam, light); x.stroke(); }
-          this.round(ps, .2); if (!bare) { x.fillStyle = c ? shade(PAINT[c], light, dim) : '#c9ccd2'; x.fill(); }
+          this.round(ps, .2, gloss); this.round(ps, .2); if (!bare) { x.fillStyle = c ? shade(PAINT[c], light, dim) : '#c9ccd2'; x.fill(); }
           this.hits.push({ i, ps, p });
           if (o.home?.includes(i)) { x.save(); x.lineWidth = this.s * .011; x.strokeStyle = '#16171b'; x.stroke(); x.lineWidth = this.s * .006; x.setLineDash([this.s * .02, this.s * .014]); x.lineDashOffset = -(o.t || 0) * .02; x.strokeStyle = '#fff'; x.stroke(); x.restore(); }
           if (heroIds.includes(id)) rings.push([ps, shade(bare ? body.bare : PAINT[c], light)]);
         });
+        x.fillStyle = sheen; x.fill(gloss); x.lineWidth = Math.max(.6, this.s * .0028); x.strokeStyle = rim; x.stroke(gloss);
       }
     }
     this.path = null; if (o.arrow) this.arrow(o.arrow, n, o.t || 0, o.still);
@@ -77,9 +80,9 @@ class View {
     const k = still ? 1 : .35 + .65 * Math.min(1, (t % 1500) / 900), from = base - sgn * half, to = from + sgn * half * 2 * k, pts = [];
     for (let i = 0; i <= 30; i++) pts.push(P(from + (to - from) * i / 30));
     this.path = Array.from({ length: 31 }, (_, i) => P(from + sgn * half * 2 * i / 30)); this.arc = half * 2;
-    const W = this.s * .036, x = this.x, q = pts[30], b = pts[27], l = Math.hypot(q[0] - b[0], q[1] - b[1]) || 1, dx = (q[0] - b[0]) / l, dy = (q[1] - b[1]) / l, H = W * 1.55;
+    const W = this.s * .032, x = this.x, q = pts[30], b = pts[27], l = Math.hypot(q[0] - b[0], q[1] - b[1]) || 1, dx = (q[0] - b[0]) / l, dy = (q[1] - b[1]) / l, H = W * 1.55;
     const head = [[q[0] + dx * H * 1.15, q[1] + dy * H * 1.15], [q[0] - dy * H - dx * H * .3, q[1] + dx * H - dy * H * .3], [q[0] + dy * H - dx * H * .3, q[1] - dx * H - dy * H * .3]];
-    for (const [c, g] of [['#16171b', W * .42], ['#ff2f7d', 0]]) { x.lineCap = x.lineJoin = 'round'; x.strokeStyle = x.fillStyle = c; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.lineWidth = W + g; x.stroke(); this.poly(head); x.lineWidth = g + 2; x.stroke(); x.fill(); }
+    for (const [c, g] of [['#fff', W * .36], ['#f0246f', 0]]) { x.shadowColor = g ? 'rgba(18,22,38,.5)' : 'transparent'; x.shadowBlur = g ? W * 1.1 : 0; x.shadowOffsetY = g ? W * .35 : 0; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = x.fillStyle = c; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.lineWidth = W + g; x.stroke(); this.poly(head); x.lineWidth = g + 2; x.stroke(); x.fill(); }
   }
   hit(X, Y) { const inside = ps => { let c = 0; ps.forEach((p, i) => { const q = ps[(i + 1) % 4]; c += Math.sign((q[0] - p[0]) * (Y - p[1]) - (q[1] - p[1]) * (X - p[0])); }); return Math.abs(c) === 4; }; return [...this.hits].reverse().find(h => inside(h.ps)); }
 }
