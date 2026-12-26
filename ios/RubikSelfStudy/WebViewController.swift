@@ -21,7 +21,9 @@ final class WebViewController: UIViewController {
         content.add(WeakHandler(self), name: "native")
         var scripts = [source("native")]
         #if DEBUG
-        if ProcessInfo.processInfo.environment["RUBIK_FRESH"] != nil { scripts.insert("localStorage.clear();", at: 0) } // as on a new device
+        if let fresh = ProcessInfo.processInfo.environment["RUBIK_FRESH"] { // as on a new device; "first" also shows the question of the first start
+            scripts.insert("localStorage.clear(); indexedDB.deleteDatabase('rubik-self-study');" + (fresh == "first" ? "" : "localStorage.setItem('rubik-kids-asked', 'true');"), at: 0)
+        }
         #endif
         for script in scripts {
             content.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))

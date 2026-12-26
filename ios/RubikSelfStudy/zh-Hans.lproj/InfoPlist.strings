@@ -1,5 +1,6 @@
 "NSCameraUsageDescription" = "相机用来拍摄魔方的六个面，应用会据此教你还原。照片只保存在本设备上。";
 "NSPhotoLibraryUsageDescription" = "选择魔方的照片，应用会据此教你还原。照片只保存在本设备上。";
-"shortcut.solve" = "一步步还原";
+"shortcut.solve" = "一步一步学";
 "shortcut.free" = "自由模式";
-"shortcut.photo" = "拍下你的魔方";
+"shortcut.photo" = "还原你自己的魔方";
+"shortcut.timer" = "计时";

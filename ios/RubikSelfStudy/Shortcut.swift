@@ -4,7 +4,7 @@ import UIKit
 @MainActor
 enum Shortcut {
     static let chosen = Notification.Name("shortcut chosen")
-    static let places = ["solve", "free", "photo"]
+    static let places = ["solve", "photo", "free", "timer"]
     private static var waiting: String?
 
     @discardableResult

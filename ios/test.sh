@@ -39,6 +39,6 @@ while [ $i -lt ${#kinds[@]} ]; do # one or two at a time
   one "${kinds[$i]}" & a=$!; b=; [ "$jobs" -gt 1 ] && [ $((i + 1)) -lt ${#kinds[@]} ] && { one "${kinds[$((i + 1))]}" & b=$!; }
   wait $a || bad=1; [ -z "$b" ] || wait $b || bad=1; i=$((i + jobs))
 done
-for k in "${kinds[@]}"; do k=${k%%:*}; [ -f "$out/$k/test.log" ] && sed -nE "s/^.*\.swift:[0-9]+: error: -\[([^]]*)\] : (failed - )?/$k: [\1] /p" "$out/$k/test.log" | sort -u; done > "$out/problems.txt"
+for k in "${kinds[@]}"; do k=${k%%:*}; [ -f "$out/$k/test.log" ] && sed -nE "s/^.*(\.swift|<unknown>):[0-9]+: error: -\[([^]]*)\] : (failed - )?/$k: [\2] /p" "$out/$k/test.log" | sort -u; done > "$out/problems.txt"
 echo "$(wc -l < "$out/problems.txt" | tr -d ' ') problems, see $out/problems.txt"
 exit $bad

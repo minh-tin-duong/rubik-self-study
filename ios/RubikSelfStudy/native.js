@@ -6,7 +6,7 @@
   // Safari has no vibration; the app does.
   Object.defineProperty(navigator, 'vibrate', { value: () => (send({ do: 'tap' }), true) });
 
-  // The shortcuts of the Home Screen icon open one place of the app: the guide (of the size used last), free play or the photos.
+  // The shortcuts of the Home Screen icon open one place of the app: the guide (of the size used last), the photos, free play or the timer.
   const place = () => {
     const id = /^#open=(\w+)/.exec(location.hash)?.[1], n = +localStorage.getItem('rubik-kids-size') || 3;
     if (id) history.replaceState(null, '', '#' + (id === 'solve' && n > 3 ? id + n : id));

@@ -93,7 +93,7 @@ final class AppTests: PageTestCase {
         }
         try await js("localStorage.setItem('rubik-kids-size', '4')")
         try await reload()
-        for (place, hash) in [("free", "#free"), ("photo", "#photo"), ("solve", "#solve4")] {
+        for (place, hash) in [("free", "#free"), ("timer", "#timer"), ("photo", "#photo"), ("solve", "#solve4")] {
             XCTAssertTrue(Shortcut.choose(UIApplicationShortcutItem(type: place, localizedTitle: place))) // the app is running
             try await until("location.hash === '\(hash)'")
             try await reload(URL(string: "rubik://app/index.html?\(place)#open=\(place)")!) // the app is started by the shortcut

@@ -1,5 +1,6 @@
 "NSCameraUsageDescription" = "La cámara fotografía las seis caras de tu cubo para que la app te enseñe a resolverlo. Las fotos no salen de este dispositivo.";
 "NSPhotoLibraryUsageDescription" = "Elige fotos de tu cubo para que la app te enseñe a resolverlo. Las fotos no salen de este dispositivo.";
-"shortcut.solve" = "Paso a paso";
+"shortcut.solve" = "Aprende paso a paso";
 "shortcut.free" = "Juego libre";
-"shortcut.photo" = "Fotografía tu cubo";
+"shortcut.photo" = "Resuelve tu propio cubo";
+"shortcut.timer" = "Cronómetro";

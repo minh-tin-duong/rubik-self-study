@@ -70,7 +70,7 @@ final class PlayerUITests: XCTestCase {
     func testFree6() throws { try free(6) }
 
     func testGuide3() throws {
-        button("Random cube").tap()
+        button("Learn step by step").tap()
         let start = try probe { $0.id == "solve" && !$0.busy && $0.turns > 0 }
         let turn = button("Turn").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         var p = start, taps = 0

@@ -6,10 +6,10 @@ final class ScreenTests: XCTestCase {
 
     override func setUp() { continueAfterFailure = true }
 
-    private func open(_ place: String? = nil, language: String = "en") {
+    private func open(_ place: String? = nil, language: String = "en", first: Bool = false) {
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language]
-        app.launchEnvironment["RUBIK_FRESH"] = "1" // as on a new device: the app follows its language
+        app.launchEnvironment["RUBIK_FRESH"] = first ? "first" : "1" // as on a new device: the app follows its language
         if let place { app.launchEnvironment["RUBIK_OPEN"] = place }
         app.launch()
         XCTAssertTrue(app.webViews.buttons.firstMatch.waitForExistence(timeout: 30))
@@ -30,7 +30,9 @@ final class ScreenTests: XCTestCase {
     private func walk(_ language: String) throws {
         let wanted = ProcessInfo.processInfo.environment["LANGS"] ?? ""
         try XCTSkipUnless(wanted.isEmpty || wanted.split(separator: ",").contains(language.prefix(2)))
-        let places: [(place: String?, seconds: TimeInterval)] = [(nil, 1.2), ("solve", 2), ("solve5", 8), ("free", 1.2), ("photo", 1.2), ("kids", 1.2), ("colors", 1.2)]
+        let places: [(place: String?, seconds: TimeInterval)] = [(nil, 1.2), ("solve", 2), ("solve5", 8), ("free", 1.2), ("photo", 1.2), ("practice", 1.2), ("colors", 1.2), ("timer", 1.2)]
+        open(language: language, first: true)
+        picture("\(language)-0-first-start")
         for (i, p) in places.enumerated() {
             open(p.place, language: language)
             picture("\(language)-\(i + 1)-\(p.place ?? "home")", after: p.seconds)
@@ -44,16 +46,15 @@ final class ScreenTests: XCTestCase {
 
     func testSideways() {
         XCUIDevice.shared.orientation = .landscapeLeft
-        let places: [String?] = [nil, "solve", "free", "photo", "kids"]
+        let places: [String?] = [nil, "solve", "free", "photo", "practice", "timer"]
         for (i, place) in places.enumerated() { open(place); picture("side-\(i + 1)-\(place ?? "home")", after: 2) }
         XCUIDevice.shared.orientation = .portrait
     }
 
-    /// A real tap through: random cube, three turns, back home, continue where it was.
+    /// A real tap through: the guide, three turns, back home, continue where it was.
     func testGuideByTouch() {
         open()
-        let start = button("Random cube").exists ? button("Random cube") : button("Continue")
-        start.tap()
+        button("Learn step by step").tap()
         let next = app.webViews.buttons["Turn"]
         XCTAssertTrue(next.waitForExistence(timeout: 10))
         for _ in 0..<3 where next.isEnabled { next.tap(); Thread.sleep(forTimeInterval: 2.5) }
@@ -84,9 +85,30 @@ final class ScreenTests: XCTestCase {
         try choose("Free play")
         XCTAssertTrue(app.webViews.staticTexts["Play 3x3"].waitForExistence(timeout: 20))
         picture("icon-1-free-play")
-        try choose("Photograph your cube")
+        try choose("Solve your own cube")
         XCTAssertTrue(button("Upload photos").waitForExistence(timeout: 20))
         picture("icon-2-photos")
+        try choose("Timer")
+        XCTAssertTrue(button("Real cube").waitForExistence(timeout: 20))
+        picture("icon-3-timer")
+    }
+
+    /// Times a solve like a player: hold, let go, touch to stop. The time must still be there after a restart.
+    func testTimerByTouch() {
+        open("timer")
+        let pad = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "0.00")).firstMatch
+        XCTAssertTrue(pad.waitForExistence(timeout: 10))
+        pad.press(forDuration: 1)
+        picture("timer-1-running", after: 3)
+        app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() // the clock fills the screen while it runs
+        XCTAssertTrue(button("+2").waitForExistence(timeout: 5), "the clock did not stop")
+        picture("timer-2-stopped", after: 1)
+        app.terminate()
+        app.launchEnvironment = ["RUBIK_OPEN": "timer"]
+        app.launch()
+        XCTAssertTrue(button("Real cube").waitForExistence(timeout: 30))
+        XCTAssertTrue(button("All times").exists, "the time is gone")
+        picture("timer-3-after-restart")
     }
 
     /// The system sheet for choosing or taking photos opens from the page.

@@ -14,14 +14,19 @@
 			<key>UIApplicationShortcutItemIconSymbolName</key><string>list.number</string>
 		</dict>
 		<dict>
+			<key>UIApplicationShortcutItemType</key><string>photo</string>
+			<key>UIApplicationShortcutItemTitle</key><string>shortcut.photo</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key><string>camera</string>
+		</dict>
+		<dict>
 			<key>UIApplicationShortcutItemType</key><string>free</string>
 			<key>UIApplicationShortcutItemTitle</key><string>shortcut.free</string>
 			<key>UIApplicationShortcutItemIconSymbolName</key><string>hand.draw</string>
 		</dict>
 		<dict>
-			<key>UIApplicationShortcutItemType</key><string>photo</string>
-			<key>UIApplicationShortcutItemTitle</key><string>shortcut.photo</string>
-			<key>UIApplicationShortcutItemIconSymbolName</key><string>camera</string>
+			<key>UIApplicationShortcutItemType</key><string>timer</string>
+			<key>UIApplicationShortcutItemTitle</key><string>shortcut.timer</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key><string>stopwatch</string>
 		</dict>
 	</array>
 	<key>UIApplicationSceneManifest</key>
