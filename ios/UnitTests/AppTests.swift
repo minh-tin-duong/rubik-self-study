@@ -73,7 +73,7 @@ final class AppTests: PageTestCase {
         for (const [i, p] of photos.entries()) box.items.add(new File([Uint8Array.from(atob(p), c => c.charCodeAt(0))], i + '.jpg', { type: 'image/jpeg' }));
         const input = document.querySelector('#n-file'); input.files = box.files; input.dispatchEvent(new Event('change'));
         """, ["photos": photos])
-        try await until("__t.G.P?.res?.ok", 60)
+        try await until("__t.G.P?.res?.ok", 240) // about 8 s on a free Mac
         // The photographed cube may be held another way round, so compare the sides as sorted lists of colours.
         let same = try await js("""
         const g = __t.G, K = Cube.of(3), read = g.P.res.raw, names = i => __t.col[read[i]], want = i => truth.S[truth.raw[i]];
@@ -114,6 +114,11 @@ final class AppTests: PageTestCase {
         return box.top >= top && box.bottom <= innerHeight - bottom && box.left >= 0 && box.right <= innerWidth && go.bottom <= box.bottom;
         """, ["top": edge.top, "bottom": edge.bottom]) as? Bool
         XCTAssertEqual(fits, true, "the panel must stay clear of the clock and the home bar")
+        XCTAssertTrue(Shortcut.choose(UIApplicationShortcutItem(type: "timer", localizedTitle: ""))) // a shortcut while the question is open
+        try await until("location.hash === '#timer' && !document.querySelector('#dlg').open")
+        try await js("localStorage.removeItem('rubik-kids-asked'); location.hash = ''")
+        try await reload()
+        try await until("document.querySelector('#dlg').open")
         try await js("document.querySelector('#dlg .act.end button').click()")
         try await until("!document.querySelector('#dlg').open")
         try await reload()
