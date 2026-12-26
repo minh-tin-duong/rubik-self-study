@@ -27,7 +27,9 @@ final class ScreenTests: XCTestCase {
         add(shot)
     }
 
-    private func walk(_ language: String) {
+    private func walk(_ language: String) throws {
+        let wanted = ProcessInfo.processInfo.environment["LANGS"] ?? ""
+        try XCTSkipUnless(wanted.isEmpty || wanted.split(separator: ",").contains(language.prefix(2)))
         let places: [(place: String?, seconds: TimeInterval)] = [(nil, 1.2), ("solve", 2), ("solve5", 8), ("free", 1.2), ("photo", 1.2), ("kids", 1.2), ("colors", 1.2)]
         for (i, p) in places.enumerated() {
             open(p.place, language: language)
@@ -35,10 +37,10 @@ final class ScreenTests: XCTestCase {
         }
     }
 
-    func testEveryScreenInEnglish() { walk("en") }
-    func testEveryScreenInVietnamese() { walk("vi") }
-    func testEveryScreenInChinese() { walk("zh-Hans") }
-    func testEveryScreenInSpanish() { walk("es") }
+    func testEveryScreenInEnglish() throws { try walk("en") }
+    func testEveryScreenInVietnamese() throws { try walk("vi") }
+    func testEveryScreenInChinese() throws { try walk("zh-Hans") }
+    func testEveryScreenInSpanish() throws { try walk("es") }
 
     func testSideways() {
         XCUIDevice.shared.orientation = .landscapeLeft

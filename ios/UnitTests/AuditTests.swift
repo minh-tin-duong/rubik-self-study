@@ -50,7 +50,8 @@ final class AuditTests: PageTestCase {
         }
         let states = try String(contentsOf: XCTUnwrap(Bundle(for: AuditTests.self).url(forResource: "states", withExtension: "js")), encoding: .utf8)
         let spoken = try await js("return UI.title.length") as? Int ?? 2
-        for (i, language) in ["vi", "en", "zh", "es"].prefix(spoken).enumerated() where shape.languages?.contains(language) != false {
+        let wanted = ProcessInfo.processInfo.environment["LANGS"].map { $0.split(separator: ",").map(String.init) } ?? []
+        for (i, language) in ["vi", "en", "zh", "es"].prefix(spoken).enumerated() where shape.languages?.contains(language) != false && (wanted.isEmpty || wanted.contains(language)) {
             try await js("""
             localStorage.setItem('rubik-kids-lang', i); localStorage.setItem('rubik-kids-sound', 'false');
             localStorage.setItem('rubik-kids-col', JSON.stringify({ U: 'yellow', D: 'black', F: 'green', B: 'blue', R: 'orange', L: 'red' }));
