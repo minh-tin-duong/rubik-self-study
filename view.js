@@ -6,7 +6,7 @@ const shade = (hex, k, dim) => {
   return `rgb(${c.map(v => Math.round(v * k))})`;
 };
 // The plastic of the cube. A side in the plastic's own colour has no sticker: it is a bare tile, with darker seams around it.
-const PLASTIC = { black: { seam: '#08090a', tile: '#1d1f23', bare: '#3a3e46' }, white: { seam: '#b9bdc2', tile: '#eceded', bare: '#ffffff' }, none: { seam: '#24272d', tile: '#24272d' } }; // none: a cube without stickers, each piece is coloured all the way
+const PLASTIC = { black: { seam: '#08090a', tile: '#1d1f23', bare: '#3a3e46' }, white: { seam: '#9ba2ac', tile: '#eceded', bare: '#ffffff' }, none: { seam: '#24272d', tile: '#24272d' } }; // none: a cube without stickers, each piece is coloured all the way
 let BODY = 'black'; const setBody = b => { BODY = PLASTIC[b] ? b : 'black'; }, tone = c => c === BODY ? PLASTIC[BODY].bare : PAINT[c];
 const spin = (v, a, t) => { // clockwise seen from outside, like quarter()
   const c = Math.cos(t), s = Math.sin(t), [x, y, z] = v;
@@ -45,16 +45,16 @@ class View {
         const R = p => s.ang ? spin(p, a, s.ang) : p, P = (i, j, l = d) => { const p = [0, 0, 0]; p[ax] = l; p[u] = i; p[v] = j; return R(p); };
         const M = R(N), c0 = P((lo[u] + hi[u]) / 2, (lo[v] + hi[v]) / 2);
         const face = M.reduce((t, k, i) => t + k * (E[i] - c0[i]), 0); if (face <= 0) continue;
-        const light = Math.min(1, .82 + .18 * (M[0] * .1 + M[1] * .95 + M[2] * .62)), z = .035;
+        const light = Math.min(1, .9 + .1 * (M[0] * .1 + M[1] * .95 + M[2] * .62)), z = .035;
         this.poly([[lo[u] + z, lo[v] + z], [hi[u] - z, lo[v] + z], [hi[u] - z, hi[v] - z], [lo[u] + z, hi[v] - z]].map(q => this.pt(P(...q))));
         x.fillStyle = x.strokeStyle = shade(body.seam, light); x.lineJoin = 'round'; x.lineWidth = this.s * .016; x.fill(); x.stroke();
         if (Math.abs(d) < .999) continue; const gloss = new Path2D();
         K.pos.forEach((p, i) => {
           if (p.f !== f || p.L[a] < s.lo || p.L[a] > s.hi) return;
           const cu = p.c[u] / n, cv = p.c[v] / n, box = g => [[-g, -g], [g, -g], [g, g], [-g, g]].map(([i, j]) => this.pt(P(cu + i, cv + j, d * 1.004)));
-          const id = o.st[i], c = id == null ? null : o.col[K.pos[id].f], dim = c && o.rel && !o.rel(id), free = body === PLASTIC.none, bare = free || c === (o.body || BODY), own = free ? c ? PAINT[c] : '#c9ccd2' : body.bare, ps = box((bare ? .93 : .83) / n);
-          this.round(box(.95 / n), .16); x.fillStyle = shade(bare ? own : body.tile, light, bare && dim); x.fill(); if (bare) { x.lineWidth = this.s * .005; x.strokeStyle = shade(body.seam, light); x.stroke(); }
-          this.round(ps, .2, gloss); this.round(ps, .2); if (!bare) { x.fillStyle = c ? shade(PAINT[c], light, dim) : '#c9ccd2'; x.fill(); }
+          const id = o.st[i], c = id == null ? null : o.col[K.pos[id].f], dim = c && o.rel && !o.rel(id), free = body === PLASTIC.none, bare = free || !dim && c === (o.body || BODY), own = free ? c ? PAINT[c] : '#c9ccd2' : body.bare, ps = box((free ? .965 : bare ? .93 : .83) / n);
+          this.round(box((free ? .965 : .95) / n), free ? .13 : .16); x.fillStyle = shade(bare ? own : body.tile, light, bare && dim); x.fill(); if (bare) { x.lineWidth = this.s * .005; x.strokeStyle = shade(body.seam, light); x.stroke(); }
+          this.round(ps, free ? .13 : .2, gloss); this.round(ps, free ? .13 : .2); if (!bare) { x.fillStyle = c ? shade(PAINT[c], light, dim) : '#c9ccd2'; x.fill(); }
           this.hits.push({ i, ps, p });
           if (o.home?.includes(i)) { x.save(); x.lineWidth = this.s * .011; x.strokeStyle = '#16171b'; x.stroke(); x.lineWidth = this.s * .006; x.setLineDash([this.s * .02, this.s * .014]); x.lineDashOffset = -(o.t || 0) * .02; x.strokeStyle = '#fff'; x.stroke(); x.restore(); }
           if (heroIds.includes(id)) rings.push([ps, shade(bare ? own : PAINT[c], light)]);
