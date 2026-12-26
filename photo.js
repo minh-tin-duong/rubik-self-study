@@ -312,7 +312,7 @@ const Photo = {
     top.doubt = top.by.flatMap((_, f) => { const rot = Photo.shape().rot[top.turns[f]]; return Photo.cells(FACES[f]).flatMap((q, k) => { if (rot[k] === 4) return []; const d = top.D[f][rot[k]].map(x => Math.min(20, x / 2)), own = FACES.indexOf(top.raw[q]); return [Math.min(...d.filter((_, j) => j !== own)) - d[own]]; }); }).filter(v => v < 1).length;
     // the photo to take again: where the runner-up differs, and where colours fit badly
     const bad = top.by.map((i, f) => { const p = Photo.cells(FACES[f]), rot = Photo.shape().rot[top.turns[f]]; let s = 0; p.forEach((q, k) => { s += Math.min(20, top.D[f][rot[k]][FACES.indexOf(top.raw[q])] / 2); if (top.rival && top.rival[q] !== top.raw[q]) s += 12; }); return s; });
-    top.weak = top.by[bad.indexOf(Math.max(...bad))]; return top;
+    top.blame = bad.map((s, f) => [s, top.by[f]]).sort((a, b) => b[0] - a[0]).map(x => x[1]); top.weak = top.blame[0]; return top; // the most doubtful photo first
   },
   lay: (g, face, rot) => { const raw = Array(54); g.forEach((q, i) => { const t = Photo.turnGrid(q, rot[i]); Photo.cells(face[i]).forEach((p, k) => raw[p] = t[k]); }); return raw; },
   // which set of six colours the middle squares show; the first of equals wins
@@ -328,21 +328,22 @@ const Photo = {
     }
     return light > all * .5 ? 'white' : 'black';
   },
-  // the names that fit the six shades best, with pink or purple in place of one of them if need be, and by how much they beat the names in
-  // use. The right pieces can come with wrong names when a cube has its colours in an order, or in shades, that are not
+  // stickers and coloured plastic as a camera sees them in plain light; the paints on the screen are brighter
+  INK: { white: [236, 237, 239], yellow: [242, 209, 26], black: [28, 28, 31], red: [194, 23, 38], orange: [242, 105, 20], green: [13, 155, 76], blue: [17, 81, 186], pink: [245, 117, 171], purple: [115, 51, 178] },
+  // the names that fit the six shades best, and by how much they beat the names in use: yellow, white or black (two of the three),
+  // red, orange, green and blue, with pink or purple in place of one of them if need be. The right pieces can come with wrong names when a cube has its colours in an order, or in shades, that are not
   // in the list. One light falls on all six, so a set of names is judged after taking out one tint; a strong tint, and
   // the rare pink and purple, need a clearly better fit
   naming(r, got, col) {
     const grids = Photo.grids(r), F = [...FACES], mid = l => l.sort((a, b) => a - b)[l.length >> 1], m = F.map(f => { const l = grids.flatMap((g, i) => g.flatMap((x, k) => x === f ? [Photo.logs(got[i][k])] : [])); return [0, 1, 2].map(k => mid(l.map(v => v[k]))); });
-    const all = Object.keys(PAINT), rgb = all.map(c => [1, 3, 5].map(i => parseInt(PAINT[c].slice(i, i + 2), 16))), ink = rgb.map(Photo.logs), lab = rgb.map(Photo.lab), rare = all.map(c => c === 'pink' || c === 'purple' ? 45 : 0);
+    const all = Object.keys(Photo.INK), rgb = Object.values(Photo.INK), ink = rgb.map(Photo.logs), lab = rgb.map(Photo.lab), rare = all.map(c => c === 'pink' || c === 'purple' ? 40 : 0);
     const light = m.map(v => v[0] * .3 + v[1] * .6 + v[2] * .1), dark = light.map((l, i) => l < mid(light.filter((_, k) => k !== i))); // a black side is darker than most of the others, a white one lighter, in any light
     const cost = (set, stop) => { // set: six paints. The best way to give them to the six sides
       const off = [0, 1, 2].map(k => F.reduce((s, _, i) => s + m[i][k] - ink[set[i]][k], 0) / 6), avg = (off[0] + off[1] + off[2]) / 3, tint = off.reduce((s, v) => s + Math.abs(v - avg), 0) * 12, far = m.map((v, i) => { const c = Photo.lab(Photo.unlog(v.map((x, k) => x - off[k]))); return set.map(j => Photo.dist(c, lab[j]) + rare[j] + (all[j] === 'white' && dark[i] || all[j] === 'black' && !dark[i] ? 60 : 0)); });
       let best = stop, way = null; const go = (l, c) => { if (c >= best) return; if (l.length === 6) { best = c; way = l.map(i => set[i]); return; } for (let j = 0; j < 6; j++) if (!l.includes(j)) go([...l, j], c + far[l.length][j]); }; go([], tint); return { best, way, now: tint + far.reduce((s, v, i) => s + v[i], 0) };
     };
-    const now = cost(F.map(f => all.indexOf(col[f])), 1e9).now; let best = 1e9, way; const use = F.map(f => all.indexOf(col[f])), [w, b, ...rares] = ['white', 'black', 'pink', 'purple'].map(c => all.indexOf(c)), put = (set, a, c) => set.map(v => v === a ? c : v), sets = [use];
-    if (!use.includes(w) || !use.includes(b)) sets.push(use.includes(w) ? put(use, w, b) : put(use, b, w)); // a white side in poor light can pass for a black one at first
-    for (const set of [...sets]) for (const c of rares) if (!set.includes(c)) for (const u of set) if (u !== w && u !== b) sets.push(put(set, u, c));
+    const now = cost(F.map(f => all.indexOf(col[f])), 1e9).now; let best = 1e9, way; const use = F.map(f => all.indexOf(col[f])), id = c => all.indexOf(c), four = ['red', 'orange', 'green', 'blue'].map(id), sets = [use, ...[['yellow', 'white'], ['yellow', 'black'], ['white', 'black']].map(p => [...p.map(id), ...four])];
+    for (const set of sets.slice(1)) for (const c of ['pink', 'purple'].map(id)) for (const u of set) sets.push(set.map(v => v === u ? c : v)); // any of the first, with one rare name in it
     for (const set of sets) { const c = cost(set, best); if (c.way) ({ best, way } = c); }
     return { by: now - best, col: Object.fromEntries(F.map((f, i) => [f, all[way[i]]])) };
   },
@@ -359,7 +360,7 @@ const Photo = {
   // groups: six sides, each with one or more readings of it, the newest first. Extra photos are used twice: another
   // mix is tried when the first one is not sure, and a sure cube must not be contradicted by any other mix.
   async cubes(groups, col, rest = () => {}, any = false, most = 6) {
-    const named = (r, c) => { const n = Photo.naming(r, r.use.map((u, i) => groups[i][u]), c); return { ...r, col: n.by > 25 ? n.col : c }; };
+    const named = (r, c) => { const n = Photo.naming(r, r.use.map((u, i) => groups[i][u]), c); return { ...r, col: n.by > 8 ? n.col : c }; };
     let use = groups.map(() => 0), first = null, win = null; const tried = new Set(), extra = groups.some(g => g.length > 1), alike = (a, b) => a.ties.some(x => b.ties.some(y => x.join() === y.join()));
     for (let n = 0; n < most; n++) {
       tried.add(use.join()); const r = Photo.cube(groups.map((g, i) => g[use[i]]), col); if (r) { r.use = use; first ||= r; }

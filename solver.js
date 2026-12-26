@@ -107,16 +107,17 @@ function planStage(i, st) {
     const p = STEP[i](s); if (!p || !p.length || ++guard > 16) return null;
     const e = K3.run(s, flat(p));
     // the "hero": the piece this small goal is about (stages 1 to 4 place one piece at a time)
-    let hero = null;
-    if (i < 4) for (const g of Object.values(K3.groups)) {
+    let hero = null; const lift = p.some(c => c.k === 'out'); // a piece in the wrong slot only comes up: mark it, but no place to go yet
+    if (lift) { const t = K3.run(s, flat(p.filter(c => c.k === 'y'))); hero = K3.groups[i === 2 ? '2,-2,2' : '2,0,2'].map(q => t[q]); }
+    else if (i < 4) for (const g of Object.values(K3.groups)) {
       const [a] = g, ids = g.map(q => e[q]), [x, y, z] = K3.pos[a].c.map(v => v / 2);
-      if (g.length < 2 || p.some(c => c.k === 'out')) continue;
+      if (g.length < 2) continue;
       const was = K3.solved.find(q => st && s[q] === ids[0]), [px, py, pz] = K3.pos[was].c.map(v => v / 2);
       const okNow = i ? homeAt(e, x, y, z) && y === (i === 3 ? 0 : -1) && (i === 1 || i === 3 ? g.length === 2 : g.length === 3) : y === 1 && g.length === 2 && at3(e, x, 1, z, 'U') === 'D';
       const okWas = i ? homeAt(s, px, py, pz) : py === 1 && s[K3.idx[[px * 2, 2, pz * 2] + 'U']] === ids.find(q => K3.pos[q].f === 'D');
       if (okNow && !okWas) { hero = ids; break; }
     }
-    p.forEach(c => out.push({ ...c, hero })); s = e;
+    p.forEach(c => out.push({ ...c, hero, lift })); s = e;
   }
   return out;
 }
