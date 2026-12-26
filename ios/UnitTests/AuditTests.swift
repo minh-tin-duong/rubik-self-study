@@ -35,6 +35,9 @@ final class AuditTests: PageTestCase {
         let languages = (ProcessInfo.processInfo.environment["LANGS"] ?? "").isEmpty ? ["vi", "es"] : nil
         try await audit(Shape(name: "third", size: CGSize(width: 375, height: s.height), languages: languages))
         try await audit(Shape(name: "half", size: CGSize(width: (s.height / 2).rounded(), height: s.width), languages: languages))
+        // free windows, each in the language that was longest there
+        try await audit(Shape(name: "window820", size: CGSize(width: 820, height: 620), languages: ["es"]))
+        try await audit(Shape(name: "window640", size: CGSize(width: 640, height: 800), languages: ["vi"]))
     }
 
     private func turn(_ side: UIInterfaceOrientationMask) async throws {
