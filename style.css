@@ -38,9 +38,9 @@ noscript{padding:24px}
 /* home */
 .tabs{display:flex;gap:4px;margin:2px auto 0;padding:4px;background:var(--card);border-radius:16px;flex:none;box-shadow:var(--edge)}.tabs button{min-width:112px;padding:0 20px;font-size:16px;border-radius:12px;color:var(--quiet)}.tabs [aria-current=true]{background:var(--act);color:#fff}
 .hero{flex:1 0 auto;min-height:min(560px,78vh);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;gap:24px;padding:0 max(24px,calc(50% - 600px));background:none}
-.hero p{font-size:19px;color:var(--quiet);margin:16px 0 30px;max-width:34ch;text-wrap:balance}.hero .cv{height:100%;min-height:300px;position:relative}.hero .cv canvas{position:absolute;inset:0}
+.hero .cv{height:100%;min-height:300px;position:relative}.hero .cv canvas{position:absolute;inset:0}
 .hero .big{width:100%;max-width:350px;margin-top:12px}
-.sizes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:350px;margin-bottom:4px}.hero p:has(+.sizes){margin-bottom:20px}
+.sizes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:350px;margin-bottom:4px}
 .sizes button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:70px;padding:8px 0 6px;font-size:16px;line-height:1.1;background:var(--card);box-shadow:inset 0 0 0 1px var(--line),0 1px 2px rgba(20,28,45,.05);border-radius:14px}.sizes svg{width:28px}.sizes [aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--act);color:var(--act);background:#f2f6ff}
 .mixing #m-scr,.mixing #b-scr{pointer-events:none}.mixing #m-scr svg{animation:nod .5s ease-in-out infinite alternate}@keyframes nod{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
 .map{padding:0 max(24px,calc(50% - 600px)) 28px}
@@ -54,7 +54,7 @@ details ul{margin:0 0 18px;padding-left:20px;max-width:75ch}details li{margin:6p
 .new{display:inline-flex;align-items:center;gap:4px;margin-top:10px;padding:0 4px;color:var(--act);font-size:15px}.new svg{width:18px;flex:none}.hero .sizes{max-width:400px}
 /* practice: five lessons in a row, or one below the other on a phone */
 .practice{flex:1;display:flex;flex-direction:column;justify-content:center;gap:26px;padding-top:24px}.practice>details{flex:none}
-.lead{display:flex;align-items:flex-end;justify-content:space-between;gap:32px}.lead h1{font-size:clamp(30px,3.6vw,46px)}.lead p{margin-top:10px;font-size:18px;color:var(--quiet);text-wrap:balance;text-wrap:pretty}
+.lead{display:flex;align-items:flex-end;justify-content:space-between;gap:32px}
 .score{flex:none;width:210px;font-size:15px}.score b{display:block;text-align:right;font-variant-numeric:tabular-nums}.score .path{padding:6px 0 4px}
 .lessons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;grid-auto-rows:max-content} /* max-content: after an iPhone is turned, Safari otherwise keeps a row at the height of a title in one line */
 .lesson{position:relative;display:flex;flex-direction:column;text-align:left;padding:10px 10px 16px;gap:14px;border-radius:22px;background:var(--card);box-shadow:var(--lift)}.lesson.nx{box-shadow:inset 0 0 0 2.5px var(--act),var(--lift)}
@@ -119,7 +119,7 @@ dialog h3{font-size:16px;margin:20px 0 10px;line-height:1.3}dialog>p{color:var(-
 @media(min-width:621px) and (max-width:820px) and (min-height:900px){#p-why{display:block!important}.run .say.plain{min-height:132px!important}}
 @media(max-width:820px){
  .pair{margin-left:auto;margin-right:auto}.stats{padding:7px 0}.stats b{font-size:20px}
- .hero{grid-template-columns:1fr;grid-template-rows:auto minmax(270px,1fr);text-align:center;gap:0;padding:22px 20px 0;background:none}.hero p{margin:10px auto 18px}.hero .big,.sizes{margin-left:auto;margin-right:auto}.hero .cv{min-height:270px}
+ .hero{grid-template-columns:1fr;grid-template-rows:auto minmax(270px,1fr);text-align:center;gap:0;padding:22px 20px 0;background:none}.hero .big,.sizes{margin-left:auto;margin-right:auto}.hero .cv{min-height:270px}
  .map{padding-left:16px;padding-right:16px}
  
  .play{display:flex;flex-direction:column}.play .cv{flex:1 1 40%;order:1;min-height:200px}.path{order:0;padding:4px 16px 8px}.steps{order:0;padding:0 16px 4px;gap:4px 12px}.pan{order:2;flex:none;align-self:stretch;margin:0;border-radius:24px 24px 0 0;gap:10px;padding:16px 16px 14px;max-height:66%}
@@ -133,10 +133,10 @@ dialog h3{font-size:16px;margin:20px 0 10px;line-height:1.3}dialog>p{color:var(-
  .pre canvas{width:60px;height:60px}.pre button{font-size:13px}.six{gap:8px 4px}.pal.nine{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}dialog{padding:20px}.act.end{bottom:-20px;margin:16px -20px -20px;padding:12px 20px 18px}.act button:not(.big){padding:0 14px}.win .act button{flex:1 1 40%;font-size:15px;padding:0 6px;gap:6px}.win .act button svg{width:20px;height:20px}.say canvas{width:48px;height:48px}
 }
 @media(max-height:720px){.sizes button{flex-direction:row;min-height:46px;padding:0;gap:6px;font-size:15px}.sizes svg{width:18px}}
-@media(max-width:620px) and (max-height:720px){.play .cv{min-height:120px}.steps b{font-size:18px}.steps .side{min-height:38px}.path button{min-height:22px}.run .strip{min-height:42px;padding:3px}.run .strip svg{width:34px}.ctl .go,.ctl .film{min-height:50px}.ctl button{min-height:44px;gap:2px;padding:4px 2px;font-size:12px}.ctl svg{width:18px}.scrub{height:26px}.scrub input{height:36px;margin:-5px 0}.pan{padding-bottom:8px;max-height:none}.run .say.plain{min-height:92px}.hero .cv{min-height:200px}.hero{padding-top:12px;grid-template-rows:auto minmax(200px,1fr)}.hero p{margin:6px auto 8px}.hero .big{margin-top:10px;min-height:54px}}
-@media(max-width:400px) and (max-height:700px){.pan{gap:7px}.pan>.big{min-height:50px}.hero p{font-size:17px}}
+@media(max-width:620px) and (max-height:720px){.play .cv{min-height:120px}.steps b{font-size:18px}.steps .side{min-height:38px}.path button{min-height:22px}.run .strip{min-height:42px;padding:3px}.run .strip svg{width:34px}.ctl .go,.ctl .film{min-height:50px}.ctl button{min-height:44px;gap:2px;padding:4px 2px;font-size:12px}.ctl svg{width:18px}.scrub{height:26px}.scrub input{height:36px;margin:-5px 0}.pan{padding-bottom:8px;max-height:none}.run .say.plain{min-height:92px}.hero .cv{min-height:200px}.hero{padding-top:12px;grid-template-rows:auto minmax(200px,1fr)}.hero .big{margin-top:10px;min-height:54px}}
+@media(max-width:400px) and (max-height:700px){.pan{gap:7px}.pan>.big{min-height:50px}}
 @media(max-height:520px) and (min-width:560px){
- .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto;text-align:left;min-height:260px;padding:0 24px 14px;background:none}.hero h1{font-size:32px}.hero p{font-size:16px;margin:6px 0 10px}.hero .big{min-height:48px;margin:8px 0 0;max-width:350px}.hero .cv{min-height:250px}
+ .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto;text-align:left;min-height:260px;padding:0 24px 14px;background:none}.hero .big{min-height:48px;margin:8px 0 0;max-width:350px}.hero .cv{min-height:250px}
  .tabs{position:absolute;top:calc(6px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));transform:none;margin:0}
  
  .play{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,48%);background:none}.play .cv{background:none}.pan{max-height:none;margin:2px 12px 6px 0;gap:6px;padding:9px 12px 8px;border-radius:18px}
@@ -148,13 +148,13 @@ dialog h3{font-size:16px;margin:20px 0 10px;line-height:1.3}dialog>p{color:var(-
  .win>svg{width:92px}.win canvas{width:104px;height:104px}.win h2{font-size:24px}.win p{margin-top:2px}
  .pan>*{flex-shrink:0}.pan:not(.run){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start}.pan:not(.run)>*{grid-column:1/-1}.pan>.big.half{grid-column:auto;font-size:15px;gap:6px;padding-left:6px;padding-right:6px}
 }
-@media(max-height:400px) and (min-width:560px){.run .strip,.run .say small#p-why,.hero p{display:none}.tabs{top:calc(3px + env(safe-area-inset-top,0px));padding:3px}.tabs button{min-height:40px}.pan{gap:5px;padding-bottom:4px}.hero h1{font-size:23px;margin:4px 0 8px}.hero{min-height:220px}.hero .cv{min-height:210px}#top{padding-top:calc(3px + env(safe-area-inset-top,0px));padding-bottom:3px}.steps b small{display:none}.pan>.big.half{font-size:14px}.pan>.big.half svg{width:18px}.play .cv{min-height:150px}}
+@media(max-height:400px) and (min-width:560px){.run .strip,.run .say small#p-why{display:none}.tabs{top:calc(3px + env(safe-area-inset-top,0px));padding:3px}.tabs button{min-height:40px}.pan{gap:5px;padding-bottom:4px}.hero{min-height:220px}.hero .cv{min-height:210px}#top{padding-top:calc(3px + env(safe-area-inset-top,0px));padding-bottom:3px}.steps b small{display:none}.pan>.big.half{font-size:14px}.pan>.big.half svg{width:18px}.play .cv{min-height:150px}}
 @media(max-height:400px) and (min-width:560px) and (max-width:760px){.ctl button:not(.go,.film) svg{display:none}}
 @media(max-height:400px) and (min-width:560px) and (max-width:700px){.run .say h2{font-size:15.5px;letter-spacing:-.02em}}
 .ctl .go.new{margin-top:0}@media(max-width:900px){.ctl .go.new,.ctl .go.new~.film{font-size:16px;gap:6px}.ctl .go.new svg,.ctl .go.new~.film svg{width:22px}}
 @media(max-width:385px){#top .brand{font-size:14px;gap:6px;letter-spacing:-.02em}#top .brand svg{width:22px}}
 @media(max-width:350px){.path{gap:3px}.sizes button{gap:0}.sizes svg{display:none}.steps b{font-size:15px!important;white-space:normal;line-height:1.15}#top b:not(.brand){visibility:hidden}.brand span{display:none}.pre canvas{width:52px;height:52px}.pre button{font-size:12px}.pre{gap:6px}.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:620px) and (max-height:620px){.hero p{display:none}.hero h1{margin-bottom:10px;font-size:min(24px,6.6vw)}.run .strip{display:none}.steps b{font-size:17px}.steps small{display:none}.steps .side{min-height:34px}.path button{min-height:16px}.say p{font-size:15px;line-height:1.35}.say h2{font-size:20px;margin:0}.run .say.plain{min-height:80px}.ctl{gap:6px}.ctl button{min-height:42px}.pan{gap:6px;padding-top:12px;padding-bottom:8px}.pan>.big{min-height:46px;font-size:16px}.two button{min-height:40px}.pal button{height:40px}.pan>small{font-size:12px;line-height:1.25}.play .cv{min-height:100px}#top{padding:5px 12px}.pan:not(.run){gap:4px;padding:10px 16px 4px}}
+@media(max-width:620px) and (max-height:620px){.run .strip{display:none}.steps b{font-size:17px}.steps small{display:none}.steps .side{min-height:34px}.path button{min-height:16px}.say p{font-size:15px;line-height:1.35}.say h2{font-size:20px;margin:0}.run .say.plain{min-height:80px}.ctl{gap:6px}.ctl button{min-height:42px}.pan{gap:6px;padding-top:12px;padding-bottom:8px}.pan>.big{min-height:46px;font-size:16px}.two button{min-height:40px}.pal button{height:40px}.pan>small{font-size:12px;line-height:1.25}.play .cv{min-height:100px}#top{padding:5px 12px}.pan:not(.run){gap:4px;padding:10px 16px 4px}}
 
 @media(max-width:350px){.mixes svg,.win .act svg{display:none}}
 @media(max-height:520px) and (min-width:560px){.which:has(button:nth-child(3)){gap:6px}.which:has(button:nth-child(3)) canvas{width:min(54px,46%)}.pan:has(.which button:nth-child(3)) .shots{display:none}}
@@ -165,7 +165,7 @@ dialog h3{font-size:16px;margin:20px 0 10px;line-height:1.3}dialog>p{color:var(-
 @media(max-height:400px) and (min-width:560px){.pan.hold .scrub{display:none}}
 
 /* a phone held sideways in the app or on the home screen: up to 440 high, with the home bar below and the notch beside */
-@media(max-height:460px) and (min-width:560px){.hero p{display:none}.hero h1{margin-bottom:12px}.run .say small#p-why,.steps b small{display:none}.strip{flex-wrap:nowrap;overflow-x:auto}.strip svg,.strip.many svg{width:32px;flex:none}}
+@media(max-height:460px) and (min-width:560px){.run .say small#p-why,.steps b small{display:none}.strip{flex-wrap:nowrap;overflow-x:auto}.strip svg,.strip.many svg{width:32px;flex:none}}
 @media(max-height:520px) and (min-width:560px) and (max-width:960px){.ctl button:not(.go,.film) svg{display:none}}
 /* the title of a panel stays at the top with its close button, so the button never covers a picture or a name */
 .x{z-index:3}.x+h2{position:sticky;top:calc(0px - var(--pad));z-index:2;margin:calc(0px - var(--pad)) calc(0px - var(--pad)) 0;padding:var(--pad) calc(var(--pad) + 44px) 8px var(--pad);background:var(--card)}
@@ -183,7 +183,7 @@ dialog{--pad:26px}@media(max-width:620px){dialog{--pad:20px}}@media(max-height:5
 /* a big tablet held upright: the cube fills the width, the card lies below it */
 @media(min-width:821px) and (min-height:900px) and (orientation:portrait){
  .tabs{position:static;transform:none;margin:6px auto 0}
- .hero{grid-template-columns:1fr;grid-template-rows:auto minmax(300px,1fr);text-align:center;gap:0;padding:48px 24px 0}.hero h1{font-size:46px}.hero p{font-size:21px;margin:12px auto 24px}.hero .big,.hero .sizes,.hero .pair{margin-left:auto;margin-right:auto;max-width:440px}.hero .cv{height:auto;align-self:stretch}
+ .hero{grid-template-columns:1fr;grid-template-rows:auto minmax(300px,1fr);text-align:center;gap:0;padding:48px 24px 0}.hero .big,.hero .sizes,.hero .pair{margin-left:auto;margin-right:auto;max-width:440px}.hero .cv{height:auto;align-self:stretch}
  
  .play{display:flex;flex-direction:column}.play .cv{flex:1 1 40%;order:1;min-height:200px}.path{padding:4px 24px 8px}.steps{padding:4px 24px}
  .pan{order:2;flex:none;align-self:stretch;margin:0 24px calc(24px - min(12px,env(safe-area-inset-bottom,0px)));padding:24px;gap:16px;max-height:60%}
@@ -199,7 +199,7 @@ dialog{inset:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);max-
 }
 /* Chinese labels are short enough for one line */
 .ctl button:lang(zh) i{display:inline}
-@media(max-width:620px) and (min-height:721px) and (max-height:830px){.hero{padding-top:12px;grid-template-rows:auto minmax(168px,1fr)}.hero .cv{min-height:168px}.hero p{margin:6px auto 12px}dialog:has(.nine) h3{margin:10px 0 6px}.pre canvas{width:46px;height:46px}}
+@media(max-width:620px) and (min-height:721px) and (max-height:830px){.hero{padding-top:12px;grid-template-rows:auto minmax(168px,1fr)}.hero .cv{min-height:168px}dialog:has(.nine) h3{margin:10px 0 6px}.pre canvas{width:46px;height:46px}}
 /* the main screen and the lessons on every screen size */
 @media(min-width:821px) and (min-height:521px){.hero{padding-top:20px;padding-bottom:20px}.hero .cv canvas{-webkit-mask-image:linear-gradient(#000 93%,transparent);mask-image:linear-gradient(#000 93%,transparent)}}
 @media(max-width:960px){.tabs button{min-width:92px;padding:0 10px}}
@@ -207,15 +207,15 @@ dialog{inset:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);max-
 @media(min-width:621px) and (max-width:1000px) and (min-height:521px){.lessons{grid-template-columns:repeat(6,minmax(0,1fr))}.lesson{grid-column:span 2}.lesson:nth-child(n+4){grid-column:span 3}}
 @media(max-width:620px){
  .ways{gap:8px;margin-top:10px}.hero .way{min-height:58px;padding:7px 14px;gap:14px;margin:0}.way b{font-size:16px}.way small{font-size:13px}.new{margin-top:4px}
- .practice{gap:14px;padding-top:14px;justify-content:flex-start}.lead{display:block}.lead h1{font-size:26px}.lead p{margin-top:4px;font-size:15px;line-height:1.4}.score{width:auto;display:flex;align-items:center;gap:12px;margin-top:8px}.score b{order:1}.score .path{flex:1;padding:0}
+ .practice{gap:14px;padding-top:14px;justify-content:flex-start}.lead{display:block}.score{width:auto;display:flex;align-items:center;gap:12px;margin-top:8px}.score b{order:1}.score .path{flex:1;padding:0}
  .lessons{grid-template-columns:1fr;gap:10px}.lesson{flex-direction:row;align-items:center;gap:10px;padding:7px 14px 7px 7px;border-radius:18px}.pic{flex:none;width:80px;padding:7px;border-radius:12px}.txt{flex:1;padding:0}.txt b{font-size:16px}.txt small{font-size:13.5px;margin-top:2px}.mk{position:static;flex:none}
  #p-dot{width:48px;height:48px;border-radius:13px;border-width:4px}
 }
-@media(max-width:620px) and (max-height:720px){.pic{width:66px;padding:5px}.practice{gap:10px;padding-top:8px}.lessons{gap:8px}.hero .way{min-height:52px;padding:5px 14px;margin:0}.hero p{display:none}.hero h1{margin-bottom:12px}}
-@media(min-width:821px) and (min-height:900px) and (orientation:portrait){.ways,.hero .sizes{margin-left:auto;margin-right:auto;max-width:460px}.lead h1{font-size:40px}}
+@media(max-width:620px) and (max-height:720px){.pic{width:66px;padding:5px}.practice{gap:10px;padding-top:8px}.lessons{gap:8px}.hero .way{min-height:52px;padding:5px 14px;margin:0}}
+@media(min-width:821px) and (min-height:900px) and (orientation:portrait){.ways,.hero .sizes{margin-left:auto;margin-right:auto;max-width:460px}}
 @media(max-height:520px) and (min-width:560px){
  .hero{padding-top:8px}.ways{gap:6px;margin-top:8px}.hero .way{min-height:44px;padding:3px 14px;margin:0;gap:12px;max-width:none}.way small{display:none}.way b{font-size:16px}.way svg{width:22px;height:22px}.new{margin-top:0}
- .practice{gap:10px;padding-top:6px;justify-content:flex-start}.lead h1{font-size:22px}.lead p{display:none}.lead{align-items:center}.lessons{gap:10px}.lesson{padding:7px 7px 10px;gap:8px;border-radius:16px}.pic{padding:6px;border-radius:11px}.pic canvas{max-width:86px}.txt b{font-size:15px}.txt small{display:none}.mk{top:11px;right:11px;width:26px;height:26px}
+ .practice{gap:10px;padding-top:6px;justify-content:flex-start}.lead{align-items:center}.lessons{gap:10px}.lesson{padding:7px 7px 10px;gap:8px;border-radius:16px}.pic{padding:6px;border-radius:11px}.pic canvas{max-width:86px}.txt b{font-size:15px}.txt small{display:none}.mk{top:11px;right:11px;width:26px;height:26px}
  #p-dot{width:40px;height:40px;border-radius:11px;border-width:4px}.find .say{grid-template-columns:40px minmax(0,1fr)}
 }
 /* half of an iPad mini: short lines need less room, so the cube gets it */
@@ -252,25 +252,24 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .card .pic{display:flex;align-items:center;justify-content:center;gap:4px;height:176px;padding:8px}.card .pic canvas{width:auto;height:100%;min-width:0;max-width:50%;aspect-ratio:1;object-fit:contain}.card .txt{flex:1;display:flex;flex-direction:column;align-items:flex-start}.card p{margin-top:4px;font-size:15px;line-height:1.4;color:var(--quiet);text-wrap:pretty}.card .new{margin-top:auto;padding:0;min-height:44px;text-align:left}
 .kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%}.kinds figure{margin:0;text-align:center;font-size:13px;color:var(--quiet)}.kinds figcaption b{display:block;color:var(--ink)}.card .kinds canvas{width:100%;height:auto;max-width:110px;margin:0 auto}
 .opp{display:grid;grid-template-columns:repeat(5,auto);justify-content:start;align-items:center;gap:5px 6px;margin:8px 0 2px;font-size:14px;font-weight:700}.opp span{display:contents}.opp i{width:18px;height:18px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(20,28,45,.3);flex:none}.card .txt .opp b{white-space:nowrap;font-size:inherit;letter-spacing:inherit}.opp em{font-style:normal;color:var(--quiet);font-weight:500;padding:0 5px}
-.practice>.big{align-self:center;min-width:280px;flex:none}.practice>.big.alt{background:var(--card);color:var(--act);box-shadow:var(--edge)}.links{display:flex;justify-content:space-between;gap:4px 14px;max-width:400px}.links .new{padding:0;white-space:nowrap}
+.practice>.big{align-self:center;min-width:280px;flex:none}.links{display:flex;justify-content:space-between;gap:4px 14px;max-width:400px}.links .new{padding:0;white-space:nowrap}
 dialog h2{text-wrap:balance}dialog .how{margin:14px 0 6px}dialog .how li{margin:0}.notes{font-size:15px;color:var(--quiet)}dialog .each{margin-top:18px;padding:0 14px;box-shadow:none;background:var(--soft);border-radius:16px}.each summary{font-size:16px}.each p{font-size:15px;color:var(--quiet)}.each #k-swap{background:var(--card);margin:12px 0 14px}
 #top .col svg{width:24px;flex:none}
 /* every tab begins at the same height, with a name and one line below it */
-.practice{justify-content:flex-start}.lead h1,.hero h1,.tm h1{font-size:clamp(30px,3.6vw,46px)}
+.practice{justify-content:flex-start}
 @media(min-width:621px) and (max-height:760px){.intro{gap:16px;padding-top:12px;padding-bottom:14px}.card .pic{height:132px}.card{gap:10px}.card .kinds canvas{max-width:84px}}
 @media(min-width:621px) and (max-width:1000px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.tabs{align-self:stretch;margin-left:12px;margin-right:12px;display:grid;grid-template-columns:repeat(4,auto);gap:2px}.tabs button{min-width:0;padding:0 4px;font-size:15px}
- .hero{text-align:left}.lead h1,.hero h1,.tm h1{font-size:26px}.hero p{margin-left:0;margin-right:0;font-size:15px;line-height:1.4}
+ .hero{text-align:left}
  .cards{grid-template-columns:minmax(0,1fr);gap:10px}.card{flex-direction:row;gap:12px;padding:8px 14px 8px 8px;border-radius:18px}.card .pic{width:92px;height:auto;flex:none;flex-direction:column;padding:6px}.card .pic>canvas{width:100%;height:auto;max-width:84px}.card .txt{padding:2px 0 0}.card p{font-size:14.500px;line-height:1.35}.card .new{font-size:14.500px;min-height:40px}
  .card:has(.kinds){flex-direction:column;padding-right:8px}.card:has(.kinds) .pic{width:100%}.card:has(.kinds) .txt{padding:0 6px 4px}.card .kinds canvas{max-width:78px}.practice>.big{align-self:stretch;min-width:0}
 }
 @media(max-width:374px){.tabs button{font-size:14px;letter-spacing:-.01em;padding:0 2px}}
 /* the timer has its name too, wherever the clock keeps its size */
-.tm h1{padding:0 4px;margin-bottom:-6px}@media(max-height:639px),(max-width:620px) and (max-height:799px){.tm h1{display:none}}
-@media(max-height:520px) and (min-width:560px){.lead h1,.hero h1{font-size:22px}
+@media(max-height:520px) and (min-width:560px){
  .intro .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{flex-direction:row;gap:12px;padding:8px 12px 8px 8px;border-radius:18px}.card .pic{width:96px;height:auto;flex:none;flex-direction:column;padding:6px}.card .pic>canvas{width:100%;height:auto;max-width:80px}.card .kinds{grid-template-columns:minmax(0,1fr);gap:0}.card .kinds figure{display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px;align-items:center;text-align:left}.card .kinds figcaption{margin:0;font-size:12px;letter-spacing:-.01em;line-height:1.3;white-space:nowrap}.card .kinds canvas{max-width:36px}.card .pic{width:102px;padding:6px 4px}.card p{font-size:14px;line-height:1.35}.card .new{font-size:14px;min-height:40px}}
 @media(max-width:430px){.opp{column-gap:5px}.opp em{padding:0 2px}}@media(max-width:350px),(max-height:520px) and (min-width:560px){.opp{font-size:12.5px;letter-spacing:-.01em}.opp{column-gap:3px}.opp em{padding:0 2px}.opp i{width:14px;height:14px;border-radius:4px}}@media(max-width:374px),(max-width:700px) and (max-height:520px){.card .opp{font-size:12px;letter-spacing:-.02em;column-gap:3px}}@media(min-width:560px) and (max-width:700px) and (max-height:520px){.card:not(:has(.kinds)) .pic{width:88px}}@media(min-width:560px) and (max-width:640px) and (max-height:520px){.intro .cards{grid-template-columns:minmax(0,1fr)}}@media(max-width:350px){.card .pic{width:76px}.card{gap:10px;padding-right:8px}}
-@media(max-height:345px) and (min-width:560px){#p-say{font-size:13px;line-height:1.25}.ways{gap:4px;margin-top:6px}.hero .way{min-height:40px}.hero h1{margin-bottom:6px}.hero{padding-bottom:4px;padding-top:4px}.hero .new{min-height:40px}.sizes button,.hero .sizes button{min-height:40px}}
+@media(max-height:345px) and (min-width:560px){#p-say{font-size:13px;line-height:1.25}.ways{gap:4px;margin-top:6px}.hero .way{min-height:40px}.hero{padding-bottom:4px;padding-top:4px}.hero .new{min-height:40px}.sizes button,.hero .sizes button{min-height:40px}}
 @media(max-width:420px){dialog .each{padding:0 8px}.each .six{gap:5px}.each .six button{font-size:12.5px;letter-spacing:-.01em}.each .pal.nine{gap:5px}}
 .hero .cv small{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:14px;color:var(--quiet);pointer-events:none}
 @media(max-width:350px){.act.end>button:not(.big){padding:0 10px;font-size:15px}.act.end>.big{padding:0 8px}}
@@ -291,5 +290,14 @@ dialog h2{text-wrap:balance}dialog .how{margin:14px 0 6px}dialog .how li{margin:
 .by{font-size:13px;line-height:18px;text-align:center;color:var(--quiet)}.intro>.by{margin-top:-6px}dialog .by{margin-top:14px}
 @media(min-width:621px) and (min-height:521px) and (max-height:719px){.practice{gap:18px}.intro{gap:12px;padding-bottom:10px}dialog:has(.pre) h2{margin-top:-12px}dialog:has(.pre) h3{margin:14px 0 8px}dialog:has(.pre) .pre canvas{width:66px;height:66px}dialog:has(.pre) .each{margin-top:12px}dialog:has(.pre) .by{margin-top:8px}dialog:has(.pre) .act.end{margin-top:10px}} /* a tablet held sideways: whole pages, without scrolling */
 @media(min-width:821px) and (orientation:portrait){.hero .sizes,.ways,.links{max-width:440px}}
-.by a.new{display:inline-block;min-height:0;margin:-12px -6px;padding:12px 6px;font-size:inherit;line-height:inherit;color:var(--act);font-weight:700;text-decoration:none;white-space:nowrap}
+.by a.new{display:inline-block;min-height:0;margin:-12px 0 -12px -6px;padding:12px 0 12px 6px;font-size:inherit;line-height:inherit;color:var(--act);font-weight:700;text-decoration:none;white-space:nowrap}
 .by:has(a){position:relative;top:-12px;margin-bottom:-24px;padding:12px 0}
+/* the top of the four pages: one place, one size and one distance for the name and the line below it */
+.lead{align-items:flex-end;text-align:left}.lead h1{font-size:clamp(30px,3.6vw,46px)}.lead p{margin-top:6px;font-size:18px;line-height:1.45;color:var(--quiet);text-wrap:pretty}
+.practice,.practice.intro,.hero,section.tm{padding-top:14px}
+.hero{align-items:start;grid-template-rows:auto minmax(0,1fr);row-gap:16px;text-align:left}.hero>.lead,.tm>.lead{grid-column:1/-1;grid-row:1}.hero>div:nth-child(2){grid-column:1;grid-row:2}#tm-free{padding:0}
+@media(min-width:821px) and (orientation:landscape),(max-height:520px) and (min-width:560px){.hero>.lead{position:relative;z-index:1;pointer-events:none}.hero>.cv{grid-column:2;grid-row:1/3}} /* the cube beside the page, as large as it can be */
+@media(max-width:820px),(orientation:portrait){.hero{padding-left:16px;padding-right:16px;grid-template-rows:auto auto minmax(270px,1fr)}.hero .sizes,.ways,.links{max-width:none;margin-left:0;margin-right:0}.hero .way{max-width:none;margin:0}}
+@media(min-width:821px) and (orientation:portrait){.hero{padding-left:24px;padding-right:24px}section.tm{max-width:none}}
+@media(max-width:620px){.practice,.practice.intro,.hero,section.tm{padding-top:9px}.lead h1{font-size:26px}.lead p{margin-top:3px;font-size:15px;line-height:1.4}.hero{row-gap:10px;grid-template-rows:auto auto minmax(186px,1fr)}.hero .cv{min-height:186px}.ways{margin-top:10px}}
+@media(max-height:520px) and (min-width:560px){.practice,.practice.intro,.hero,section.tm{padding-top:6px}.hero{padding-left:16px;padding-right:16px;row-gap:6px;grid-template-rows:auto minmax(0,1fr)}.practice.intro{gap:10px}.practice,section.tm{padding-left:16px;padding-right:16px}.lead h1{font-size:22px;line-height:36px}.lead{align-items:flex-start}.lead p:not(.long){display:none}.lead p{font-size:14px}.score b{line-height:18px}.score .path{padding:4px 0 2px}}
