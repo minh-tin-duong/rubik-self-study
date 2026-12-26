@@ -101,26 +101,46 @@ final class ScreenTests: XCTestCase {
         XCTAssertTrue(button("Upload photos").waitForExistence(timeout: 20))
         picture("icon-2-photos")
         try choose("Timer")
-        XCTAssertTrue(button("Real cube").waitForExistence(timeout: 20))
+        XCTAssertTrue(button("Several players").waitForExistence(timeout: 20))
         picture("icon-3-timer")
     }
 
-    /// Times a solve like a player: hold, let go, touch to stop. The time must still be there after a restart.
+    /// Times a solve like a player: tap to look for 15 seconds, tap to start, tap to stop. Then two players share the screen. Both results must still be there after a restart.
     func testTimerByTouch() {
         open("timer")
         let pad = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "0.00")).firstMatch
-        XCTAssertTrue(pad.waitForExistence(timeout: 10))
-        pad.press(forDuration: 1)
-        picture("timer-1-running", after: 3)
-        app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() // the clock fills the screen while it runs
-        XCTAssertTrue(button("+2").waitForExistence(timeout: 5), "the clock did not stop")
-        picture("timer-2-stopped", after: 1)
+        let screen = app.webViews.firstMatch // the clock fills the screen until it stops
+        func touch(_ x: CGFloat = 0.5) { screen.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.25)).tap() }
+        XCTAssertTrue(pad.waitForExistence(timeout: 20))
+        pad.tap()
+        picture("timer-1-look", after: 1)
+        touch()
+        picture("timer-2-running", after: 2)
+        touch()
+        XCTAssertTrue(button("Delete").waitForExistence(timeout: 20), "the clock did not stop")
+        picture("timer-3-stopped", after: 1)
+
+        press("Several players")
+        XCTAssertTrue(pad.waitForExistence(timeout: 20))
+        pad.tap()
+        Thread.sleep(forTimeInterval: 1)
+        touch()
+        Thread.sleep(forTimeInterval: 1)
+        touch(0.3)
+        Thread.sleep(forTimeInterval: 1)
+        touch(0.7)
+        picture("timer-4-two-places", after: 1)
+        press("Finish round")
+        XCTAssertTrue(button("All rounds").waitForExistence(timeout: 20), "the round was not kept")
+        picture("timer-5-round")
+
         app.terminate()
         app.launchEnvironment = ["RUBIK_OPEN": "timer"]
         app.launch()
-        XCTAssertTrue(button("Real cube").waitForExistence(timeout: 30))
-        XCTAssertTrue(button("All times").exists, "the time is gone")
-        picture("timer-3-after-restart")
+        XCTAssertTrue(button("All rounds").waitForExistence(timeout: 30), "the round is gone")
+        press("1 player")
+        XCTAssertTrue(button("All times").waitForExistence(timeout: 20), "the time is gone")
+        picture("timer-6-after-restart")
     }
 
     /// The system sheet for choosing or taking photos opens from the page.
