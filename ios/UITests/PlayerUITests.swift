@@ -18,7 +18,10 @@ final class PlayerUITests: XCTestCase {
         XCTAssertTrue(app.webViews.buttons.firstMatch.waitForExistence(timeout: 30))
     }
 
-    private func button(_ text: String) -> XCUIElement { app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", text)).firstMatch }
+    private func button(_ text: String) -> XCUIElement {
+        let kinds = [XCUIElement.ElementType.button, .switch].map { NSNumber(value: $0.rawValue) } // iOS calls a button that can be on or off a switch
+        return app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@ AND elementType IN %@", text, kinds)).firstMatch
+    }
     private func press(_ text: String) { let it = button(text); XCTAssertTrue(it.waitForExistence(timeout: 20), text); it.tap() }
 
     /// What the page says now; waits until `ready` holds.

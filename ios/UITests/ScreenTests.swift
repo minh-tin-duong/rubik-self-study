@@ -16,7 +16,8 @@ final class ScreenTests: XCTestCase {
     }
 
     private func button(_ text: String) -> XCUIElement {
-        app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", text)).firstMatch
+        let kinds = [XCUIElement.ElementType.button, .switch].map { NSNumber(value: $0.rawValue) } // iOS calls a button that can be on or off a switch
+        return app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@ AND elementType IN %@", text, kinds)).firstMatch
     }
 
     /// The page may still be drawing when the Mac is busy, so wait for the button like a person would.
@@ -82,7 +83,7 @@ final class ScreenTests: XCTestCase {
             XCUIDevice.shared.press(.home)
             Thread.sleep(forTimeInterval: 1.5)
             let icon = home.icons["Rubik Self Study"].firstMatch
-            for _ in 0..<4 where !icon.isHittable { home.swipeLeft(); Thread.sleep(forTimeInterval: 1) }
+            for i in 0..<9 where !icon.isHittable { i < 4 ? home.swipeLeft() : home.swipeRight(); Thread.sleep(forTimeInterval: 1) }
             try XCTSkipUnless(icon.isHittable, "the icon is on another page of the Home Screen")
             icon.press(forDuration: 1.5)
             let item = home.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
