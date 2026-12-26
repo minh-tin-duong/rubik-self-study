@@ -1,1 +1,1 @@
-cube,3x3,4x4,5x5,6x6,solver,puzzle,tutorial,learn,beginner,speedcube,algorithm,brain,puzzles
+cube,3x3,4x4,5x5,6x6,solver,timer,scramble,speedcube,puzzle,tutorial,learn,beginner,algorithm

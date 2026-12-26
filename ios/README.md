@@ -14,4 +14,4 @@ Open `RubikSelfStudy.xcodeproj` in Xcode, choose your team under Signing & Capab
 | `release.sh` | Builds the signed app and, with `UPLOAD=1`, sends it to App Store Connect |
 | `store/` | Text of the App Store page in four languages; `store/pictures.js` makes its pictures, `store/header.js` its header, `store/icon.js` draws all icons |
 
-`UnitTests/Screens/states.js` lists all screens and what is checked on each; `scenes.js` beside it lists the six for the App Store. `UnitTests/Photos` holds six computer-made pictures of a cube.
+`UnitTests/Screens/states.js` lists all screens and what is checked on each; `scenes.js` beside it lists the eight for the App Store. `UnitTests/Photos` holds six computer-made pictures of a cube.

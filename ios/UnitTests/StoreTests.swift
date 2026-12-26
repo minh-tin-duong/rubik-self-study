@@ -12,9 +12,9 @@ final class StoreTests: PageTestCase {
         let states = try String(contentsOf: XCTUnwrap(bundle.url(forResource: "states", withExtension: "js")), encoding: .utf8).replacingOccurrences(of: "D: 'black'", with: "D: 'white'")
         let scenes = try String(contentsOf: XCTUnwrap(bundle.url(forResource: "scenes", withExtension: "js")), encoding: .utf8)
         for (i, language) in ["vi", "en", "zh", "es"].enumerated() {
-            for k in 0..<6 {
+            for k in 0..<8 {
                 try await js("""
-                localStorage.clear(); localStorage.setItem('rubik-kids-lang', i);
+                localStorage.clear(); localStorage.setItem('rubik-kids-asked', 'true'); localStorage.setItem('rubik-kids-lang', i);
                 localStorage.setItem('rubik-kids-col', JSON.stringify({ U: 'yellow', D: 'white', F: 'green', B: 'blue', R: 'orange', L: 'red' }));
                 """, ["i": i])
                 try await reload()

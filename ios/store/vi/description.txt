@@ -11,15 +11,22 @@ GIẢI TỪNG BƯỚC
 DÙNG KHỐI CỦA BẠN
 • Chụp từng mặt, ứng dụng tự đọc màu
 • Hướng dẫn bắt đầu đúng từ khối của bạn
+• Chọn màu và nền khối một lần, mọi hình trong ứng dụng sẽ giống khối bạn đang cầm
 • Hình chỉ được đọc trên máy, không gửi đi đâu
+
+BẤM GIỜ LUYỆN TẬP
+• Đồng hồ cho khối thật hoặc khối trên màn hình: chạm và giữ, thả tay là chạy, chạm lần nữa để dừng
+• Mỗi lần một kiểu xáo mới, xem được từng lần xoay
+• Kỷ lục, trung bình 5 lần và 12 lần, tiến bộ từng ngày
+• Thời gian chỉ lưu trên máy của bạn
 
 KHÔNG CÓ KHỐI THẬT? VẪN CHƠI ĐƯỢC
 • Xáo khối trên màn hình rồi dùng ngón tay xoay từng tầng
 • Xáo nhẹ, xáo vừa hoặc xáo kỹ, có đồng hồ, số lần xoay và kỷ lục
 • Bị kẹt? Ứng dụng chỉ đường cho bạn
 
-TRÒ CHƠI NGẮN ĐỂ LÀM QUEN
-• Tìm màu, thử các lần xoay, đưa khối về nhà sau một, hai hoặc ba lần xoay
+MỚI BẮT ĐẦU?
+• Năm bài ngắn: tìm màu, tập xoay, rồi tự xoay khối về như cũ sau một, hai hoặc ba lần xoay
 
 DÀNH CHO iPHONE VÀ iPAD
 • Dùng dọc, dùng ngang, hoặc đặt cạnh ứng dụng khác trên iPad
