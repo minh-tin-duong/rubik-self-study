@@ -2,6 +2,7 @@
 # Builds the app and looks at every screen on new simulators, which are removed again at the end.
 #   ios/test.sh OUT [KIND ...]     KIND: phone small ipad pad11 mini (all when left out), with languages if wanted: phone:es,zh
 #   STORE=1 ONLY=RubikSelfStudyTests/StoreTests with phone and ipad takes the pictures for the App Store page
+#   PLAY=1 plays every size to the end with real touches (about 20 minutes more)
 #   JOBS=1 or 2 simulators at a time; left out, a Mac with less than 16 GB runs one, which is faster there
 #   ONLY=RubikSelfStudyTests/AppTests picks tests
 # OUT gets one folder per simulator with the log, the result bundle and all pictures, and OUT/problems.txt.
@@ -25,7 +26,7 @@ one() {
   mkdir -p "$dir"; echo "$kind: ${type##*.} on ${runtime##*.}" | tee "$dir/device.txt"
   xcrun simctl bootstatus "$id" -b > /dev/null
   xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
-  TEST_RUNNER_LANGS="$languages" TEST_RUNNER_STORE="${STORE:-}" xcodebuild test-without-building "${project[@]}" -destination "id=$id" -derivedDataPath "$work" -resultBundlePath "$dir/result.xcresult" -parallel-testing-enabled NO ${ONLY:+-only-testing:"$ONLY"} > "$dir/test.log" 2>&1; local ok=$?
+  TEST_RUNNER_LANGS="$languages" TEST_RUNNER_STORE="${STORE:-}" TEST_RUNNER_PLAY="${PLAY:-}" xcodebuild test-without-building "${project[@]}" -destination "id=$id" -derivedDataPath "$work" -resultBundlePath "$dir/result.xcresult" -parallel-testing-enabled NO ${ONLY:+-only-testing:"$ONLY"} > "$dir/test.log" 2>&1; local ok=$?
   xcrun xcresulttool export attachments --path "$dir/result.xcresult" --output-path "$dir/pictures" > /dev/null
   xcrun simctl shutdown "$id"; xcrun simctl delete "$id"
   echo "$kind: $((SECONDS / 60)) minutes since the start"

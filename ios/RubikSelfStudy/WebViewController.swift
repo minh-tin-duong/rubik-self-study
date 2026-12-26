@@ -9,6 +9,9 @@ final class WebViewController: UIViewController {
     private let cover = UIImageView(image: UIImage(named: "LaunchCube"))
     private let tap = UIImpactFeedbackGenerator(style: .light)
     private var corner: CGFloat = 0
+    #if DEBUG
+    private let probe = UILabel(frame: CGRect(x: 0, y: 0, width: 2, height: 2))
+    #endif
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -23,6 +26,11 @@ final class WebViewController: UIViewController {
         for script in scripts {
             content.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
+        #if DEBUG
+        if let player = ProcessInfo.processInfo.environment["RUBIK_PLAYER"] { // the player test asks where to touch next
+            content.addUserScript(WKUserScript(source: player, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
+        #endif
 
         let config = WKWebViewConfiguration()
         config.userContentController = content
@@ -50,6 +58,12 @@ final class WebViewController: UIViewController {
         cover.frame = view.bounds
         cover.autoresizingMask = webView.autoresizingMask
         view.addSubview(cover)
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["RUBIK_PLAYER"] != nil {
+            probe.accessibilityIdentifier = "probe"
+            view.addSubview(probe)
+        }
+        #endif
 
         webView.load(URLRequest(url: startURL))
     }
@@ -102,6 +116,10 @@ final class WebViewController: UIViewController {
             UIApplication.shared.isIdleTimerDisabled = message["on"] as? Bool ?? false
         case "camera":
             if AVCaptureDevice.authorizationStatus(for: .video) == .denied { offerSettings() }
+        #if DEBUG
+        case "probe":
+            probe.accessibilityLabel = message["text"] as? String
+        #endif
         default:
             break
         }
