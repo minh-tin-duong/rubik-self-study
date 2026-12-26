@@ -38,10 +38,14 @@ final class ScreenTests: XCTestCase {
         let wanted = ProcessInfo.processInfo.environment["LANGS"] ?? ""
         try XCTSkipUnless(wanted.isEmpty || wanted.split(separator: ",").contains(language.prefix(2)))
         let places: [(place: String?, seconds: TimeInterval)] = [(nil, 1.2), ("solve", 2), ("solve5", 8), ("free", 1.2), ("photo", 1.2), ("practice", 1.2), ("colors", 1.2), ("timer", 1.2)]
+        // The page follows the language of the device: seen on the button of the first question and on the first screen.
+        let (use, learn) = ["en": ("Use this cube", "Learn step by step"), "vi": ("Dùng khối này", "Học giải từng bước"), "zh": ("就用这个", "一步一步学"), "es": ("Usar este cubo", "Aprende paso a paso")][String(language.prefix(2))]!
         open(language: language, first: true)
+        XCTAssertTrue(button(use).waitForExistence(timeout: 10), "the first start is not in \(language)")
         picture("\(language)-0-first-start")
         for (i, p) in places.enumerated() {
             open(p.place, language: language)
+            if p.place == nil { XCTAssertTrue(button(learn).waitForExistence(timeout: 10), "the app is not in \(language)") }
             picture("\(language)-\(i + 1)-\(p.place ?? "home")", after: p.seconds)
         }
     }
