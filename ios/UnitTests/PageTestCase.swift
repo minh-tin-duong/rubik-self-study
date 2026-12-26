@@ -36,7 +36,12 @@ class PageTestCase: XCTestCase {
         _ = try? await js("self.__t = null")
         web.load(URLRequest(url: url ?? WebFiles.start))
         try await Task.sleep(for: .milliseconds(300))
-        let end = Date().addingTimeInterval(20)
-        while Date() < end, (try? await js("return !!self.__t && !!document.querySelector('#top button')") as? Bool) != true { try await Task.sleep(for: .milliseconds(100)) }
+        let end = Date().addingTimeInterval(60)
+        // isLoading: at a slow start the first page of the app can still appear here, just before this load replaces it
+        while Date() < end {
+            if !web.isLoading, (try? await js("return !!self.__t && !!document.querySelector('#top button')") as? Bool) == true { return }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTFail("the page did not load")
     }
 }
