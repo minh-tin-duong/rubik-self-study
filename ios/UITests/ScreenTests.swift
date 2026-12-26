@@ -20,6 +20,13 @@ final class ScreenTests: XCTestCase {
         return app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@ AND elementType IN %@", text, kinds)).firstMatch
     }
 
+    /// The Home Screen, the photo library and the camera of a person's own device are private: no test opens or photographs them.
+    private func onlyOnASimulator() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("not on a person's own device")
+        #endif
+    }
+
     /// The page may still be drawing when the Mac is busy, so wait for the button like a person would.
     private func press(_ text: String) {
         let it = button(text)
@@ -27,9 +34,17 @@ final class ScreenTests: XCTestCase {
         it.tap()
     }
 
+    /// Only pictures of this app: on a person's own device another app may have come to the front.
     private func picture(_ name: String, after seconds: TimeInterval = 1.2) {
         Thread.sleep(forTimeInterval: seconds)
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        #if !targetEnvironment(simulator)
+        guard app.state == .runningForeground else { return XCTFail("\(name): the app was not in front") }
+        #endif
+        let screen = XCUIScreen.main.screenshot()
+        #if !targetEnvironment(simulator)
+        guard app.state == .runningForeground else { return XCTFail("\(name): the app did not stay in front") }
+        #endif
+        let shot = XCTAttachment(screenshot: screen)
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
@@ -78,6 +93,7 @@ final class ScreenTests: XCTestCase {
 
     /// Holds the icon on the Home Screen and picks a shortcut: once to start the app, once while it is already open.
     func testShortcutsOfTheIcon() throws {
+        try onlyOnASimulator()
         let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         func choose(_ title: String) throws {
             XCUIDevice.shared.press(.home)
@@ -148,14 +164,16 @@ final class ScreenTests: XCTestCase {
     }
 
     /// The system sheet for choosing or taking photos opens from the page.
-    func testUploadOpensThePhotoSheet() {
+    func testUploadOpensThePhotoSheet() throws {
+        try onlyOnASimulator()
         open("photo")
         press("Upload photos")
         picture("touch-3-upload-sheet", after: 3)
     }
 
     /// The simulator has no camera: the app must say so in words, not hang.
-    func testCameraButton() {
+    func testCameraButton() throws {
+        try onlyOnASimulator()
         addUIInterruptionMonitor(withDescription: "camera") { alert in alert.buttons.element(boundBy: 1).tap(); return true }
         open("photo")
         press("Take photos")

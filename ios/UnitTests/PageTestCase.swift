@@ -10,6 +10,9 @@ class PageTestCase: XCTestCase {
 
     override func setUp() async throws {
         controller = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }.compactMap(find).first)
+        // The page of a test has its own data store. Without it, stop before anything is changed.
+        XCTAssertNotNil(web.configuration.websiteDataStore.identifier, "a test must not touch the data of the person")
+        try XCTSkipIf(web.configuration.websiteDataStore.identifier == nil)
         try await reload()
     }
 

@@ -9,12 +9,14 @@ final class PlayerUITests: XCTestCase {
     override func setUpWithError() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["PLAY"] == "1")
         continueAfterFailure = false
-        let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../UnitTests/Screens/player.js").standardized
+        // a real device cannot read the files of the Mac, so there the script comes with the test run
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../UnitTests/Screens/player.js").standardized
+        let player = try ProcessInfo.processInfo.environment["PLAYER_JS"] ?? String(contentsOf: file, encoding: .utf8)
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en"]
         app.launchEnvironment["RUBIK_FRESH"] = "1"
         app.launchEnvironment["RUBIK_OPEN"] = "home"
-        app.launchEnvironment["RUBIK_PLAYER"] = try String(contentsOf: source, encoding: .utf8) + "\nPLAYER.finger(text => webkit.messageHandlers.native.postMessage({ do: 'probe', text }));"
+        app.launchEnvironment["RUBIK_PLAYER"] = player + "\nPLAYER.finger(text => webkit.messageHandlers.native.postMessage({ do: 'probe', text }));"
         app.launch()
         XCTAssertTrue(app.webViews.buttons.firstMatch.waitForExistence(timeout: 30))
     }
@@ -41,6 +43,9 @@ final class PlayerUITests: XCTestCase {
 
     private func picture(_ name: String) {
         Thread.sleep(forTimeInterval: 1.5)
+        #if !targetEnvironment(simulator)
+        guard app.state == .runningForeground else { return XCTFail("\(name): the app was not in front") } // never a picture of another app
+        #endif
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways

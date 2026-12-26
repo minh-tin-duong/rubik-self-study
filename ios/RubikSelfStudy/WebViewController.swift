@@ -39,6 +39,12 @@ final class WebViewController: UIViewController {
         config.setURLSchemeHandler(WebFiles(), forURLScheme: WebFiles.scheme)
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
+        #if DEBUG
+        // Tests keep their own data: on a person's own device they never see or change that person's cube, times, photos and settings.
+        if ProcessInfo.processInfo.environment.keys.contains(where: { $0.hasPrefix("RUBIK_") || $0.hasPrefix("XCTest") }) {
+            config.websiteDataStore = WKWebsiteDataStore(forIdentifier: UUID(uuidString: "2F51986E-67C3-466A-B294-F33275F50DC6")!)
+        }
+        #endif
 
         webView = WKWebView(frame: view.bounds, configuration: config)
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
