@@ -2,6 +2,10 @@ Aprende a resolver el cubo, un giro a la vez.
 
 Un cubo grande en la pantalla te muestra qué hacer. Cada giro tiene una flecha, una frase corta y una voz. Síguelo con tu propio cubo o usa solo el de la pantalla.
 
+¿EMPIEZAS DE CERO?
+• Primero, una introducción breve: el cubo, sus colores y caras, y cómo girarlo
+• Después, cinco ejercicios cortos: busca los colores, aprende los giros y resuelve un cubo al que le faltan uno, dos o tres giros
+
 RESUELVE PASO A PASO
 • Un método sencillo: ocho pasos para el 3x3 y doce para el 4x4, el 5x5 y el 6x6
 • Cada giro se muestra en el cubo. Toca "Ver video" para verlo en movimiento
@@ -14,19 +18,16 @@ USA TU PROPIO CUBO
 • Elige sus colores y su plástico, y todas las imágenes se verán como el cubo que tienes en las manos
 • Las fotos se leen en tu dispositivo y nunca se envían a ningún lado
 
-CRONOMETRA TUS TIEMPOS
-• Un cronómetro para tu cubo real o el de la pantalla: mantén pulsado, suelta para empezar y toca para parar
-• Una mezcla nueva cada vez, que puedes ver giro a giro
-• Tu récord, los promedios de 5 y de 12, y tu progreso día a día
-• Tus tiempos se quedan en tu dispositivo
-
 ¿NO TIENES CUBO? JUEGA IGUAL
-• Mezcla un cubo en la pantalla y gira sus capas con el dedo
+• En "Juego libre" mezclas un cubo en la pantalla y giras sus capas con el dedo
 • Nivel fácil, medio o difícil, con tiempo, número de giros y tu récord
 • ¿No sabes seguir? La app te muestra el camino
 
-¿EMPIEZAS DE CERO?
-• Cinco ejercicios cortos: busca los colores, aprende los giros y resuelve un cubo al que le faltan uno, dos o tres giros
+MIDE TU TIEMPO CON UN CUBO REAL
+• Toca para empezar y toca para parar. Si quieres, observa tu cubo 15 segundos antes
+• Varios jugadores pueden compartir la pantalla: quien toca primero queda en 1.er lugar y el siguiente, en 2.º
+• Mira tu récord, el promedio de tus últimas 5 y 12 resoluciones y tu progreso día a día
+• Tus tiempos se quedan en tu dispositivo
 
 PARA iPHONE Y iPAD
 • En vertical, en horizontal y junto a otras apps en el iPad

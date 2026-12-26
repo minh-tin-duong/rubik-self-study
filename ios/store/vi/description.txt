@@ -2,6 +2,10 @@ Học giải khối Rubik, từng lần xoay một.
 
 Khối lớn trên màn hình chỉ cho bạn việc cần làm. Mỗi lần xoay đều có mũi tên, một câu ngắn và giọng đọc. Bạn làm theo với khối thật, hoặc chỉ dùng khối trên màn hình.
 
+MỚI BẮT ĐẦU?
+• Mở đầu là phần giới thiệu ngắn: khối Rubik, màu và các mặt, cách xoay
+• Sau đó là năm bài luyện tập ngắn: tìm màu, tập xoay, rồi tự xoay khối về như cũ sau một, hai hoặc ba lần xoay
+
 GIẢI TỪNG BƯỚC
 • Một cách giải đơn giản: tám bước cho 3x3, mười hai bước cho 4x4, 5x5 và 6x6
 • Lần xoay nào cũng hiện ngay trên khối. Bấm "Tự chạy" để xem khối tự xoay
@@ -14,19 +18,16 @@ DÙNG KHỐI CỦA BẠN
 • Chọn màu và nền khối một lần, mọi hình trong ứng dụng sẽ giống khối bạn đang cầm
 • Hình chỉ được đọc trên máy, không gửi đi đâu
 
-BẤM GIỜ LUYỆN TẬP
-• Đồng hồ cho khối thật hoặc khối trên màn hình: chạm và giữ, thả tay là chạy, chạm lần nữa để dừng
-• Mỗi lần một kiểu xáo mới, xem được từng lần xoay
-• Kỷ lục, trung bình 5 lần và 12 lần, tiến bộ từng ngày
-• Thời gian chỉ lưu trên máy của bạn
-
 KHÔNG CÓ KHỐI THẬT? VẪN CHƠI ĐƯỢC
-• Xáo khối trên màn hình rồi dùng ngón tay xoay từng tầng
+• Vào "Chơi tự do", xáo khối trên màn hình rồi dùng ngón tay xoay từng tầng
 • Xáo nhẹ, xáo vừa hoặc xáo kỹ, có đồng hồ, số lần xoay và kỷ lục
 • Bị kẹt? Ứng dụng chỉ đường cho bạn
 
-MỚI BẮT ĐẦU?
-• Năm bài ngắn: tìm màu, tập xoay, rồi tự xoay khối về như cũ sau một, hai hoặc ba lần xoay
+BẤM GIỜ VỚI KHỐI THẬT
+• Chạm để bắt đầu, chạm để dừng. Nếu muốn, bạn có 15 giây xem khối trước khi giải
+• Nhiều người chơi chung một màn hình: ai chạm đầu tiên là hạng 1, chạm tiếp theo là hạng 2
+• Xem kỷ lục, trung bình 5 lần và 12 lần gần đây, tiến bộ từng ngày
+• Thời gian chỉ lưu trên máy của bạn
 
 DÀNH CHO iPHONE VÀ iPAD
 • Dùng dọc, dùng ngang, hoặc đặt cạnh ứng dụng khác trên iPad

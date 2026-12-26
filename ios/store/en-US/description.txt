@@ -2,6 +2,10 @@ Learn to solve the cube, one turn at a time.
 
 A big cube on the screen shows you what to do. Every turn has an arrow, a short sentence and a spoken line. Follow along with your own cube, or use only the one on the screen.
 
+NEW TO THE CUBE?
+• Start with a short introduction: the cube, its colors and sides, and how to turn it
+• Then practice in five short lessons: find the colors, learn the turns, and solve a cube that is one, two or three turns away
+
 SOLVE STEP BY STEP
 • One simple method in eight steps for the 3x3, and twelve steps for the 4x4, 5x5 and 6x6
 • Every turn is shown on the cube. Tap "Autoplay" to watch the cube move by itself
@@ -14,19 +18,16 @@ USE YOUR OWN CUBE
 • Set its colors and its body, and every picture in the app looks like the cube in your hands
 • Photos are read on your device and are never sent anywhere
 
-TIME YOUR SOLVES
-• A timer for your real cube or the one on the screen: touch and hold, let go to start, touch to stop
-• A new scramble every time, shown turn by turn
-• Best time, averages of 5 and 12, and your progress day by day
-• Your times stay on your device
-
 NO CUBE? PLAY ANYWAY
-• Scramble the cube on the screen and turn its layers with your finger
-• Easy, medium or hard, with a timer, a turn counter and your best time
+• In Free play, you scramble a cube on the screen and turn its layers with your finger
+• Easy, medium or hard, with a clock, a turn counter and your best time
 • Stuck? The app shows you the way
 
-NEW TO THE CUBE?
-• Five short lessons: find the colors, learn the turns, then solve a cube that is one, two or three turns away
+TIME YOURSELF WITH A REAL CUBE
+• Tap to start, tap to stop. If you like, look at your cube for 15 seconds first
+• Several players can share one screen: the first tap is 1st place, the next is 2nd
+• See your best time, the average of your last 5 and 12 solves, and your progress day by day
+• Your times stay on your device
 
 MADE FOR iPHONE AND iPAD
 • Upright, sideways and beside other apps on iPad
