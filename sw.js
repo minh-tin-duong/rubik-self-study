@@ -1,5 +1,5 @@
 // The network comes first, so a new version is seen at once. The copy is used when there is no connection, or a very slow one.
-const NAME = 'rubik-self-study-2', FILES = ['./', 'style.css', 'cube.js', 'solver.js', 'view.js', 'photo.js', 'text.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'voice/index.json', 'voice/vi.mp3', 'voice/en.mp3', ...['be-vietnam-pro', 'baloo-2'].flatMap(f => ['latin', 'vietnamese'].flatMap(s => [500, 700].map(w => `fonts/${f}-${s}-${w}.woff2`)))];
+const NAME = 'rubik-self-study-3', FILES = ['./', 'style.css', 'cube.js', 'solver.js', 'big.js', 'worker.js', 'view.js', 'photo.js', 'text.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'voice/index.json', 'voice/vi.mp3', 'voice/en.mp3', 'voice/big.json', 'voice/vi-big.mp3', 'voice/en-big.mp3', ...['be-vietnam-pro', 'baloo-2'].flatMap(f => ['latin', 'vietnamese'].flatMap(s => [500, 700].map(w => `fonts/${f}-${s}-${w}.woff2`)))];
 addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); });
 addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('rubik-self-study-') && k !== NAME).map(k => caches.delete(k)))).then(() => clients.claim())));
 addEventListener('fetch', e => {
