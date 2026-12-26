@@ -1,4 +1,5 @@
 // Reads a cube from photos, all on this device. Pictures are never sent or saved.
+const PURE = { white: '#ffffff', yellow: '#ffd800', black: '#17181c', red: '#e3152d', orange: '#ff7a00', green: '#00a550', blue: '#0a5be0', pink: '#ff6fae', purple: '#7b35c9' }; // the reader was tuned and tested with these shades; they stay when the colours on the screen (PAINT) change
 const Photo = {
   // --- colour ---
   lab([r, g, b]) {
@@ -299,18 +300,18 @@ const Photo = {
   // photos: six lists of nine [r,g,b]; col: colour of each side. The light of each photo and the exact shade of each
   // colour are worked out together with the cube. Several starting points must agree, or gap comes out small.
   cube(photos, col, SURE = 30) {
-    const want = Object.fromEntries([...FACES].map(f => [f, Photo.lab([1, 3, 5].map(i => parseInt(PAINT[col[f]].slice(i, i + 2), 16)))]));
+    const want = Object.fromEntries([...FACES].map(f => [f, Photo.lab([1, 3, 5].map(i => parseInt(PURE[col[f]].slice(i, i + 2), 16)))]));
     const lin = v => (v /= 255) > .04045 ? ((v + .055) / 1.055) ** 2.4 : v / 12.92, out = v => 255 * (v <= .0031308 ? 12.92 * v : 1.055 * Math.min(1, v) ** (1 / 2.4) - .055), log = c => c.slice(0, 3).map(v => Math.log(lin(v) + .003)), back = v => Photo.lab(v.map(x => out(Math.max(0, Math.exp(x) - .003))));
     const LG = photos.map(p => p.map(log)), med = l => { l = [...l].sort((a, b) => a - b); const h = l.length >> 1; return l.length & 1 ? l[h] : (l[h - 1] + l[h]) / 2; }, rgb = [0, 1, 2];
     const names = Photo.sides(photos.map(p => Photo.lab(p[4])), want), found = []; let best = 1e9;
     // Naming the middles is a guess too (white can look yellow in lamp light), so every likely way is worked through
     // as a rival. Turning the whole cube changes names but not the cube: one of those 24 is enough.
     const holds = Photo.holds ||= K3.rots.map(st => { const m = {}; K3.pos.forEach((p, i) => { if (p.type === 'm') m[K3.color(st, i)] = p.f; }); return m; }), kinds = new Set();
-    const paint = Object.fromEntries([...FACES].map(f => [f, log([1, 3, 5].map(i => parseInt(PAINT[col[f]].slice(i, i + 2), 16)))])), tone = Object.fromEntries([...FACES].map(f => [f, back(paint[f])]));
+    const paint = Object.fromEntries([...FACES].map(f => [f, log([1, 3, 5].map(i => parseInt(PURE[col[f]].slice(i, i + 2), 16)))])), tone = Object.fromEntries([...FACES].map(f => [f, back(paint[f])]));
     const call = ref => holds.map(m => { const off = rgb.map(k => med(ref.map((v, i) => paint[m[FACES[i]]][k] - v[k]))); return [ref.reduce((s, v, i) => s + Photo.dist(back(v.map((x, k) => x + off[k])), tone[m[FACES[i]]]), 0), m]; }).sort((a, b) => a[0] - b[0]); // the six shades against the colour names, under one light
     const run = (face, way, rival) => {
       const by = [...FACES].map(f => face.indexOf(f)), last = 4; let ref = by.map(i => LG[i][4]), gain = by.map(() => [0, 0, 0]), W = [.45 ** 2 / 81, 0, 0, 1 / 81, 0, 1 / 81], r, D; // W: how much each kind of difference counts, learnt from this cube
-      if (way === 1) { const w = [...FACES].map(f => log([1, 3, 5].map(i => parseInt(PAINT[col[f]].slice(i, i + 2), 16)))), off = rgb.map(k => med(ref.map((v, f) => v[k] - w[f][k]))); ref = ref.map((v, f) => v.map((x, k) => (x + w[f][k] + off[k]) / 2)); }
+      if (way === 1) { const w = [...FACES].map(f => log([1, 3, 5].map(i => parseInt(PURE[col[f]].slice(i, i + 2), 16)))), off = rgb.map(k => med(ref.map((v, f) => v[k] - w[f][k]))); ref = ref.map((v, f) => v.map((x, k) => (x + w[f][k] + off[k]) / 2)); }
       const apart = d => W[0] * d[0] * d[0] + W[3] * d[1] * d[1] + W[5] * d[2] * d[2] + 2 * (W[1] * d[0] * d[1] + W[2] * d[0] * d[2] + W[4] * d[1] * d[2]);
       for (let n = 0; n <= last; n++) {
         const R = ref.map(back); D = by.map((i, f) => LG[i].map(v => { const c = back(v.map((x, k) => x - gain[f][k])); return R.map(q => apart(rgb.map(k => c[k] - q[k]))); }));
@@ -343,7 +344,7 @@ const Photo = {
   },
   lay: (g, face, rot) => { const raw = Array(54); g.forEach((q, i) => { const t = Photo.turnGrid(q, rot[i]); Photo.cells(face[i]).forEach((p, k) => raw[p] = t[k]); }); return raw; },
   // which set of six colours the middle squares show; the first of equals wins
-  schemes(photos, list) { const mids = photos.map(p => Photo.lab(p[4])); let best = null; for (const col of list) { const want = Object.fromEntries([...FACES].map(f => [f, Photo.lab([1, 3, 5].map(i => parseInt(PAINT[col[f]].slice(i, i + 2), 16)))])), far = Photo.sides(mids, want)[0].cost; if (!best || far < best.far - 1) best = { far, col }; } return best.col; },
+  schemes(photos, list) { const mids = photos.map(p => Photo.lab(p[4])); let best = null; for (const col of list) { const want = Object.fromEntries([...FACES].map(f => [f, Photo.lab([1, 3, 5].map(i => parseInt(PURE[col[f]].slice(i, i + 2), 16)))])), far = Photo.sides(mids, want)[0].cost; if (!best || far < best.far - 1) best = { far, col }; } return best.col; },
   // sure: the next best cube fits the photos far worse, and every square is plain to see (or a shiny few are, with room to spare)
   sure: r => (r.gap >= 16 && !r.doubt || r.gap >= 28 && r.doubt < 4) && r.cost < 130,
   // is the plastic black or white? The seams between the squares are darker than nearly every square, or lighter
@@ -405,7 +406,7 @@ const Photo = {
     const mids = photos.map(p => Photo.lab(p[4])), ways = list.flatMap(col => { const want = Photo.wants(col); return Photo.sides(mids, Object.fromEntries([...FACES].map(f => [f, Photo.lab(want[f])]))).slice(0, 40).map(w => ({ cost: w.cost, gone: [...FACES].filter(f => !w.m.includes(f)).map(f => col[f]) })); }).sort((a, b) => a.cost - b.cost);
     return ways[0].gone.filter(c => ways.every(w => w.cost > ways[0].cost + 30 || w.gone.includes(c)));
   },
-  wants: col => Object.fromEntries([...FACES].map(f => [f, [1, 3, 5].map(i => parseInt(PAINT[col[f]].slice(i, i + 2), 16))])),
+  wants: col => Object.fromEntries([...FACES].map(f => [f, [1, 3, 5].map(i => parseInt(PURE[col[f]].slice(i, i + 2), 16))])),
   // six grids of side letters, after a square was put right by hand: a real cube, or null
   check(grids, face) {
     const r = Photo.decode([...FACES].map(f => grids[face.indexOf(f)].map(c => [...FACES].map(x => x === c ? 0 : 9))), 1); return r && r.cost === 0 ? r : null;
