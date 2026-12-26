@@ -112,6 +112,10 @@ final class ScreenTests: XCTestCase {
         let screen = app.webViews.firstMatch // the clock fills the screen until it stops
         func touch(_ x: CGFloat = 0.5) { screen.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.25)).tap() }
         XCTAssertTrue(pad.waitForExistence(timeout: 20))
+        let look = app.webViews.switches.matching(NSPredicate(format: "label CONTAINS %@", "15")).firstMatch
+        XCTAssertTrue(look.waitForExistence(timeout: 20), "no switch for the 15 seconds")
+        if look.value as? String != "1" { look.tap() }
+        XCTAssertEqual(look.value as? String, "1", "the switch for the 15 seconds did not turn on")
         pad.tap()
         picture("timer-1-look", after: 1)
         touch()
