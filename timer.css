@@ -42,4 +42,8 @@
 #tm-round:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:18px;flex:none}#tm-round button:not([hidden]){min-height:56px;padding:0 22px;border-radius:16px;font-size:17px;background:rgba(255,255,255,.16);color:#fff}#tm-round #tm-end{background:#fff;color:var(--ink)}
 .tm-mix{border-radius:20px;padding:0 18px}.tm-mix .tm-paper{padding-bottom:16px}.tm-mix summary{font-size:15px}
 #tm-days .tm-one{display:grid;gap:6px}.tm-one small{color:var(--quiet);font-size:14px}.tm-list details .tm-places{padding-bottom:12px}.tm-list .tm-places li{background:var(--card)}
-.f-all{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--tint);color:var(--deep);font-size:15px}.f-all svg{width:19px;flex:none}#tm-sum{margin-top:12px;box-shadow:none;background:var(--soft)}dialog #tm-chart{margin-top:14px}
+#tm-sum{margin-top:12px;box-shadow:none;background:var(--soft)}dialog #tm-chart{margin-top:14px}
+/* free play: the way to all times is the fourth field beside the time, the turns and the best time */
+.stats:has(.f-all){grid-template-columns:repeat(4,minmax(0,1fr))}.stats .f-all{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;padding:0 4px;margin:-10px 0;border-radius:0 16px 16px 0;border-left:1px solid var(--line);background:none;box-shadow:none;color:var(--act)}.f-all svg{width:24px;height:24px;flex:none;margin:2px 0}.f-all small{color:var(--act);line-height:1.2}
+@media(max-width:820px){.stats .f-all{margin:-7px 0}}@media(max-height:400px) and (min-width:560px){.stats .f-all{margin:-3px 0}.f-all svg{width:18px;height:18px;margin:1px 0}}
+@media(max-width:350px){.free .stats b{font-size:17px;line-height:24px}}
