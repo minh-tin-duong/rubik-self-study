@@ -22,8 +22,8 @@
 @media(max-width:620px){.tm-pick{grid-template-columns:minmax(0,1fr);gap:8px}.tm-main,.tm-side{gap:10px}.tm-card{padding:14px}.tm-pad{min-height:190px;padding:14px}.stats.four b{font-size:18px}.stats.four small{font-size:12px}}
 @media(max-width:350px){#tm-days .stats b{font-size:18px}.tm-row{gap:4px}.tm-list em~span{display:none}.tm-row>button{padding:0 10px}.tm-list .tm-row details{padding:0 10px}.tm-list .tm-line{padding:11px 10px}.tm-list :is(summary,.tm-line){gap:6px}.tm-list :is(summary,.tm-line) b{font-size:16px}.tm-list em{font-size:12px;padding:2px 7px}.tm-list :is(summary,.tm-line) span{font-size:13px}.stats.four b{font-size:16px}.tm-pad b{font-size:56px}.tm-pad b.long{font-size:44px}}
 .tabs button{white-space:nowrap}
-@media(max-height:520px) and (min-width:560px){.tm{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:4px 16px 16px}.tm-pick{grid-template-columns:minmax(0,1fr);gap:6px}.tm-spot{display:grid}.tm-pad:not(.all){min-height:max(190px,calc(100vh - 82px));align-self:start}
- .tm{grid-template-columns:minmax(0,1fr);gap:10px}.tm-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 14px;align-content:start;grid-auto-flow:dense}.tm-main>*{grid-column:1}.tm-main>.tm-spot{grid-column:2;grid-row:1/span 4}.tm-main>.tm-after{grid-column:2;grid-row:5}.tm-what{font-size:14px}
+@media(max-height:520px) and (min-width:560px){.tm{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:4px 16px 16px}.tm-pick{grid-template-columns:minmax(0,1fr);gap:6px}.tm-spot{display:grid}.tm-pad:not(.all){min-height:max(190px,calc(100vh - 112px));align-self:start}
+ .tm{grid-template-columns:minmax(0,1fr);gap:10px}.tm-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 14px;align-content:start;grid-auto-flow:dense}.tm-main>*{grid-column:1}.tm-main>.tm-spot{grid-column:2;grid-row:1/span 4}.tm-main>.tm-after{grid-column:2;grid-row:5}
  .stats.four b{font-size:16px}.stats.four small{font-size:12px}.tabs button{min-width:0;padding:0 11px;font-size:15px}}
 @media(min-width:821px) and (max-width:1100px) and (orientation:landscape),(min-width:621px) and (max-width:700px){#top .col span:last-child{display:none}} /* three tabs in the middle of the bar need the room */
 @media(min-width:821px) and (min-height:600px){.tm-pad:not(.all){min-height:clamp(210px,calc(100vh - 475px),560px)}.tm-pad:not(.all) b:not(.long){font-size:clamp(104px,12vw,150px)}} /* a big tablet: room for a whole hand */
@@ -33,7 +33,7 @@
 @media(max-width:430px){.tm-list em~span{display:none}}
 @media(max-width:385px){.stats.four small{letter-spacing:-.02em;padding-left:1px;padding-right:1px}}
 /* several players, the line that says what the page is for */
-.tm-what{color:var(--quiet);font-size:16px;line-height:1.4;padding:0 4px;text-wrap:balance}
+
 .tm-places{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}.tm-places[hidden]{display:none}.tm-places li{display:flex;gap:8px;padding:5px 12px;border-radius:12px;background:var(--soft);font-weight:500;font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums}.tm-places strong{font-weight:700}
 .tm-pad .tm-places{justify-content:center;max-width:900px;max-height:100%;overflow:hidden}.tm-pad .tm-places li{background:rgba(255,255,255,.14)}.tm-pad .tm-places strong{color:#a9c4ff}.tm-pad.all .tm-places{overflow-y:auto;flex:0 1 auto;min-height:0}.tm-pad.all .tm-places li{font-size:clamp(18px,3.4vmin,28px);padding:7px 16px;border-radius:14px}.tm-pad.all b#tm-time{flex:none}.tm-places .fresh{animation:tmnew .5s}@keyframes tmnew{from{background:rgba(255,255,255,.45)}}
 #tm-round:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:18px;flex:none}#tm-round button:not([hidden]){min-height:56px;padding:0 22px;border-radius:16px;font-size:17px;background:rgba(255,255,255,.16);color:#fff}#tm-round #tm-end{background:#fff;color:var(--ink)}
