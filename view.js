@@ -1,12 +1,12 @@
 // Canvas renderer for the cube: no library, painter's order by slab.
-const PAINT = { white: '#f9fafb', yellow: '#f4cf1a', black: '#222429', red: '#cc2233', orange: '#f27a1e', green: '#159a55', blue: '#1f5cc2', pink: '#f07fb0', purple: '#7a45b5' }; // like real stickers in daylight: black is a little softer than full black, no colour shouts over the others
+const PAINT = { white: '#f9fafb', yellow: '#f4cf1a', black: '#1d1f23', red: '#cc2233', orange: '#f27a1e', green: '#159a55', blue: '#1f5cc2', pink: '#f07fb0', purple: '#7a45b5' }; // like real stickers in daylight: black is a little softer than full black, no colour shouts over the others
 const shade = (hex, k, dim) => {
   let c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   if (dim) c = c.map((v, i) => v * .09 + [172, 179, 191][i] * .91); // set aside: nearly grey, so white, black and the bright colours all stand out
   return `rgb(${c.map(v => Math.round(v * k))})`;
 };
 // The plastic of the cube. All six sides have the same kind of sticker. Each has one thin edge, the sticker's own colour a little darker. The plastic is a little lighter than a black sticker and a little darker than a white one, so these two stand out as well.
-const PLASTIC = { black: { seam: '#42464f', tile: '#4e535e' }, white: { seam: '#b3bac5', tile: '#e4e8ed' }, none: { seam: '#4f545f', tile: '#4f545f' } }; // none: a cube made without stickers, each piece is coloured all the way
+const PLASTIC = { black: { seam: '#32363d', tile: '#3d414a' }, white: { seam: '#b3bac5', tile: '#e4e8ed' }, none: { seam: '#3f434c', tile: '#3f434c' } }; // none: a cube made without stickers, each piece is coloured all the way
 let BODY = 'black'; const setBody = b => { BODY = PLASTIC[b] ? b : 'black'; }, tone = c => PAINT[c];
 const spin = (v, a, t) => { // clockwise seen from outside, like quarter()
   const c = Math.cos(t), s = Math.sin(t), [x, y, z] = v;
