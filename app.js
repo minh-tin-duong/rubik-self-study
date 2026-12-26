@@ -5,7 +5,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rubik-
 const STD = { U: 'yellow', D: 'white', F: 'green', B: 'blue', R: 'orange', L: 'red' };
 let lang = store.get('lang', 0), sound = store.get('sound', true), col = store.get('col', STD), done = store.get('done', {}), speed = store.get('speed', 1), size = store.get('size', 3); if (![3, 4, 5, 6].includes(size)) size = 3; setBody(store.get('body', 'black'));
 const an = s => s.replace(/\ba (?=orange\b)/g, 'an ');
-const L = a => a[lang], name = f => NAMES[col[f]][lang], fill = s => an(s.replace(/\{([UDFBLR])\}/g, (_, f) => name(f))), T = (k, v = {}) => fill(L(UI[k]).replace(/\{([nc])\}/g, (_, x) => v[x]));
+const L = a => a[lang], name = f => NAMES[col[f]][lang], fill = s => an(s.replace(/\{([UDFBLR])\}/g, (_, f) => name(f))), T = (k, v = {}) => fill(L(UI[k]).replace(/\{([ncr])\}/g, (_, x) => v[x]));
 const steps = n => n > 3 ? [...BIG, ...STAGES] : STAGES, label = n => `${n}x${n}`, kub = () => G?.K || K3, slot = n => n > 3 ? 'solve' + n : 'solve'; // each size keeps its own cube
 
 /* ---------- voice and sound ---------- */
@@ -111,13 +111,13 @@ function build(id, kind) {
   }
   return g;
 }
-function bigGuide({ st0, way, plan }) { const g = { id: 'solve', i: 0, arrow: true, st0, way, kind: 'scr', stages: true, tl: [] }; plan.forEach((p, i) => g.tl.push(...toItems(p, i))); return g; }
+function bigGuide({ st0, way, plan, kind = 'scr' }) { const g = { id: 'solve', i: 0, arrow: true, st0, way, kind, stages: true, tl: [] }; plan.forEach((p, i) => g.tl.push(...toItems(p, i))); return g; }
 const stateAt = i => kub().run(G.st0, G.tl.slice(0, i).map(x => x.t));
 const cur = () => G.tl[G.i];
 const litUp = c => { const l = G.order ||= [...new Set(G.tl.filter(x => x.s === 2 && x.col).map(x => x.col))]; return ['U', 'D', ...l.slice(0, l.indexOf(c) + 1)]; }; // the side centres that are done, and the one being built
 function look(moving) {
   const m = cur(), o = {}; if (!m || G.mixing) return o;
-  if (m.s >= 0) { const lit = m.s === 2 && m.col && litUp(m.col); o.rel = id => rel(m.s, id, kub(), lit); }
+  if (m.s >= 0 && (G.i || moving || G.kind !== 'photo' || kub().n < 4)) { const lit = m.s === 2 && m.col && litUp(m.col); o.rel = id => rel(m.s, id, kub(), lit); }
   if (m.hero) { o.hero = m.hero; if (!moving && m.s > G.off && !m.lift) o.home = homeOf(m.hero); }
   if (!moving && (G.arrow || G.peek)) o.arrow = kub().parse(m.t);
   return o;
@@ -127,7 +127,7 @@ function homeOf(ids) {
   const dirs = ids.map(id => 'URFDLB'.split('').find(f => centre(G.st, f) === K3.pos[id].f)), c = [0, 0, 0]; dirs.forEach(f => NORMAL[f].forEach((v, k) => c[k] += v * 2)); return dirs.map(f => K3.idx[c + f]); }
 const stage = s => steps(kub().n)[s], lineOf = m => { const S = stage(m.s); return fill(L(m.k === 'y' ? FACEIT : m.s === G.off && m.k === 'alg' && m.t[0] === 'U' ? ROOM : S[m.k] || S.alg || S.g).replace('{C}', () => name(m.col))); };
 function sentence() {
-  const m = cur(); if (!m) return ''; if (G.note) return G.note; if (!G.i && G.kind === 'photo') return T('hold');
+  const m = cur(); if (!m) return ''; if (G.note) return G.note; if (!G.i && G.kind === 'photo') return T(kub().n % 2 ? 'hold' : 'holdB');
   if (m.s < 0) return T(G.id === 'turns' ? 'turnsG' : 'homeG');
   return lineOf(m);
 }
@@ -176,9 +176,12 @@ const shelf = {}; let maker = null;
 function prepare(n) {
   return shelf[n] ||= new Promise(ok => {
     const here = () => setTimeout(() => ok(Big.make(n)), 30); // no worker: do it on the page
-    try { maker ||= new Worker('worker.js' + (V && '?' + V)); const hear = e => { if (e.data.n !== n) return; end(); ok(e.data); }, fail = () => { end(); maker = null; here(); }, end = () => { maker?.removeEventListener('message', hear); maker?.removeEventListener('error', fail); }; maker.addEventListener('message', hear); maker.addEventListener('error', fail); maker.postMessage(n); } catch { here(); }
+    try { maker ||= new Worker('worker.js' + (V && '?' + V)); const hear = e => { if (e.data.n !== n || e.data.own) return; end(); ok(e.data); }, fail = () => { end(); maker = null; here(); }, end = () => { maker?.removeEventListener('message', hear); maker?.removeEventListener('error', fail); }; maker.addEventListener('message', hear); maker.addEventListener('error', fail); maker.postMessage(n); } catch { here(); }
   });
 }
+const planFor = (n, st0) => new Promise(ok => { // the way home for one given cube, such as a photographed one
+  const here = () => setTimeout(() => ok({ n, st0, plan: Big.solve(n, st0) }), 30); try { const w = new Worker('worker.js' + (V && '?' + V)); w.onmessage = e => { w.terminate(); ok(e.data); }; w.onerror = () => { w.terminate(); here(); }; w.postMessage({ n, st: st0 }); } catch { here(); }
+});
 let wanted = 0;
 async function newCube(n) { // straight away for a 3x3; for the others as soon as the way home is known
   if (n < 4) { fresh = true; store.set('solve', null); return go('solve'); }
@@ -206,9 +209,9 @@ function playScreen() {
   mount(); panel();
 }
 function lostDialog() { // a wrong turn on the real cube: step back to where both agree, or read the cube again as it is now
-  settle(); if (anim) { const f = anim.end; anim = null; f(); } play(false); const at = f => NAMES[col[centre(G.st, f)]][lang], steps = [T('lostH', { n: at('U'), c: at('F') }), T('lostA'), ...(G.i ? [T('lostD')] : []), T('lostB')];
+  settle(); if (anim) { const f = anim.end; anim = null; f(); } play(false); const at = f => NAMES[col[mids(f)]][lang], mids = f => kub().color(G.st, kub().pos.findIndex(p => p.f === f && p.c.filter(v => v).length === 1)), k = kub(), nook = f => NAMES[col[k.color(G.st, k.idx[[k.n - 1, k.n - 1, k.n - 1] + f])]][lang], steps = [k.n % 2 ? T('lostH', { n: at('U'), c: at('F') }) : T('lostN', { n: nook('U'), c: nook('F'), r: nook('R') }), T('lostA'), ...(G.i ? [T('lostD')] : []), T('lostB')];
   show(`<h2>${T('lostT')}</h2><div class="duo"><div class="both">${['lostF', 'lostK'].map(k => `<figure><canvas data-w="150"></canvas><figcaption>${T(k)}</figcaption></figure>`).join('')}</div><ul>${steps.map(t => `<li>${t}</li>`).join('')}</ul></div><div class="act end col"><button class="big" autofocus id="l-ok">${T('lostOk')}</button><div>${G.i ? `<button id="l-back">${ic('back')}${T('stay')}</button>` : ''}<button id="l-new">${ic('cam')}${T('lostC')}</button></div></div>`);
-  $$('.both canvas').forEach((c, i) => still(c, { st: G.st }, i ? BACK : {})); $('#l-ok').onclick = () => { dlg.close(); announce(); }; $('#l-new').onclick = () => { dlg.close(); go('photo'); }; if ($('#l-back')) $('#l-back').onclick = () => { dlg.close(); back(); };
+  $$('.both canvas').forEach((c, i) => still(c, { cube: kub(), st: G.st }, i ? BACK : {})); $('#l-ok').onclick = () => { dlg.close(); announce(); }; $('#l-new').onclick = () => { dlg.close(); go('photo'); }; if ($('#l-back')) $('#l-back').onclick = () => { dlg.close(); back(); };
 }
 const hurry = () => { if (!anim || G.drag?.live || performance.now() - anim.t0 < anim.ms * .5) return; const f = anim.end; anim = null; f(); }; // a tap in the second half of a turn finishes it; an early one is a double tap
 function nextTurn() { settle(); hurry(); if (anim) return; if (!cur()) return G.won && (G.stages ? scramble() : start(G.id)); if (G.playing) play(false); if (!G.arrow && !G.peek) { G.peek = true; return announce(); } advance(); }
@@ -305,27 +308,28 @@ const album = {
     if (!P) return album.run('readwrite', s => s.clear()); const all = P.list.flatMap(s => [s, ...s.more || []]), slim = s => ({ id: s.id, quad: s.quad, sure: s.sure }), R = P.res;
     const fresh = await Promise.all(all.filter(s => !s.id).map(async s => { const b = await new Promise(ok => s.big.toBlob(ok, 'image/jpeg', .88)); return [s, { jpg: await b.arrayBuffer(), data: s.small.data, width: s.small.width, height: s.small.height }]; }));
     fresh.forEach(([s]) => s.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8)); const ids = new Set(all.map(s => s.id));
-    const page = { at: Date.now(), list: P.list.map(s => ({ ...slim(s), more: (s.more || []).map(slim) })), redo: P.redo, mid: P.mid, tip: P.tip, gone: P.gone, res: R && { raw: R.raw, grids: R.grids, face: R.face, ok: R.ok, pick: R.pick } };
+    const page = { at: Date.now(), n: P.n, list: P.list.map(s => ({ ...slim(s), more: (s.more || []).map(slim) })), redo: P.redo, mid: P.mid, tip: P.tip, gone: P.gone, res: R && { raw: R.raw, grids: R.grids, face: R.face, ok: R.ok, pick: R.pick } };
     await album.run('readwrite', s => { fresh.forEach(([o, v]) => s.put(v, o.id)); s.put(page, 'page'); s.getAllKeys().onsuccess = e => e.target.result.forEach(k => { if (k !== 'page' && !ids.has(k)) s.delete(k); }); });
   },
   async load() {
     const page = (await album.run('readonly', s => s.get('page'))).result; if (!page) return null; if (Date.now() - page.at > 72e5) { await album.write(null); return null; }
-    const back = async o => { const v = (await album.run('readonly', s => s.get(o.id))).result, im = new Image(), u = URL.createObjectURL(new Blob([v.jpg], { type: 'image/jpeg' })), big = document.createElement('canvas'); im.src = u; await im.decode(); big.width = im.naturalWidth; big.height = im.naturalHeight; big.getContext('2d').drawImage(im, 0, 0); URL.revokeObjectURL(u); return { ...o, big, small: new ImageData(new Uint8ClampedArray(v.data), v.width, v.height) }; };
+    page.n ||= 3; const back = async o => { const v = (await album.run('readonly', s => s.get(o.id))).result, im = new Image(), u = URL.createObjectURL(new Blob([v.jpg], { type: 'image/jpeg' })), big = document.createElement('canvas'); im.src = u; await im.decode(); big.width = im.naturalWidth; big.height = im.naturalHeight; big.getContext('2d').drawImage(im, 0, 0); URL.revokeObjectURL(u); return { ...o, big, small: new ImageData(new Uint8ClampedArray(v.data), v.width, v.height) }; };
     return { ...page, list: await Promise.all(page.list.map(async s => ({ ...await back(s), more: await Promise.all(s.more.map(back)) }))) };
   },
 };
 function photos() { // the photo screen, with the photos taken before when there are any
-  const P = album.now; if (!P) return photoScreen(); const bad = P.list.findIndex(s => !s.sure), n = P.list.length;
-  Object.assign(P, { mode: bad < 0 ? 'take' : 'fix', k: bad < 0 ? P.k : bad, cam: false, cell: null, moved: false, back: true, say: bad >= 0 || P.res ? '' : P.redo >= 0 ? 'photoAgain' : n < 6 ? P.gone?.length === 6 - n ? 'photoNeed' : 'photoLeft' : '', go: bad < 0 && n === 6 && !P.res && !(P.redo >= 0) }); photoScreen(P);
+  const P = album.now; if (!P || P.n !== size) return photoScreen(); const bad = P.list.findIndex(s => !s.sure), n = P.list.length;
+  Object.assign(P, { mode: bad < 0 ? 'take' : 'fix', k: bad < 0 ? P.k : bad, cam: false, cell: null, moved: false, back: true, say: bad >= 0 || P.res ? '' : P.redo >= 0 ? 'photoAgain' : n < 6 ? P.gone?.length === 6 - n && P.n === 3 ? 'photoNeed' : 'photoLeft' : '', go: bad < 0 && n === 6 && !P.res && !(P.redo >= 0) }); photoScreen(P);
 }
-album.load().then(P => { album.ready = true; if (P && !album.now) { album.now = P; if (G?.id === 'photo' && G.P.mode === 'take') photos(); } else album.keep(album.now); }).catch(() => { }); // no storage: the photos live as long as the page
+album.load().then(P => { album.ready = true; if (P && !album.now) { album.now = P; if (G?.id === 'photo' && G.P.mode === 'take' && P.n === size) photos(); } else album.keep(album.now); }).catch(() => { }); // no storage: the photos live as long as the page
 let stream = null; const stopCam = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; };
-function photoScreen(P = { list: [], mode: 'take' }) {
-  const calm = G?.id === 'photo' && $('.play') ? ' calm' : ''; stopCam(); album.keep(P); const mid = f => K3.pos.findIndex(p => p.f === f && p.type === 'm'), R = P.res, full = P.list.length === 6;
-  G = { id: 'photo', keep: true, P, st: R ? R.raw.map(mid) : K3.solved.map(i => K3.pos[i].type === 'm' ? i : null) }; const again = o => photoScreen(Object.assign(P, o));
-  const fix = P.mode === 'fix', live = P.mode === 'live', shot = P.list[P.k], again1 = P.redo >= 0, ready = full && R && !fix && !live && !again1, labels = fix && R, pick = ready && R.pick, done6 = ready && R.ok && R.raw.every((c, i) => c === K3.pos[i].f); // already solved: nothing to guide
+function photoScreen(P = { list: [], mode: 'take', n: size }) {
+  const n = P.n, K = Cube.of(n), big = n > 3, q = n * n, heart = n % 2 ? q >> 1 : -1; // heart: the middle square, if there is one
+  const calm = G?.id === 'photo' && $('.play') ? ' calm' : ''; stopCam(); album.keep(P); const mid = f => K.pos.findIndex(p => p.f === f && p.type === 'm'), R = P.res, full = P.list.length === 6;
+  G = { id: 'photo', keep: true, P, K, st: R ? R.raw.map(mid) : K.solved.map(i => K.pos[i].c.filter(v => v).length === 1 ? i : null) }; const again = o => photoScreen(Object.assign(P, o));
+  const fix = P.mode === 'fix', live = P.mode === 'live', shot = P.list[P.k], again1 = P.redo >= 0, ready = full && R && !fix && !live && !again1, labels = fix && R, pick = ready && R.pick, done6 = ready && R.ok && R.raw.every((c, i) => c === K.pos[i].f); // already solved: nothing to guide
   const msg = P.say || (fix ? labels ? 'photoCell' : 'photoFix' : ready ? pick ? 'photoPick' : done6 ? 'already' : R.ok ? 'photoOk' : 'photoBad' : 'photoG'), line = T(msg, { n: L(COUNT[6 - P.list.length] || COUNT[0]), c: msg === 'photoNeed' ? P.gone.map(c => NAMES[c][lang]).join(lang ? ', ' : ', màu ') : P.mid ? NAMES[P.mid][lang] : '' }) + (P.tip ? ' ' + T(P.tip) : '');
-  app.innerHTML = `<div class="play${calm}"><div class="cv">${fix ? '<canvas id="ph"></canvas>' : live ? '<video id="vid" playsinline muted autoplay></video><div class="guide">' + '<i></i>'.repeat(9) + '</div>' : '<canvas id="cv" role="img" aria-label="Rubik 3x3"></canvas>'}</div><div class="path" hidden></div><div class="pan${P.say === 'photoBusy' ? ' busy' : ''}"><div class="say plain"><p id="p-say" aria-live="polite">${line}</p></div><div class="load wait"><i></i></div>
+  app.innerHTML = `<div class="play${calm}"><div class="cv">${fix ? '<canvas id="ph"></canvas>' : live ? '<video id="vid" playsinline muted autoplay></video><div class="guide"' + (big ? ` style="grid-template-columns:repeat(${n},1fr)"` : '') + '>' + '<i></i>'.repeat(q) + '</div>' : `<canvas id="cv" role="img" aria-label="Rubik ${label(n)}"></canvas>`}</div><div class="path" hidden></div><div class="pan${P.say === 'photoBusy' ? ' busy' : ''}"><div class="say plain"><p id="p-say" aria-live="polite">${line}</p></div><div class="load wait"><i></i></div>
   <div class="shots">${[0, 1, 2, 3, 4, 5].map(i => `<button data-k="${i}" ${P.list[i] ? '' : 'disabled'} aria-label="${i + 1} / 6" aria-pressed="${fix && P.k === i || again1 && P.redo === i}">${P.list[i] ? '<canvas></canvas>' : i + 1}</button>`).join('')}</div>
   ${labels ? `<div class="pal">${[...'UDFBRL'].map(f => `<button data-f="${f}" aria-label="${name(f)}" style="background:${PAINT[col[f]]}"></button>`).join('')}</div>` : ''}
   ${pick ? `<div class="which">${R.pick.map((_, i) => `<button data-w="${i}" aria-label="${i + 1}"><canvas data-w="96"></canvas><canvas data-w="96"></canvas></button>`).join('')}</div>` : ''}
@@ -333,35 +337,35 @@ function photoScreen(P = { list: [], mode: 'take' }) {
   ${fix ? `<button class="big" id="n-ok">${T(labels ? 'done1' : 'fits')}</button>` : pick ? `<button class="big up" id="n-redo">${T('redo')}</button>` : done6 ? `<button class="big" id="n-rnd">${ic('mix')}${T('scr')}</button>` : ready ? R.ok ? `<button class="big" id="n-go">${T('go')}</button>` : `<button class="big" id="n-mend">${T('mend')}</button>` : `<button class="big" id="n-cam">${ic('cam')}${T(live ? 'snap' : 'cam')}</button><button class="big up${live ? '' : ' half'}" id="n-up">${ic('up')}${T('upload')}</button>${live ? '' : P.list.length ? `<button class="big up half" id="n-redo">${ic('again')}${T('redo')}</button>` : `<button class="big up half" id="n-rnd">${ic('mix')}${T('scr')}</button>`}`}
   <small>${T('private')}</small><input type="file" id="n-file" accept="image/*" multiple hidden></div></div>`;
   $$('.shots canvas').forEach((c, i) => thumb(c, P.list[i], R && R.grids[i])); $$('.shots button').forEach(b => b.onclick = () => { P.say = ''; again({ mode: 'fix', k: +b.dataset.k, cell: null }); });
-  const next = (o = {}) => { again({ mode: P.cam ? 'live' : 'take', res: null, ...o }); speak($('#p-say').textContent, true); };
+  const next = (o = {}) => { if (big && o.say === 'photoAgain') o.say = 'photoAgainB'; again({ mode: P.cam ? 'live' : 'take', res: null, ...o }); speak($('#p-say').textContent, true); };
   const read = () => { // all six are in: work out the cube, and go on only when no other cube fits the photos
     if (P.list.length < 6) return again({ mode: P.cam ? 'live' : 'take', res: null }); const bad = P.list.findIndex(s => !s.sure); if (bad >= 0) return again({ mode: 'fix', k: bad, res: null, say: '' });
     again({ mode: 'take', res: null, redo: -1, tip: '', say: 'photoBusy' }); setTimeout(async () => {
       await Promise.race([album.busy, new Promise(ok => setTimeout(ok, 1500))]); // the photos are safe before the long work starts
-      if (G?.P !== P) return; const all = P.list.map(s => [s, ...s.more || []]), sets = all.map(l => l.map(s => Photo.read(s.small, s.quad))); let fits = Photo.schemes(sets.map(l => l[0]), [col, ...PRE]); const r = await Photo.cubes(sets, fits, () => new Promise(ok => setTimeout(ok)), true); if (G?.P !== P) return; if (r.col) fits = r.col;
-      const got = r.use.map((u, i) => sets[i][u]), sure = Photo.sure(r), many = r.ties.length; if (sure) P.list = r.use.map((u, i) => ({ ...all[i][u], more: all[i].filter((_, k) => k !== u) }));
-      if (sure && many < 7) { col = fits; store.set('col', col); setBody(Photo.body(P.list)); store.set('body', BODY); head(); const res = { ...r, ok: many === 1, pick: many > 1 ? r.ties : null, grids: Photo.grids(r) }; again({ res, say: '' }); speak($('#p-say').textContent, true); if (res.ok) beep(523, 659, 784); return; }
+      if (G?.P !== P) return; const all = P.list.map(s => [s, ...s.more || []]), sets = all.map(l => l.map(s => Photo.read(s.small, s.quad, n))), rest = () => new Promise(ok => setTimeout(ok)); let fits = big ? col : Photo.schemes(sets.map(l => l[0]), [col, ...PRE]); const r = big ? await Sides.read(n, sets, col, PRE, rest) : await Photo.cubes(sets, fits, rest, true); if (G?.P !== P) return; if (r.col) fits = r.col;
+      const got = r.use.map((u, i) => sets[i][u]), sure = big ? Sides.sure(r) : Photo.sure(r), many = r.ties.length; if (sure) P.list = r.use.map((u, i) => ({ ...all[i][u], more: all[i].filter((_, k) => k !== u) }));
+      if (sure && many < 7) { col = fits; store.set('col', col); setBody(Photo.body(P.list, n)); store.set('body', BODY); head(); const res = { ...r, ok: many === 1, pick: many > 1 ? r.ties : null, grids: big ? r.grids : Photo.grids(r) }; again({ res, say: '' }); speak($('#p-say').textContent, true); if (res.ok) beep(523, 659, 784); return; }
       if (sure) { P.list = []; return next({ say: 'photoMore' }); } // hardly mixed: many cubes look the same in six photos
-      const odd = Photo.broken(r); P.fails = (P.fails || 0) + 1; if (odd || P.over || P.fails > 2 && r.cost > 90 || P.fails > 4) { P.over = false; P.list = []; P.fails = 0; return next({ say: odd ? 'photoBroken' : 'photoStuck', redo: -1, tip: '' }); }
-      const weak = r.blame.find(i => !P.list[i].firm) ?? r.weak, l = Photo.light(got[weak]); next({ redo: weak, mid: fits[r.face[weak]], say: 'photoAgain', tip: l && 'tip' + l });
+      const odd = big ? Sides.broken(n, r) : Photo.broken(r); P.fails = (P.fails || 0) + 1; if (odd || P.over || P.fails > 2 && r.cost > (big ? 1.7 * r.lab.length : 90) || P.fails > 4) { P.over = false; P.list = []; P.fails = 0; return next({ say: odd ? 'photoBroken' : 'photoStuck', redo: -1, tip: '' }); }
+      const weak = r.blame.find(i => !P.list[i].firm) ?? r.weak, l = Photo.light(got[weak]); next({ redo: weak, mid: big ? null : fits[r.face[weak]], say: 'photoAgain', tip: l && 'tip' + l });
     }, 60);
   };
   const add = (src, w, h, quad, lot) => { // src: anything drawable. Says what became of it: in, other (a side we have), miss (no cube seen)
-    const k = Math.min(1, 1100 / Math.max(w, h)), big = document.createElement('canvas'), s = document.createElement('canvas'), z = Math.min(1, 480 / Math.max(w, h)); big.width = w * k; big.height = h * k; big.getContext('2d').drawImage(src, 0, 0, big.width, big.height); s.width = Math.max(1, w * z | 0); s.height = Math.max(1, h * z | 0); const x = s.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(big, 0, 0, s.width, s.height);
-    const small = x.getImageData(0, 0, s.width, s.height), f = Photo.side(small, quad), sure = !!f?.sure, a = Math.min(w, h) * .32, box = quad || [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [.5 + i * a / w, .5 + j * a / h]);
+    const k = Math.min(1, 1100 / Math.max(w, h)), big = document.createElement('canvas'), s = document.createElement('canvas'), z = Math.min(1, (n > 3 ? 640 : 480) / Math.max(w, h)); big.width = w * k; big.height = h * k; big.getContext('2d').drawImage(src, 0, 0, big.width, big.height); s.width = Math.max(1, w * z | 0); s.height = Math.max(1, h * z | 0); const x = s.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(big, 0, 0, s.width, s.height);
+    const small = x.getImageData(0, 0, s.width, s.height), f = Photo.side(small, quad, n), sure = !!f?.sure, a = Math.min(w, h) * .32, box = quad || [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [.5 + i * a / w, .5 + j * a / h]);
     if (!sure && (lot || (P.miss = (P.miss || 0) + 1) < 3)) return 'miss'; P.miss = 0; // after three tries the corners can be set by hand
-    if (f?.corner) P.corner = true; const it = { big, small, quad: sure ? f.quad : box, sure }, mine = Photo.read(small, it.quad), twin = P.list.findIndex(o => o.sure && sure && Photo.same(mine, Photo.read(o.small, o.quad)));
+    if (f?.corner) P.corner = true; const it = { big, small, quad: sure ? f.quad : box, sure }, mine = Photo.read(small, it.quad, n), twin = P.list.findIndex(o => o.sure && sure && Photo.same(mine, Photo.read(o.small, o.quad, n)));
     const join = (i, a = P.list[i]) => { it.more = [a, ...a.more || []].filter(o => o.sure).slice(0, 3); P.list[i] = it; }; // keep the other photos of a side: they help when one is unclear
     if (P.redo >= 0) { if (twin >= 0 && twin !== P.redo) { P.list[twin].more = [it, ...P.list[twin].more || []].slice(0, 3); return 'other'; } it.firm = twin === P.redo; join(P.redo); return 'in'; } // firm: a new photo of this side showed the same, so the fault is elsewhere
     // the same answer four times running: the person means another side that looks alike
     P.again = twin >= 0 && twin === P.last ? (P.again || 0) + 1 : 0; P.last = twin; if (twin >= 0 && (lot || P.again < 3)) join(twin); else P.list.push(it); if (P.list.length > 6) { P.over = true; // one side too many: the two most alike are one side in different light
-      const g = P.list.map(o => Photo.read(o.small, o.quad)); let low = 1e9, drop = 0, pal = 1; g.forEach((x, i) => g.forEach((y, j) => { if (i < j) { const d = Photo.apart(x, y); if (d < low) { low = d; drop = i; pal = j; } } })); const [old] = P.list.splice(drop, 1), to = P.list[pal - 1]; to.more = [...to.more || [], old, ...old.more || []].slice(0, 3); }
+      const g = P.list.map(o => Photo.read(o.small, o.quad, n)); let low = 1e9, drop = 0, pal = 1; g.forEach((x, i) => g.forEach((y, j) => { if (i < j) { const d = Photo.apart(x, y); if (d < low) { low = d; drop = i; pal = j; } } })); const [old] = P.list.splice(drop, 1), to = P.list[pal - 1]; to.more = [...to.more || [], old, ...old.more || []].slice(0, 3); }
     return 'in';
   };
   const after = (how, lot) => { // how: what became of each photo just added
     const corner = P.corner; P.corner = false; const lost = how.filter(x => x === 'miss').length, bad = P.list.findIndex(s => !s.sure); if (bad >= 0) return again({ mode: 'fix', k: bad, say: '', tip: '' });
     if (how.includes('in') && P.list.length === 6) return read(); // one photo to redo is in, or the set is full
-    if (lot && P.list.length && !(P.redo >= 0)) { const gone = Photo.missing(P.list.map(s => Photo.read(s.small, s.quad)), [col, ...PRE]); const left = 6 - P.list.length, tip = corner ? 'photoOne' : ''; if (left) return next(gone.length === left ? { say: 'photoNeed', gone, tip } : { say: 'photoLeft', tip }); }
+    if (lot && P.list.length && !(P.redo >= 0)) { const gone = big ? [] : Photo.missing(P.list.map(s => Photo.read(s.small, s.quad)), [col, ...PRE]), left = 6 - P.list.length, tip = corner ? 'photoOne' : ''; if (left) return next(gone.length === left ? { say: 'photoNeed', gone, tip } : { say: 'photoLeft', tip }); }
     if (lost && !(lot && how.includes('in'))) return next({ say: 'photoMiss', tip: '' }); if (how.includes('other')) return next({ say: 'photoOther', tip: '' }); next({ say: corner ? 'photoOne' : P.list.length ? 'photoN' : '', tip: '' });
   };
   $('#n-up')?.addEventListener('click', () => $('#n-file').click()); $('#n-rnd')?.addEventListener('click', scramble); $('#n-mend')?.addEventListener('click', () => again({ mode: 'fix', k: P.k ?? 0, cell: null, say: '' }));
@@ -380,14 +384,17 @@ function photoScreen(P = { list: [], mode: 'take' }) {
   $('#n-ok')?.addEventListener('click', () => { P.say = ''; if (labels && !P.moved) return again({ mode: 'take' }); shot.sure = true; P.moved = false; read(); });
   $$('.pal button').forEach(b => b.onclick = () => { // set one square by hand
     if (P.cell == null) return; const f = b.dataset.f, g = R.grids[P.k]; speak(T('colour', { c: name(f) }), false, true);
-    if (P.cell === 4) { const o = R.face.indexOf(f), was = g[4]; if (o !== P.k) { R.grids[o][4] = was; R.face[o] = was; g[4] = f; R.face[P.k] = f; } } else g[P.cell] = f;
-    const r = Photo.check(R.grids, R.face), many = r ? r.ties.length : 0; R.ok = many === 1; R.pick = many > 1 && many < 7 ? r.ties : null; R.raw = r ? r.raw : Photo.lay(R.grids, R.face, [0, 0, 0, 0, 0, 0]); again({ cell: null, say: '' });
+    if (P.cell === heart) { const o = R.face.indexOf(f), was = g[heart]; if (o !== P.k) { R.grids[o][heart] = was; R.face[o] = was; g[heart] = f; R.face[P.k] = f; } } else g[P.cell] = f;
+    const r = big ? Sides.check(n, R.grids) : Photo.check(R.grids, R.face), many = r ? r.ties.length : 0; R.ok = many === 1; R.pick = many > 1 && many < 7 ? r.ties : null; if (r) R.raw = big ? r.ties[0] : r.raw; else if (!big) R.raw = Photo.lay(R.grids, R.face, [0, 0, 0, 0, 0, 0]); again({ cell: null, say: '' });
   });
-  $('#n-go')?.addEventListener('click', () => { album.keep(null); start('solve', { k: 'photo', st: Photo.pieces(R.raw) }); save(); history.replaceState(null, '', '#solve'); here = 'solve'; }); // a reload comes back to this cube
-  $$('.which button').forEach((b, i) => { const st = R.pick[i].map(mid); [...b.children].forEach((c, k) => still(c, { st }, k ? BACK : {})); b.onclick = () => { R.raw = R.pick[i]; R.ok = true; R.pick = null; again({ say: '' }); beep(523, 659, 784); }; });
+  $('#n-go')?.addEventListener('click', async e => {
+    let cube = null; if (big) { const b = e.currentTarget; if (b.dataset.on) return; b.dataset.on = 1; b.innerHTML = ic('mix') + T('plan'); document.body.classList.add('mixing'); cube = await planFor(n, Sides.pieces(n, R.raw)); document.body.classList.remove('mixing'); if (G?.P !== P || P.res !== R) return; if (!cube.plan) return next({ say: 'photoStuck', list: [], redo: -1 }); cube.kind = 'photo'; }
+    album.keep(null); start('solve', big ? { cube } : { k: 'photo', st: Photo.pieces(R.raw) }); save(); here = slot(n); history.replaceState(null, '', '#' + here); head();
+  }); // a reload comes back to this cube
+  $$('.which button').forEach((b, i) => { const st = R.pick[i].map(mid); [...b.children].forEach((c, k) => still(c, { cube: K, st }, k ? BACK : {})); b.onclick = () => { R.raw = R.pick[i]; R.ok = true; R.pick = null; again({ say: '' }); beep(523, 659, 784); }; });
   if ($('#cv')) { mount(); view.goal = { yaw: -.52, pitch: .5 }; if (P.say === 'photoBusy') G.idle = true; }
   if (ready) {
-    G.tap = h => { const k = R.face.indexOf(K3.pos[h.i].f); again({ mode: 'fix', k, cell: null, say: '' }); };
+    G.tap = h => { const side = K.pos[h.i].f, now = Photo.cells(side, n).map(p => R.raw[p]).join(), k = big ? Math.max(0, R.grids.findIndex(g => [0, 1, 2, 3].some(t => Photo.turnGrid(g, t).join() === now))) : R.face.indexOf(side); again({ mode: 'fix', k, cell: null, say: '' }); };
     if (!pick) $('#n-side').onclick = () => { const y = (view.goal || view).yaw; view.goal = { yaw: Math.round((y + .52) / (Math.PI / 2)) * Math.PI / 2 - .52 - Math.PI / 2, pitch: (view.goal || view).pitch < 0 ? -.5 : .5 }; };
     if (!pick) $('#n-flip').onclick = () => { const v = view.goal || view; view.goal = { yaw: v.yaw, pitch: v.pitch < 0 ? .5 : -.5 }; };
   }
@@ -397,19 +404,19 @@ function photoScreen(P = { list: [], mode: 'take' }) {
 const inQuad = (q, s, t) => Photo.warp(q)(s, t);
 function thumb(c, s, grid) { // the read colours, or the photo itself until they are known
   c.width = c.height = 120; const x = c.getContext('2d'); if (!grid) { const w = s.big.width, h = s.big.height, X = s.quad.map(q => q[0] * w), Y = s.quad.map(q => q[1] * h), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), z = Math.min(w, h, Math.max(x1 - x0, y1 - y0) * 1.12), at = (a, b, m) => Math.max(0, Math.min(m - z, (a + b - z) / 2)); return x.drawImage(s.big, at(x0, x1, w), at(y0, y1, h), z, z, 0, 0, 120, 120); }
-  x.fillStyle = PLASTIC[BODY].seam; x.fillRect(0, 0, 120, 120); grid.forEach((f, k) => { x.fillStyle = tone(col[f]); x.fillRect(5 + k % 3 * 38, 5 + (k / 3 | 0) * 38, 34, 34); });
+  x.fillStyle = PLASTIC[BODY].seam; x.fillRect(0, 0, 120, 120); const n = Math.sqrt(grid.length), z = 114 / n, e = 12 / n; grid.forEach((f, k) => { x.fillStyle = tone(col[f]); x.fillRect(3 + e / 2 + k % n * z, 3 + e / 2 + (k / n | 0) * z, z - e, z - e); });
 }
 function adjust(cv, s, P, grid) { // the photo with the grid on it: drag corners, or tap a square once colours are known
-  let box, hold = -1; const X = s.quad.map(q => q[0]), Y = s.quad.map(q => q[1]), cut = (l, lo = Math.min(...l), hi = Math.max(...l), m = grid ? (hi - lo) * .22 : 1) => [Math.max(0, lo - m), Math.min(1, hi + m)], [x0, x1] = cut(X), [y0, y1] = cut(Y); // close up once the cube is found
+  let box, hold = -1; const n = P.n, X = s.quad.map(q => q[0]), Y = s.quad.map(q => q[1]), cut = (l, lo = Math.min(...l), hi = Math.max(...l), m = grid ? (hi - lo) * .22 : 1) => [Math.max(0, lo - m), Math.min(1, hi + m)], [x0, x1] = cut(X), [y0, y1] = cut(Y); // close up once the cube is found
   const x = cv.getContext('2d'), draw = () => {
     const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), w = s.big.width, h = s.big.height, W = w * (x1 - x0), H = h * (y1 - y0), z = Math.min((r.width - 24) / W, (r.height - 24) / H), left = (r.width - W * z) / 2, top = (r.height - H * z) / 2; cv.width = r.width * d; cv.height = r.height * d; x.setTransform(d, 0, 0, d, 0, 0); box = [left - x0 * w * z, top - y0 * h * z, w * z, h * z]; x.save(); x.beginPath(); x.rect(left, top, W * z, H * z); x.clip(); x.drawImage(s.big, ...box); x.restore();
     const P2 = (a, b) => { const q = inQuad(s.quad, a, b); return [box[0] + q[0] * box[2], box[1] + q[1] * box[3]]; };
-    for (const [c, l] of [['#1b1410', 7], ['#fff', 3]]) { x.strokeStyle = c; x.lineWidth = l; x.beginPath(); for (let i = 0; i < 4; i++) { x.moveTo(...P2(i / 3, 0)); x.lineTo(...P2(i / 3, 1)); x.moveTo(...P2(0, i / 3)); x.lineTo(...P2(1, i / 3)); } x.stroke(); }
-    if (grid) grid.forEach((f, k) => { const c = P2((k % 3 + .5) / 3, ((k / 3 | 0) + .5) / 3), e = P2((k % 3 + 1) / 3, ((k / 3 | 0) + .5) / 3), a = Math.hypot(e[0] - c[0], e[1] - c[1]) * .55; x.beginPath(); x.arc(...c, a, 0, 7); x.fillStyle = PAINT[col[f]]; x.fill(); x.lineWidth = P.cell === k ? 8 : 3; x.strokeStyle = P.cell === k ? '#ff2f7d' : '#1b1410'; x.stroke(); });
-    for (let i = 0; i < 4; i++) { const c = P2(...[[0, 0], [1, 0], [1, 1], [0, 1]][i]); x.beginPath(); x.arc(...c, 15, 0, 7); x.fillStyle = '#ff2f7d'; x.fill(); x.lineWidth = 4; x.strokeStyle = '#1b1410'; x.stroke(); }
+    for (const [c, l] of [['#1b1410', 7], ['#fff', 3]]) { x.strokeStyle = c; x.lineWidth = l; x.beginPath(); for (let i = 0; i <= n; i++) { x.moveTo(...P2(i / n, 0)); x.lineTo(...P2(i / n, 1)); x.moveTo(...P2(0, i / n)); x.lineTo(...P2(1, i / n)); } x.stroke(); }
+    if (grid) grid.forEach((f, k) => { const c = P2((k % n + .5) / n, ((k / n | 0) + .5) / n), e = P2((k % n + 1) / n, ((k / n | 0) + .5) / n), a = Math.hypot(e[0] - c[0], e[1] - c[1]) * .55; x.beginPath(); x.arc(...c, a, 0, 7); x.fillStyle = PAINT[col[f]]; x.fill(); x.lineWidth = P.cell === k ? 8 : 3; x.strokeStyle = P.cell === k ? '#ff2f7d' : '#1b1410'; x.stroke(); });
+    for (let i = 0; i < 4; i++) { const c = P2(...[[0, 0], [1, 0], [1, 1], [0, 1]][i]); x.beginPath(); x.arc(...c, grid && n > 3 ? 8 : 15, 0, 7); x.fillStyle = '#ff2f7d'; x.fill(); x.lineWidth = grid && n > 3 ? 2 : 4; x.strokeStyle = '#1b1410'; x.stroke(); }
   };
   const spot = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - box[0]) / box[2], (e.clientY - r.top - box[1]) / box[3]]; }, far = (a, b) => Math.hypot((a[0] - b[0]) * box[2], (a[1] - b[1]) * box[3]);
-  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); const p = spot(e); hold = s.quad.findIndex(q => far(q, p) < 34); if (grid) { let b = 1e9, k = 0; for (let i = 0; i < 9; i++) { const l = far(inQuad(s.quad, (i % 3 + .5) / 3, ((i / 3 | 0) + .5) / 3), p); if (l < b) { b = l; k = i; } } if (b < far(s.quad[0], s.quad[1]) / 4 && (hold < 0 || b < far(s.quad[hold], p))) { hold = -1; P.cell = k; draw(); } } };
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); const p = spot(e); hold = s.quad.findIndex(q => far(q, p) < 34); if (grid) { let b = 1e9, k = 0; for (let i = 0; i < n * n; i++) { const l = far(inQuad(s.quad, (i % n + .5) / n, ((i / n | 0) + .5) / n), p); if (l < b) { b = l; k = i; } } if (b < far(s.quad[0], s.quad[1]) * .75 / n && (hold < 0 || b < far(s.quad[hold], p))) { hold = -1; P.cell = k; draw(); } } };
   cv.onpointermove = e => { if (hold < 0) return; s.quad = s.quad.map((q, i) => i === hold ? spot(e).map(v => Math.max(0, Math.min(1, v))) : q); P.moved = true; draw(); }; cv.onpointerup = cv.onpointercancel = () => hold = -1;
   draw(); new ResizeObserver(() => cv.isConnected && draw()).observe(cv);
 }
@@ -440,7 +447,7 @@ const BUSY = "R U F' L D B' Rw U Lw' Fw R";
 function homeScreen() { // for everyone: pick a size, take a random cube or your own, then one guide
   const n = size, K = Cube.of(n), S = steps(n), old = saved(), first = s => fill(L(s.g)).split('.')[0] + '.', turns = n > 3 ? [...new Set(['R', 'Rw', ...n === 5 ? ['3R'] : [], ...n > 4 ? ['3Rw'] : [], ...n > 5 ? ['3R'] : [], 'L', 'Lw', 'U', 'Uw', 'D', 'F', 'x', 'y', 'z'])] : Object.keys(MOVES).filter(k => k[0] !== 'B');
   G = { id: 'home', idle: true, K, st: K.run(K.solved, n > 3 ? BUSY : "R U F' L D B'") };
-  app.innerHTML = `${tabs(0)}<section class="hero"><div><h1>${T('title')}</h1><p>${T('intro')}</p><div class="sizes" role="group" aria-label="${T('pickSize')}">${[3, 4, 5, 6].map(k => `<button data-n="${k}" aria-pressed="${k === n}">${grid(k)}${label(k)}</button>`).join('')}</div>${old ? `<button class="big" id="m-old">${ic('play')}${T('resume')} (${old.i} / ${old.tl.length})</button>` : ''}<button class="big${old ? ' up' : ''}" id="m-scr">${ic('mix')}${T('scr')}</button>${n > 3 ? '' : `<button class="big up" id="m-photo">${ic('cam')}${T('photo')}</button>`}</div><div class="cv"><canvas id="cv" role="img" aria-label="Rubik ${label(n)}"></canvas></div></section><section class="map">
+  app.innerHTML = `${tabs(0)}<section class="hero"><div><h1>${T('title')}</h1><p>${T('intro')}</p><div class="sizes" role="group" aria-label="${T('pickSize')}">${[3, 4, 5, 6].map(k => `<button data-n="${k}" aria-pressed="${k === n}">${grid(k)}${label(k)}</button>`).join('')}</div>${old ? `<button class="big" id="m-old">${ic('play')}${T('resume')} (${old.i} / ${old.tl.length})</button>` : ''}<button class="big${old ? ' up' : ''}" id="m-scr">${ic('mix')}${T('scr')}</button><button class="big up" id="m-photo">${ic('cam')}${T('photo')}</button></div><div class="cv"><canvas id="cv" role="img" aria-label="Rubik ${label(n)}"></canvas></div></section><section class="map">
   <details><summary>${T('how', { n: S.length })}</summary><ol class="how">${S.map((s, i) => `<li><canvas data-w="72"></canvas><span><b>${i + 1}. ${L(s.n)}</b><br>${first(s)}</span></li>`).join('')}</ol><ul>${UI.notes.map(t => `<li>${fill(L(t)).replace('{n}', TURNS[n])}</li>`).join('')}</ul><b>${T('letters')}</b><div class="lets">${turns.map(k => `<div>${pict(k, '', n)}<span><b>${k}</b><br>${L(moveText(k, n))}</span></div>`).join('')}</div></details></section>`;
   mount(); tabClicks(); $$('.how canvas').forEach((c, i) => picStage(c, i, K)); $('#m-old')?.addEventListener('click', () => go(slot(n))); $('#m-scr').onclick = scramble; $('#m-photo')?.addEventListener('click', () => go('photo'));
   $$('.sizes button').forEach(b => b.onclick = () => { const open = $('.map details').open; size = +b.dataset.n; store.set('size', size); wanted++; homeScreen(); $('.map details').open = open; $(`.sizes [data-n="${size}"]`).focus({ preventScroll: true }); });
@@ -456,7 +463,7 @@ function kidsScreen() {
 function head() {
   document.documentElement.lang = lang ? 'en' : 'vi'; const at = G?.id || 'home', home = at === 'home' || at === 'kids', kids = at === 'kids' || GAMES.includes(at);
   document.body.classList.toggle('kids', kids); $('meta[name=theme-color]').content = kids ? '#ffcf24' : '#eceff4';
-  const t = home ? '' : at === 'solve' ? T('solveN', { n: label(kub().n) }) : T(at === 'photo' ? 'photoS' : at);
+  const t = home ? '' : at === 'solve' ? T('solveN', { n: label(kub().n) }) : at === 'photo' ? T('photoS', { n: label(G.P.n) }) : T(at);
   const h = `${home ? '' : `<button class="i" id="t-home" aria-label="${T('home')}">${ic('home').replace('<svg', '<svg width="26"')}</button>`}<b>${t}</b><button class="col" id="t-col" aria-label="${T('myColors')}"><span class="sw"><i style="background:${PAINT[col.U]}"></i><i style="background:${PAINT[col.D]}"></i></span><span>${T('myColors')}</span></button><button class="i" id="t-snd" aria-label="${T('sound')}" aria-pressed="${sound}">${ic(sound ? 'on' : 'off').replace('<svg', '<svg width="26"')}</button><div class="seg"><button id="t-vi" aria-pressed="${!lang}" aria-label="Tiếng Việt">VI</button><button id="t-en" aria-pressed="${!!lang}" aria-label="English">EN</button></div>`;
   if (head.last === h) return; head.last = h; $('#top').innerHTML = h;
   $('#t-home')?.addEventListener('click', () => go(kids ? 'kids' : 'home')); $('#t-col').onclick = colorDialog; $('#t-snd').onclick = () => { sound = !sound; store.set('sound', sound); if (!sound) hush(); head(); };
