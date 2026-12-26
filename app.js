@@ -76,7 +76,7 @@ const rel = (s, id, K = kub(), lit) => { // the pieces a step is about; the othe
   const g = K.groups[c], has = f => g.some(i => K.pos[i].f === f); return ty === 'm' || s > 3 || (ty === 'e' && has('D')) || (s > 1 && ty === 'c' && has('D')) || (s > 2 && ty === 'e' && !has('U'));
 };
 const TOP = [...FIN, ...FIN, 'U', ...FIN, ...FIN, ...FIN, ...FIN, "U'"], PIC = [A('F F R R B B L L'), [], [], [], [...CYCLE, ...TOP, ...SUNE], CYCLE, TOP, []]; // how the cube looks when each step begins or ends
-const still = (cv, o, v = {}) => { const w = new View(cv, { flat: true, zoom: 1.12, ...v }); w.draw({ cube: K3, st: K3.solved, col, ...o }); };
+const still = (cv, o, v = {}) => { const w = new View(cv, { flat: true, zoom: 1.12, ...v }); w.draw({ cube: K3, st: K3.solved, col, ...o }); return w; };
 const BACK = { yaw: Math.PI - .52, pitch: -.5, dy: .02 }; // straight from behind: the three sides the first picture does not show
 const show = html => { dlg.innerHTML = `<button class="x" aria-label="${T('shut')}">${ic('x')}</button>${html}`; $('.x').onclick = () => dlg.close(); if (!dlg.open) dlg.showModal(); }; // every panel can be closed
 const picStage = (cv, i, K = K3) => { const j = K.n > 3 ? i - 4 : i; still(cv, { cube: K, st: K.run(K.solved, PIC[j] || (i ? [] : ['x', 'x'])), rel: id => rel(i, id, K) }, j > 0 && j < 3 ? { pitch: -.5, dy: .02 } : {}); };
@@ -418,7 +418,7 @@ function photoScreen(P = { list: [], mode: 'take', n: size }) {
       await Promise.race([album.busy, new Promise(ok => setTimeout(ok, 1500))]); // the photos are safe before the long work starts
       if (G?.P !== P) return; const all = P.list.map(s => [s, ...s.more || []]), sets = all.map(l => l.map(s => Photo.read(s.small, s.quad, n))), rest = () => new Promise(ok => setTimeout(ok)); let fits = big ? col : Photo.schemes(sets.map(l => l[0]), [col, ...PRE]); const r = big ? await Sides.read(n, sets, col, PRE, rest) : await Photo.cubes(sets, fits, rest, true); if (G?.P !== P) return; if (r.col) fits = r.col;
       const got = r.use.map((u, i) => sets[i][u]), sure = big ? Sides.sure(r) : Photo.sure(r), many = r.ties.length; if (sure) P.list = r.use.map((u, i) => ({ ...all[i][u], more: all[i].filter((_, k) => k !== u) }));
-      if (sure && many < 7) { col = fits; store.set('col', col); setBody(Photo.body(P.list, n)); store.set('body', BODY); head(); const res = { ...r, ok: many === 1, pick: many > 1 ? r.ties : null, grids: big ? r.grids : Photo.grids(r) }; again({ res, say: '' }); speak($('#p-say').textContent, true); if (res.ok) beep(523, 659, 784); return; }
+      if (sure && many < 7) { col = fits; store.set('col', col); if (BODY !== 'none') setBody(Photo.body(P.list, n)); store.set('body', BODY); head(); const res = { ...r, ok: many === 1, pick: many > 1 ? r.ties : null, grids: big ? r.grids : Photo.grids(r) }; again({ res, say: '' }); speak($('#p-say').textContent, true); if (res.ok) beep(523, 659, 784); return; }
       if (sure) { P.list = []; return next({ say: 'photoMore' }); } // hardly mixed: many cubes look the same in six photos
       const odd = big ? Sides.broken(n, r) : Photo.broken(r); P.fails = (P.fails || 0) + 1; if (odd || P.over || P.fails > 2 && r.cost > (big ? 1.7 * r.lab.length : 90) || P.fails > 4) { P.over = false; P.list = []; P.fails = 0; return next({ say: odd ? 'photoBroken' : 'photoStuck', redo: -1, tip: '' }); }
       const weak = r.blame.find(i => !P.list[i].firm) ?? r.weak, l = Photo.light(got[weak]); next({ redo: weak, mid: big ? null : fits[r.face[weak]], say: 'photoAgain', tip: l && 'tip' + l });
@@ -497,17 +497,24 @@ function adjust(cv, s, P, grid) { // the photo with the grid on it: drag corners
 
 /* ---------- colours of the cube ---------- */
 const PRE = [['yellow', 'white', 'orange', 'red'], ['yellow', 'black', 'orange', 'red'], ['white', 'black', 'red', 'orange'], ['white', 'yellow', 'red', 'orange']].map(([U, D, R, L]) => ({ U, D, F: 'green', B: 'blue', R, L }));
-function colorDialog() {
-  let face = 'U'; const same = (a, b) => [...FACES].every(f => a[f] === b[f]);
+function colorDialog(first) { // first: asked once, before anything else, so that every picture looks like the cube in their hands
+  let face = 'U'; const same = (a, b) => [...FACES].every(f => a[f] === b[f]); store.set('asked', true);
   const set = c => { col = c; store.set('col', col); draw(); refresh(); };
   const draw = () => {
-    show(`<h2>${T('myColors')}</h2><p>${T('colT')}</p><h3>${T('topbot')}</h3><div class="pre">${PRE.map((p, i) => `<button id="k-${i}" aria-pressed="${same(p, col)}"><canvas data-w="78"></canvas>${NAMES[p.U][lang]} / ${NAMES[p.D][lang]}</button>`).join('')}</div>
-    <button id="k-swap">${T('swap')}</button><h3>${T('body')}</h3><div class="pre two">${['black', 'white'].map(b => `<button data-b="${b}" aria-pressed="${b === BODY}"><canvas data-w="78"></canvas>${T(b === 'black' ? 'bodyB' : 'bodyW')}</button>`).join('')}</div><h3>${T('each')}</h3><div class="six">${[...'UDFBLR'].map(f => `<button data-f="${f}" aria-pressed="${f === face}"><i style="background:${PAINT[col[f]]}"></i>${L(UI.sides[f])}</button>`).join('')}</div><div class="pal nine">${Object.keys(PAINT).map(c => `<button data-c="${c}" aria-label="${NAMES[c][lang]}" style="background:${PAINT[c]}"></button>`).join('')}</div><div class="act end"><button class="big" id="k-ok">${T('close')}</button></div>`);
-    const K = G?.id === 'home' || G?.stages ? kub() : K3; $$('.pre canvas').forEach((c, i) => still(c, { cube: K, st: K.solved, ...PRE[i] ? { col: PRE[i] } : { body: c.parentNode.dataset.b } })); $$('[data-b]').forEach(b => b.onclick = () => { setBody(b.dataset.b); store.set('body', BODY); set(col); }); PRE.forEach((p, i) => $('#k-' + i).onclick = () => set({ ...p }));
+    const at = dlg.open && dlg.contains(document.activeElement) ? document.activeElement : null, focus = at?.id ? '#' + at.id : ['b', 'f', 'c'].filter(k => at?.dataset[k]).map(k => `button[data-${k}="${at.dataset[k]}"]`)[0], y = dlg.scrollTop;
+    show(`<h2>${T(first ? 'askT' : 'myColors')}</h2><p>${T(first ? 'askA' : 'colT')}</p><h3>${T('topbot')}</h3><div class="pre">${PRE.map((p, i) => `<button id="k-${i}" aria-pressed="${same(p, col)}"><canvas data-w="78"></canvas><span class="sw"><i style="background:${PAINT[p.U]}"></i><i style="background:${PAINT[p.D]}"></i></span><span><b>${NAMES[p.U][lang]} /</b> <b>${NAMES[p.D][lang]}</b></span></button>`).join('')}</div>
+    <h3>${T('body')}</h3><div class="pre three">${['black', 'white', 'none'].map(b => `<button data-b="${b}" aria-pressed="${b === BODY}"><canvas data-w="78"></canvas>${T({ black: 'bodyB', white: 'bodyW', none: 'bodyN' }[b])}</button>`).join('')}</div>
+    <h3>${T('each')}</h3><div class="both mark">${['lostF', 'lostK'].map(k => `<figure><canvas data-w="150" aria-hidden="true"></canvas><figcaption>${T(k)}</figcaption></figure>`).join('')}</div><div class="six">${[...'UDFBLR'].map(f => `<button data-f="${f}" aria-pressed="${f === face}"><i style="background:${PAINT[col[f]]}"></i>${L(UI.sides[f])}</button>`).join('')}</div><div class="pal nine">${Object.keys(PAINT).map(c => `<button data-c="${c}" aria-label="${NAMES[c][lang]}" aria-pressed="${c === col[face]}" style="background:${PAINT[c]}"></button>`).join('')}</div><button id="k-swap">${T('swap')}</button><div class="act end"><button class="big" id="k-ok">${T(first ? 'askOk' : 'close')}</button></div>`);
+    const K = ['home', 'free'].includes(G?.id) || G?.stages ? kub() : K3; $$('.pre canvas').forEach((c, i) => still(c, { cube: K, st: K.solved, ...PRE[i] ? { col: PRE[i] } : { body: c.parentNode.dataset.b } })); $$('[data-b]').forEach(b => b.onclick = () => { setBody(b.dataset.b); store.set('body', BODY); set(col); }); PRE.forEach((p, i) => $('#k-' + i).onclick = () => set({ ...p }));
+    $$('.mark canvas').forEach((c, i) => { // tap a side right on the cube
+      const w = still(c, { cube: K, st: K.solved }, i ? BACK : {}), N = NORMAL[face], a = N.findIndex(v => v), edge = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(p => { const v = [...p]; v.splice(a, 0, N[a]); return w.pt(v); });
+      if (w.hits.some(h => h.p.f === face)) for (const [k, s] of [[8, '#fff'], [4, '#cf1257']]) { w.poly(edge); w.x.lineJoin = 'round'; w.x.lineWidth = k; w.x.strokeStyle = s; w.x.stroke(); }
+      c.onclick = e => { const h = w.hit(e.offsetX, e.offsetY); if (h) { face = h.p.f; draw(); } };
+    });
     $('#k-swap').onclick = () => set({ ...col, U: col.D, D: col.U, R: col.L, L: col.R });
     $$('.six button').forEach(b => b.onclick = () => { face = b.dataset.f; draw(); });
     $$('.nine button').forEach(b => b.onclick = () => { const c = { ...col }, o = [...FACES].find(f => c[f] === b.dataset.c); if (o) c[o] = c[face]; c[face] = b.dataset.c; set(c); });
-    $('#k-ok').onclick = () => dlg.close();
+    $('#k-ok').onclick = () => { store.set('col', col); dlg.close(); }; if (focus) $(focus, dlg)?.focus({ preventScroll: true }); dlg.scrollTop = y;
   };
   draw();
 }
@@ -516,7 +523,7 @@ function colorDialog() {
 const tabs = k => `<nav class="tabs"><button data-t="home" aria-current="${!k}">${T('tabSolve')}</button><button data-t="kids" aria-current="${!!k}">${T('tabKids')}</button></nav>`;
 const tabClicks = () => $$('.tabs button').forEach(b => b.onclick = () => go(b.dataset.t));
 const saved = (n = size) => { const s = store.get(slot(n), null); return s?.tl?.length && s.st0?.length === 6 * n * n && s.i < s.tl.length && s.kind !== 'sync' ? s : null; };
-const grid = n => { const z = 28 / n; return `<svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="5" fill="#1b1410"/>${Array.from({ length: n * n }, (_, i) => `<rect x="${(1 + i % n * z + .7).toFixed(2)}" y="${(1 + (i / n | 0) * z + .7).toFixed(2)}" width="${(z - 1.4).toFixed(2)}" height="${(z - 1.4).toFixed(2)}" rx="1.2" fill="${PAINT[col['URFLDB'[(i * 5 + (i / n | 0) * 2) % 6]]]}"/>`).join('')}</svg>`; };
+const grid = n => { const z = 28 / n; return `<svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="5" fill="${PLASTIC[BODY].seam}"/>${Array.from({ length: n * n }, (_, i) => `<rect x="${(1 + i % n * z + .7).toFixed(2)}" y="${(1 + (i / n | 0) * z + .7).toFixed(2)}" width="${(z - 1.4).toFixed(2)}" height="${(z - 1.4).toFixed(2)}" rx="1.2" fill="${PAINT[col['URFLDB'[(i * 5 + (i / n | 0) * 2) % 6]]]}"/>`).join('')}</svg>`; };
 const BUSY = "R U F' L D B' Rw U Lw' Fw R";
 function homeScreen() { // for everyone: pick a size, take a random cube or your own, then one guide
   const n = size, K = Cube.of(n), S = steps(n), old = saved(), first = s => fill(L(s.g)).match(/^[^.。]+[.。]/)[0], turns = n > 3 ? [...new Set(['R', 'Rw', ...n === 5 ? ['3R'] : [], ...n > 4 ? ['3Rw'] : [], ...n > 5 ? ['3R'] : [], 'L', 'Lw', 'U', 'Uw', 'D', 'F', 'x', 'y', 'z'])] : Object.keys(MOVES).filter(k => k[0] !== 'B');
@@ -540,7 +547,7 @@ function head() {
   const t = home ? '' : at === 'solve' ? T('solveN', { n: label(kub().n) }) : at === 'photo' ? T('photoS', { n: label(G.P.n) }) : at === 'free' ? T('freeN', { n: label(kub().n) }) : T(at);
   const h = `${home ? '' : `<button class="i" id="t-home" aria-label="${T('home')}">${ic('home').replace('<svg', '<svg width="26"')}</button>`}<b${home ? ' class="brand"' : ''}>${home ? `${grid(3)}<span>${T('title')}</span>` : t}</b><button class="col" id="t-col" aria-label="${T('myColors')}"><span class="sw"><i style="background:${PAINT[col.U]}"></i><i style="background:${PAINT[col.D]}"></i></span><span>${T('myColors')}</span></button><button class="i" id="t-snd" aria-label="${T('sound')}" aria-pressed="${sound}">${ic(sound ? 'on' : 'off').replace('<svg', '<svg width="26"')}</button><button id="t-lang" aria-haspopup="dialog" aria-label="${T('lang')}: ${LANGS[lang].name}">${ic('globe')}<span>${LANGS[lang].short}</span></button>`;
   if (head.last === h) return; head.last = h; $('#top').innerHTML = h;
-  $('#t-home')?.addEventListener('click', () => go(kids ? 'kids' : 'home')); $('#t-col').onclick = colorDialog; $('#t-snd').onclick = () => { sound = !sound; store.set('sound', sound); if (!sound) hush(); head(); };
+  $('#t-home')?.addEventListener('click', () => go(kids ? 'kids' : 'home')); $('#t-col').onclick = () => colorDialog(); $('#t-snd').onclick = () => { sound = !sound; store.set('sound', sound); if (!sound) hush(); head(); };
   $('#t-lang').onclick = langDialog;
 }
 function langDialog() { // each language under its own name, so everyone finds theirs
@@ -569,5 +576,5 @@ if (/^https/.test(location.protocol) || location.search === '?sw') { navigator.s
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 if (sound) setTimeout(() => { load(code()).catch(() => { }); if (size > 3) load(code() + '-big').catch(() => { }); }, 900);
 self.__t = { get G() { return G; }, get anim() { return anim; }, start, advance, cur, photoScreen, get view() { return view; }, get col() { return col; } };
-route();
+route(); if (G.id === 'home' && !store.get('asked', false) && !store.get('col', null)) colorDialog(true);
 }
