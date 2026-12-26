@@ -6,9 +6,10 @@ final class ScreenTests: XCTestCase {
 
     override func setUp() { continueAfterFailure = true }
 
-    private func open(_ place: String? = nil, vietnamese: Bool = false) {
+    private func open(_ place: String? = nil, language: String = "en") {
         app = XCUIApplication()
-        app.launchArguments = vietnamese ? ["-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN"] : ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language]
+        app.launchEnvironment["RUBIK_LANGUAGE"] = "device" // as on a new device, not as the last test left it
         if let place { app.launchEnvironment["RUBIK_OPEN"] = place }
         app.launch()
         XCTAssertTrue(app.webViews.buttons.firstMatch.waitForExistence(timeout: 30))
@@ -26,33 +27,27 @@ final class ScreenTests: XCTestCase {
         add(shot)
     }
 
-    private func choose(_ language: String) {
-        let b = app.webViews.buttons[language]
-        if b.waitForExistence(timeout: 5) { b.tap() }
+    private func walk(_ language: String) {
+        let places: [(place: String?, seconds: TimeInterval)] = [(nil, 1.2), ("solve", 2), ("solve5", 8), ("free", 1.2), ("photo", 1.2), ("kids", 1.2), ("colors", 1.2)]
+        for (i, p) in places.enumerated() {
+            open(p.place, language: language)
+            picture("\(language)-\(i + 1)-\(p.place ?? "home")", after: p.seconds)
+        }
     }
 
-    private func walk(_ tag: String, vietnamese: Bool) {
-        open(vietnamese: vietnamese); choose(vietnamese ? "Tiếng Việt" : "English"); picture("\(tag)-1-home")
-        open("solve", vietnamese: vietnamese); picture("\(tag)-2-guide", after: 2)
-        open("solve5", vietnamese: vietnamese); picture("\(tag)-3-guide-5x5", after: 8)
-        open("free", vietnamese: vietnamese); picture("\(tag)-4-free-play")
-        open("photo", vietnamese: vietnamese); picture("\(tag)-5-photos")
-        open("kids", vietnamese: vietnamese); picture("\(tag)-6-kids")
-        open("colors", vietnamese: vietnamese); picture("\(tag)-7-kids-colours")
-    }
-
-    func testEveryScreenInEnglish() { walk("en", vietnamese: false) }
-    func testEveryScreenInVietnamese() { walk("vi", vietnamese: true) }
+    func testEveryScreenInEnglish() { walk("en") }
+    func testEveryScreenInVietnamese() { walk("vi") }
 
     func testSideways() {
         XCUIDevice.shared.orientation = .landscapeLeft
-        for (i, place) in [nil, "solve", "free", "photo", "kids"].enumerated() { open(place); picture("side-\(i + 1)-\(place ?? "home")", after: 2) }
+        let places: [String?] = [nil, "solve", "free", "photo", "kids"]
+        for (i, place) in places.enumerated() { open(place); picture("side-\(i + 1)-\(place ?? "home")", after: 2) }
         XCUIDevice.shared.orientation = .portrait
     }
 
     /// A real tap through: random cube, three turns, back home, continue where it was.
     func testGuideByTouch() {
-        open(); choose("English")
+        open()
         let start = button("Random cube").exists ? button("Random cube") : button("Continue")
         start.tap()
         let next = app.webViews.buttons["Turn"]
@@ -66,7 +61,7 @@ final class ScreenTests: XCTestCase {
 
     /// The system sheet for choosing or taking photos opens from the page.
     func testUploadOpensThePhotoSheet() {
-        open("photo"); choose("English")
+        open("photo")
         button("Upload photos").tap()
         picture("touch-3-upload-sheet", after: 3)
     }
@@ -74,7 +69,7 @@ final class ScreenTests: XCTestCase {
     /// The simulator has no camera: the app must say so in words, not hang.
     func testCameraButton() {
         addUIInterruptionMonitor(withDescription: "camera") { alert in alert.buttons.element(boundBy: 1).tap(); return true }
-        open("photo"); choose("English")
+        open("photo")
         button("Take photos").tap()
         picture("touch-4-camera", after: 3)
         app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()

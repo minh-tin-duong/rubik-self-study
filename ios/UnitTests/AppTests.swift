@@ -4,46 +4,13 @@ import XCTest
 
 /// Checks the web app inside the real app, on a real iPhone or iPad web engine.
 @MainActor
-final class AppTests: XCTestCase {
-    private var controller: WebViewController!
-    private var web: WKWebView { controller.webView }
-
-    override func setUp() async throws {
-        controller = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }.compactMap(find).first)
-        try await reload()
-    }
-
-    private func find(_ c: UIViewController) -> WebViewController? {
-        c as? WebViewController ?? c.children.lazy.compactMap(find).first
-    }
-
-    @discardableResult
-    private func js(_ code: String, _ args: [String: Any] = [:]) async throws -> Any? {
-        try await web.callAsyncJavaScript(code, arguments: args, contentWorld: .page)
-    }
-
-    private func until(_ what: String, _ seconds: Double = 20, file: StaticString = #filePath, line: UInt = #line) async throws {
-        let end = Date().addingTimeInterval(seconds)
-        while Date() < end {
-            if try await js("return !!(\(what))") as? Bool == true { return }
-            try await Task.sleep(for: .milliseconds(100))
-        }
-        XCTFail("never became true: \(what)", file: file, line: line)
-    }
-
-    private func reload() async throws {
-        try? await js("self.__t = null")
-        web.load(URLRequest(url: WebFiles.start))
-        try await Task.sleep(for: .milliseconds(300))
-        let end = Date().addingTimeInterval(20)
-        while Date() < end, (try? await js("return !!self.__t && !!document.querySelector('#top button')") as? Bool) != true { try await Task.sleep(for: .milliseconds(100)) }
-    }
-
+final class AppTests: PageTestCase {
     func testPageHasEverythingItNeeds() async throws {
-        let facts = try XCTUnwrap(try await js("""
+        let found = try await js("""
         const db = await new Promise(ok => { const q = indexedDB.open('probe', 1); q.onsuccess = () => ok(true); q.onerror = () => ok(false); });
         return { address: location.origin, secure: isSecureContext, camera: !!navigator.mediaDevices?.getUserMedia, db, vibrate: navigator.vibrate(5), fonts: (await document.fonts.load('700 20px "Be Vietnam Pro"')).length };
-        """) as? [String: Any])
+        """)
+        let facts = try XCTUnwrap(found as? [String: Any])
         XCTAssertEqual(facts["address"] as? String, "rubik://app")
         XCTAssertEqual(facts["secure"] as? Bool, true)
         XCTAssertEqual(facts["camera"] as? Bool, true, "taking photos inside the app")

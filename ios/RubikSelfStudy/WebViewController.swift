@@ -60,6 +60,9 @@ final class WebViewController: UIViewController {
     /// The first time, the app speaks the language of the device: Vietnamese, or English for everyone else.
     private var firstRun: String {
         let vietnamese = Locale.preferredLanguages.first?.hasPrefix("vi") == true
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["RUBIK_LANGUAGE"] == "device" { return "localStorage.setItem('rubik-kids-lang', '\(vietnamese ? 0 : 1)');" }
+        #endif
         return "if (localStorage.getItem('rubik-kids-lang') === null) localStorage.setItem('rubik-kids-lang', '\(vietnamese ? 0 : 1)');"
     }
 
