@@ -389,14 +389,14 @@ const Photo = {
   // mix is tried when the first one is not sure, and a sure cube must not be contradicted by any other mix.
   async cubes(groups, col, rest = () => {}, any = false, most = 6) {
     const named = (r, c) => { const n = Photo.naming(r, r.use.map((u, i) => groups[i][u]), c); return { ...r, col: n.by > 8 ? n.col : c }; };
-    let use = groups.map(() => 0), first = null, win = null; const tried = new Set(), extra = groups.some(g => g.length > 1), alike = (a, b) => a.ties.some(x => b.ties.some(y => x.join() === y.join()));
+    let use = groups.map(() => 0), first = null, win = null; const end = performance.now() + 8000, late = () => !win && performance.now() > end, tried = new Set(), extra = groups.some(g => g.length > 1), alike = (a, b) => a.ties.some(x => b.ties.some(y => x.join() === y.join()));
     for (let n = 0; n < most; n++) {
       tried.add(use.join()); const r = Photo.cube(groups.map((g, i) => g[use[i]]), col); if (r) { r.use = use; first ||= r; }
       if (r && Photo.sure(r)) { if (win && !alike(win, r)) return { ...first, gap: 0 }; const again = !!win; win ||= r; if (again) return named(win, col); }
       if (!extra) break; const w = (r || first)?.weak ?? 0, step = i => use.map((u, k) => k === i ? (u + 1) % groups[k].length : u); // next mix: every second photo, then the doubtful side, then any side
-      const go = [groups.map(g => Math.min(1, g.length - 1)), step(w), ...groups.map((_, i) => step(i))].find(u => !tried.has(u.join())); if (!go || win && n > 1) break; use = go; await rest();
+      const go = [groups.map(g => Math.min(1, g.length - 1)), step(w), ...groups.map((_, i) => step(i))].find(u => !tried.has(u.join())); if (!go || win && n > 1 || late()) break; use = go; await rest(); // photos that fit no cube: ask again after a few seconds rather than try every mix
     }
-    if (!win && any && first) { // not this arrangement of colours? See if exactly one other fits for certain
+    if (!win && any && first && !late()) { // not this arrangement of colours? See if exactly one other fits for certain
       const base = first.cost, fit = []; for (const o of Photo.others(first, col).slice(0, 3)) { if (o.cost > base * .7) break; await rest(); const r = Photo.cube(groups.map(g => g[0]), o.col); if (r && Photo.sure(r)) fit.push(named({ ...r, use: groups.map(() => 0) }, o.col)); } const lap = r => Photo.lap(r.col) + Photo.grids(r).map(g => g.map(f => r.col[f]).join()).join(); if (fit.length && fit.every(r => lap(r) === lap(fit[0]))) return fit[0];
     }
     return win ? named(win, col) : first;
