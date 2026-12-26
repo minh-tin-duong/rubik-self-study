@@ -14,9 +14,12 @@
   addEventListener('hashchange', () => { if (location.hash.startsWith('#open=')) { document.querySelector('dialog[open]')?.close(); place(); } }); // before the app looks at the address
   place();
 
-  // Someone who turns a real cube along with the guide does not touch the screen for minutes, so it must not go dark.
-  const awake = () => send({ do: 'awake', on: /^#solve/.test(location.hash) });
+  // Someone who turns a real cube along with the guide does not touch the screen for minutes, nor does someone whose solve is timed, so it must not go dark.
+  const awake = () => send({ do: 'awake', on: /^#(solve|timer)/.test(location.hash) });
   addEventListener('hashchange', awake); awake();
+
+  // The cube, the best times and the settings stay when the device runs short of space.
+  navigator.storage?.persist?.().catch(() => { });
 
   // The camera was refused earlier: the app offers the way to Settings.
   const media = navigator.mediaDevices, ask = media?.getUserMedia?.bind(media);

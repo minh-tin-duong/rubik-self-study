@@ -4,7 +4,8 @@ set -eu
 from="$SRCROOT/.."; to="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Web"
 rm -rf "$to"; mkdir -p "$to"
 cd "$from"
-cp index.html style.css cube.js solver.js big.js worker.js view.js photo.js photobig.js text.js app.js manifest.webmanifest icon-180.png icon-192.png "$to/"
+cp index.html ./*.js ./*.css manifest.webmanifest icon-180.png icon-192.png "$to/"
+rm -f "$to/sw.js" # keeps an offline copy for browsers; here all files are in the app
 cp -R fonts voice "$to/"
 rm -f "$to/voice/README.md"
 xattr -cr "$to" # files from Google Drive carry tags that code signing refuses

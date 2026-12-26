@@ -8,9 +8,12 @@ final class AppTests: PageTestCase {
     func testPageHasEverythingItNeeds() async throws {
         let found = try await js("""
         const db = await new Promise(ok => { const q = indexedDB.open('probe', 1); q.onsuccess = () => ok(true); q.onerror = () => ok(false); });
-        return { address: location.origin, secure: isSecureContext, camera: !!navigator.mediaDevices?.getUserMedia, db, vibrate: navigator.vibrate(5), fonts: (await document.fonts.load('700 20px "Be Vietnam Pro"')).length };
+        const missing = [];
+        for (const e of document.querySelectorAll('script[src],link[href]')) if (!await fetch(e.src || e.href).then(r => r.ok, () => false)) missing.push(e.src || e.href);
+        return { missing, address: location.origin, secure: isSecureContext, camera: !!navigator.mediaDevices?.getUserMedia, db, vibrate: navigator.vibrate(5), fonts: (await document.fonts.load('700 20px "Be Vietnam Pro"')).length };
         """)
         let facts = try XCTUnwrap(found as? [String: Any])
+        XCTAssertEqual(facts["missing"] as? [String], [], "copy-web.sh must bring every file of the page")
         XCTAssertEqual(facts["address"] as? String, "rubik://app")
         XCTAssertEqual(facts["secure"] as? Bool, true)
         XCTAssertEqual(facts["camera"] as? Bool, true, "taking photos inside the app")
