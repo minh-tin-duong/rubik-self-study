@@ -212,11 +212,11 @@ const Photo = {
   apart(a, b) {
     const lin = c => c.map(v => (v /= 255) > .04045 ? ((v + .055) / 1.055) ** 2.4 : v / 12.92), back = v => Photo.lab(v.map(x => 255 * (x <= .0031308 ? 12.92 * x : 1.055 * Math.min(1, x) ** (1 / 2.4) - .055))), A = a.map(lin), B = b.map(lin), L = a.map(Photo.lab), plain = L.every(c => Photo.dist(c, L[4]) < 20); // one colour all over: red in one light can pass for orange in another
     return Math.min(...[0, 1, 2, 3].map(k => {
-      const t = Photo.turnGrid([0, 1, 2, 3, 4, 5, 6, 7, 8], k), g = [0, 1, 2].map(c => A.map((x, i) => Math.log((x[c] + .004) / (B[t[i]][c] + .004))).sort((x, y) => x - y)[4]); const tint = (Math.max(...g) - Math.min(...g)) / (plain ? .35 : .5);
+      const t = Photo.turnGrid([0, 1, 2, 3, 4, 5, 6, 7, 8], k), g = [0, 1, 2].map(c => A.map((x, i) => Math.log((x[c] + .004) / (B[t[i]][c] + .004))).sort((x, y) => x - y)[4]); const tint = (Math.max(...g) - Math.min(...g)) / (plain ? .23 : .5);
       const far = t.map((j, i) => Photo.dist(back(A[i].map((v, c) => v * Math.exp(-g[c] / 2))), back(B[j].map((v, c) => v * Math.exp(g[c] / 2))))); return Math.max(tint, Math.max(...far) / 20, far.reduce((s, v) => s + v) / 9 / 12);
     }));
   },
-  same: (a, b) => Photo.apart(a, b) < 1,
+  same: (a, b) => Photo.apart(a, b) < 1.5,
   // --- from six readings to a cube ---
   cells: f => { const N = NORMAL[f], up = f === 'U' ? [0, 0, -1] : f === 'D' ? [0, 0, 1] : [0, 1, 0], rt = [up[1] * N[2] - up[2] * N[1], up[2] * N[0] - up[0] * N[2], up[0] * N[1] - up[1] * N[0]], o = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o.push(K3.idx[[0, 1, 2].map(k => 2 * (N[k] + rt[k] * (c - 1) + up[k] * (1 - r)) + 0) + f]); return o; },
   turnGrid: (g, k) => { for (; k > 0; k--) g = [6, 3, 0, 7, 4, 1, 8, 5, 2].map(i => g[i]); return g; },
@@ -319,6 +319,64 @@ const Photo = {
   schemes(photos, list) { const mids = photos.map(p => Photo.lab(p[4])); let best = null; for (const col of list) { const want = Object.fromEntries([...FACES].map(f => [f, Photo.lab([1, 3, 5].map(i => parseInt(PAINT[col[f]].slice(i, i + 2), 16)))])), far = Photo.sides(mids, want)[0].cost; if (!best || far < best.far - 1) best = { far, col }; } return best.col; },
   // sure: the next best cube fits the photos far worse, and every square is plain to see (or a shiny few are, with room to spare)
   sure: r => (r.gap >= 16 && !r.doubt || r.gap >= 28 && r.doubt < 4) && r.cost < 130,
+  // is the plastic black or white? The seams between the squares are darker than nearly every square, or lighter
+  body(list) {
+    const lum = (s, p) => { const { data, width: w, height: h } = s.small, i = (Math.min(h - 1, Math.max(0, p[1] * h | 0)) * w + Math.min(w - 1, Math.max(0, p[0] * w | 0))) * 4; return .3 * data[i] + .6 * data[i + 1] + .1 * data[i + 2]; }; let light = 0, all = 0;
+    for (const s of list) {
+      const at = Photo.warp(s.quad), seam = []; for (const l of [1 / 3, 2 / 3]) for (let t = .06; t < 1; t += .04) { if (Math.abs(t * 3 % 1) < .12 || t * 3 % 1 > .88) continue; seam.push(lum(s, at(l, t)), lum(s, at(t, l))); }
+      const m = seam.sort((a, b) => a - b)[seam.length >> 1]; for (let k = 0; k < 9; k++) { all++; if (lum(s, at((k % 3 + .5) / 3, ((k / 3 | 0) + .3) / 3)) < m - 12) light++; }
+    }
+    return light > all * .5 ? 'white' : 'black';
+  },
+  // the names that fit the six shades best, with pink or purple in place of one of them if need be, and by how much they beat the names in
+  // use. The right pieces can come with wrong names when a cube has its colours in an order, or in shades, that are not
+  // in the list. One light falls on all six, so a set of names is judged after taking out one tint; a strong tint, and
+  // the rare pink and purple, need a clearly better fit
+  naming(r, got, col) {
+    const grids = Photo.grids(r), F = [...FACES], mid = l => l.sort((a, b) => a - b)[l.length >> 1], m = F.map(f => { const l = grids.flatMap((g, i) => g.flatMap((x, k) => x === f ? [Photo.logs(got[i][k])] : [])); return [0, 1, 2].map(k => mid(l.map(v => v[k]))); });
+    const all = Object.keys(PAINT), rgb = all.map(c => [1, 3, 5].map(i => parseInt(PAINT[c].slice(i, i + 2), 16))), ink = rgb.map(Photo.logs), lab = rgb.map(Photo.lab), rare = all.map(c => c === 'pink' || c === 'purple' ? 45 : 0);
+    const cost = (set, stop) => { // set: six paints. The best way to give them to the six sides
+      const off = [0, 1, 2].map(k => F.reduce((s, _, i) => s + m[i][k] - ink[set[i]][k], 0) / 6), avg = (off[0] + off[1] + off[2]) / 3, tint = off.reduce((s, v) => s + Math.abs(v - avg), 0) * 12, far = m.map(v => { const c = Photo.lab(Photo.unlog(v.map((x, k) => x - off[k]))); return set.map(j => Photo.dist(c, lab[j]) + rare[j]); });
+      let best = stop, way = null; const go = (l, c) => { if (c >= best) return; if (l.length === 6) { best = c; way = l.map(i => set[i]); return; } for (let j = 0; j < 6; j++) if (!l.includes(j)) go([...l, j], c + far[l.length][j]); }; go([], tint); return { best, way, now: tint + far.reduce((s, v, i) => s + v[i], 0) };
+    };
+    const now = cost(F.map(f => all.indexOf(col[f])), 1e9).now; let best = 1e9, way; const use = F.map(f => all.indexOf(col[f])), [w, b, ...rares] = ['white', 'black', 'pink', 'purple'].map(c => all.indexOf(c)), put = (set, a, c) => set.map(v => v === a ? c : v), sets = [use];
+    if (!use.includes(w) || !use.includes(b)) sets.push(use.includes(w) ? put(use, w, b) : put(use, b, w)); // a white side in poor light can pass for a black one at first
+    for (const set of [...sets]) for (const c of rares) if (!set.includes(c)) for (const u of set) if (u !== w && u !== b) sets.push(put(set, u, c));
+    for (const set of sets) { const c = cost(set, best); if (c.way) ({ best, way } = c); }
+    return { by: now - best, col: Object.fromEntries(F.map((f, i) => [f, all[way[i]]])) };
+  },
+  // the same six colours can sit on a cube in 30 ways. The costs of a first try show which of them could be this cube
+  others(r, col) {
+    const names = [...FACES].map(f => col[f]), out = [], done = new Set([Photo.lap(col)]);
+    const go = (left, face) => { if (!left.length) { const c = Object.fromEntries([...FACES].map((f, i) => [f, face[i]])), k = Photo.lap(c); if (done.has(k)) return; done.add(k); const at = [...FACES].map(f => names.indexOf(c[f])), C = at.map((o, f) => r.D[o].map((d, k) => at.map((p, j) => k === 4 ? (j === f ? 0 : 60) : Math.min(20, d[p] / 2)))), x = Photo.decode(C, 0, 4); if (x) out.push({ col: c, cost: x.cost }); return; } left.forEach((c, i) => go(left.filter((_, j) => j !== i), [...face, c])); };
+    go(names, []); return out.sort((a, b) => a.cost - b.cost);
+  },
+  lap: col => Photo.held().map(m => [...FACES].map(f => col[m[f]]).join()).sort()[0], // the arrangement, whichever way the cube is held
+  held: () => Photo._held ||= K3.rots.map(st => { const m = {}; K3.pos.forEach((p, i) => { if (p.type === 'm') m[p.f] = K3.color(st, i); }); return m; }),
+  logs: c => c.slice(0, 3).map(v => Math.log(((v /= 255) > .04045 ? ((v + .055) / 1.055) ** 2.4 : v / 12.92) + .003)),
+  unlog: v => v.map(x => { const y = Math.max(0, Math.exp(x) - .003); return 255 * (y <= .0031308 ? 12.92 * y : 1.055 * Math.min(1, y) ** (1 / 2.4) - .055); }),
+  // groups: six sides, each with one or more readings of it, the newest first. Extra photos are used twice: another
+  // mix is tried when the first one is not sure, and a sure cube must not be contradicted by any other mix.
+  async cubes(groups, col, rest = () => {}, any = false, most = 6) {
+    const named = (r, c) => { const n = Photo.naming(r, r.use.map((u, i) => groups[i][u]), c); return { ...r, col: n.by > 25 ? n.col : c }; };
+    let use = groups.map(() => 0), first = null, win = null; const tried = new Set(), extra = groups.some(g => g.length > 1), alike = (a, b) => a.ties.some(x => b.ties.some(y => x.join() === y.join()));
+    for (let n = 0; n < most; n++) {
+      tried.add(use.join()); const r = Photo.cube(groups.map((g, i) => g[use[i]]), col); if (r) { r.use = use; first ||= r; }
+      if (r && Photo.sure(r)) { if (win && !alike(win, r)) return { ...first, gap: 0 }; const again = !!win; win ||= r; if (again) return named(win, col); }
+      if (!extra) break; const w = (r || first)?.weak ?? 0, step = i => use.map((u, k) => k === i ? (u + 1) % groups[k].length : u); // next mix: every second photo, then the doubtful side, then any side
+      const go = [groups.map(g => Math.min(1, g.length - 1)), step(w), ...groups.map((_, i) => step(i))].find(u => !tried.has(u.join())); if (!go || win && n > 1) break; use = go; await rest();
+    }
+    if (!win && any && first) { // not this arrangement of colours? See if exactly one other fits for certain
+      const base = first.cost, fit = []; for (const o of Photo.others(first, col).slice(0, 3)) { if (o.cost > base * .7) break; await rest(); const r = Photo.cube(groups.map(g => g[0]), o.col); if (r && Photo.sure(r)) fit.push(named({ ...r, use: groups.map(() => 0) }, o.col)); } const lap = r => Photo.lap(r.col) + Photo.grids(r).map(g => g.map(f => r.col[f]).join()).join(); if (fit.length && fit.every(r => lap(r) === lap(fit[0]))) return fit[0];
+    }
+    return win ? named(win, col) : first;
+  },
+  // colours of the sides not seen yet; only those that hold for every likely way to name the ones we have
+  missing(photos, list) {
+    const mids = photos.map(p => Photo.lab(p[4])), ways = list.flatMap(col => { const want = Photo.wants(col); return Photo.sides(mids, Object.fromEntries([...FACES].map(f => [f, Photo.lab(want[f])]))).slice(0, 40).map(w => ({ cost: w.cost, gone: [...FACES].filter(f => !w.m.includes(f)).map(f => col[f]) })); }).sort((a, b) => a.cost - b.cost);
+    return ways[0].gone.filter(c => ways.every(w => w.cost > ways[0].cost + 30 || w.gone.includes(c)));
+  },
+  wants: col => Object.fromEntries([...FACES].map(f => [f, [1, 3, 5].map(i => parseInt(PAINT[col[f]].slice(i, i + 2), 16))])),
   // six grids of side letters, after a square was put right by hand: a real cube, or null
   check(grids, face) {
     const r = Photo.decode([...FACES].map(f => grids[face.indexOf(f)].map(c => [...FACES].map(x => x === c ? 0 : 9))), 1); return r && r.cost === 0 ? r : null;

@@ -1,4 +1,4 @@
-// Beginner 3x3 solver that only uses the turns a child is taught.
+// Beginner 3x3 solver that only uses the few turns the guide teaches.
 // The cube is always held yellow centre up, white centre down. Every plan is a list of
 // chunks {k: kind, m: [quarter-turn tokens]}; kinds pick the sentence the guide says.
 const K3 = Cube.of(3);
@@ -120,21 +120,6 @@ function planStage(i, st) {
   }
   return out;
 }
-const stageOf = st => { for (let i = 7; i >= 0; i--) if (GOAL[i](st)) return i + 1; return 0; }; // stages already done
 function solveAll(st) { const all = []; for (let i = 0; i < 8; i++) { const p = planStage(i, st); if (!p) return null; all.push(p); st = K3.run(st, flat(p)); } return all; }
 const pick = a => a[Math.random() * a.length | 0];
 function mix(len, faces = 'RLUDF') { const o = []; while (o.length < len) { const t = pick(faces) + pick(['', "'"]); if (o.length && o.at(-1)[0] === t[0]) continue; o.push(t); } return o; }
-// A start where stages before i are done and stage i is not.
-function startFor(i) {
-  const gen = [null, null, [MAGIC, [...MAGIC, ...MAGIC, ...MAGIC], A("L' U' L U")], [TO_RIGHT, TO_LEFT], [CROSS, SUNE, TO_RIGHT.concat(TO_RIGHT)], [SUNE], [CYCLE], null];
-  for (;;) {
-    let s = K3.solved;
-    if (i === 0) s = K3.run(s, mix(10));
-    else if (i === 1) { s = K3.run(s, mix(10)); const p = planStage(0, s); s = K3.run(s, flat(p)); }
-    else if (i === 7) { // twist corners only: a clean finish undone
-      const c = [2, 4]; let m = []; const turns = [pick(c), 0, 0, 0]; const j = 1 + (Math.random() * 3 | 0); turns[j] = 6 - turns[0];
-      turns.forEach(k => { for (let r = 0; r < k; r++) m = m.concat(FIN); m.push('U'); }); s = K3.run(s, m);
-    } else for (let k = 0; k < 7; k++) s = K3.run(s, [...pick(TURN.y), ...pick(TURN.U), ...pick(gen[i])]);
-    if (stageOf(s) === i && (i !== 5 || flat(STEP[5](s)).length > 7)) return s;
-  }
-}
