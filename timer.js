@@ -29,9 +29,12 @@ function Timer(e) { // e: the parts of the app that this screen uses
   const { $, $$, app, dlg, T, ic, store, show, still, label } = e, HOLD = 300, LEAST = 1500, LOOK = 15000, FAST = '#1553d6', MEAN = '#7d8696';
   let kind = store.get('timeKind', 0) ? 1 : 0, look = store.get('timeLook', false), st = 'idle', t0 = 0, seen = 0, wait = 0, raf = 0, lock = null, scr = {}, last = null, gone = null, note = '', quiet = 0, beeps = 0;
   const key = n => 'times' + n, load = n => { const l = store.get(key(n), []); return Array.isArray(l) ? l : []; }, mine = () => load(e.size).filter(s => s[4] === kind);
-  const best = () => Math.min(Times.best(mine()), kind && store.get('best' + e.size, 0) || Infinity), same = (a, b) => a[2] === b[2] && a[0] === b[0] && a[4] === b[4];
+  const best = () => { const l = mine(); return Math.min(Times.best(l), kind && l.length && store.get('best' + e.size, 0) || Infinity); }, same = (a, b) => a[2] === b[2] && a[0] === b[0] && a[4] === b[4];
   const add = (n, s) => { const l = load(n); l.push(s); l.sort((a, b) => a[2] - b[2]); store.set(key(n), Times.trim(l)); navigator.storage?.persist?.().catch(() => { }); }; // asks the browser not to clear the times
   const change = (n, s, f) => store.set(key(n), load(n).flatMap(x => same(x, s) ? f(x) : [x]));
+  const record = (n, s, back) => { // free play shows its own best time: a deleted time must not stay the best, and one brought back counts again
+    if (s[4] !== 1) return; const was = store.get('best' + n, 0), top = Times.best(load(n).filter(x => x[4] === 1)); if (back ? !was || s[0] < was : Math.floor(was / 10) * 10 === s[0]) store.set('best' + n, top === Infinity ? 0 : top);
+  };
   const date = (d, long) => new Intl.DateTimeFormat(document.documentElement.lang, long ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short' }).format(d);
   const scramble = fresh => { const n = e.size; return fresh || !scr[n] ? scr[n] = Cube.of(n).scramble(e.full[n]) : scr[n]; };
 
@@ -101,7 +104,7 @@ function Timer(e) { // e: the parts of the app that this screen uses
     const n = e.size; let left = 300, any = false; show(`<h2>${T('tmAll')}</h2><p>${label(n)} · ${T(kind ? 'tmScreen' : 'tmReal')}</p>${kind ? '' : `<p>${T('tmPen')}</p>`}<div class="tm-list">${Times.days(mine()).reverse().map(d => { const rows = d.list.slice().reverse().slice(0, Math.max(0, left)); left -= rows.length; return `<h3><b>${date(d.day, 1)}</b><span>${T('tmBestD')} ${Times.text(d.best)} · ${T('tmAvg')} ${Times.text(d.avg, 1)}</span></h3>${rows.map(s => `<details data-at="${s[2]}" data-ms="${s[0]}"><summary></summary></details>`).join('')}`; }).join('')}</div>`);
     $$('.tm-list details').forEach(d => { let s = mine().find(x => x[2] === +d.dataset.at && x[0] === +d.dataset.ms), off = false; const draw = () => { const top = Times.of(s) === best();
         d.innerHTML = `<summary><b${off ? ' class="off"' : ''}>${Times.text(Times.of(s))}${s[1] === 1 ? ' <small>+2</small>' : ''}</b>${top && !off ? `<em>${T('best')}</em>` : ''}<span>${new Intl.DateTimeFormat(document.documentElement.lang, { hour: 'numeric', minute: '2-digit' }).format(s[2])}</span></summary>${s[3] ? `<p class="tm-letters">${s[3]}</p>` : ''}<div class="tm-fix">${off ? `<button data-a="undo">${T('tmUndo')}</button>` : `${kind ? '' : `<button data-a="1" aria-pressed="${s[1] === 1}">+2</button><button data-a="2" aria-pressed="${s[1] === 2}">DNF</button>`}<button data-a="del">${T('tmDel')}</button>`}</div>`;
-        d.querySelectorAll('.tm-fix button').forEach(b => b.onclick = () => { const k = b.dataset.a; any = true; if (k === 'undo') { add(n, s); off = false; } else if (k === 'del') { change(n, s, () => []); off = true; } else { const p = s[1] === +k ? 0 : +k; change(n, s, x => [[x[0], p, ...x.slice(2)]]); s = [s[0], p, ...s.slice(2)]; } draw(); }); }; draw(); });
+        d.querySelectorAll('.tm-fix button').forEach(b => b.onclick = () => { const k = b.dataset.a; any = true; if (k === 'undo') { add(n, s); record(n, s, true); off = false; } else if (k === 'del') { change(n, s, () => []); record(n, s); off = true; } else { const p = s[1] === +k ? 0 : +k; change(n, s, x => [[x[0], p, ...x.slice(2)]]); s = [s[0], p, ...s.slice(2)]; } draw(); }); }; draw(); });
     dlg.addEventListener('close', () => { if (!any) return; if (last) last = mine().find(x => x[2] === last[2]) || null; face(); figures(); }, { once: true });
   }
 
