@@ -73,10 +73,10 @@ final class AppTests: PageTestCase {
         for (const [i, p] of photos.entries()) box.items.add(new File([Uint8Array.from(atob(p), c => c.charCodeAt(0))], i + '.jpg', { type: 'image/jpeg' }));
         const input = document.querySelector('#n-file'); input.files = box.files; input.dispatchEvent(new Event('change'));
         """, ["photos": photos])
-        do { try await until("__t.G.P?.res?.ok", 240) } catch { // about 8 s on a free Mac
+        try await until("__t.G.P?.res?.ok", 240) // about 8 s on a free Mac
+        if try await js("return !!__t.G.P?.res?.ok") as? Bool != true {
             let at = try await js("const P = __t.G.P; return JSON.stringify({ say: document.querySelector('#p-say')?.textContent, mode: P?.mode, photos: P?.list.length, res: !!P?.res, id: __t.G.id, hidden: document.hidden })") as? String
-            print("PHOTOS stopped at", at ?? "nothing")
-            throw error
+            XCTFail("the photos stopped at \(at ?? "nothing")")
         }
         // The photographed cube may be held another way round, so compare the sides as sorted lists of colours.
         let same = try await js("""
