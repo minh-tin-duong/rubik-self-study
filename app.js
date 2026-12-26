@@ -46,7 +46,7 @@ const hush = () => { queued = null; ends = 0; stopSound(); if (said) { clearTime
 function beep(...notes) { if (!sound || !touched) return; try { audio(); notes.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .11; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .22); }); } catch { } }
 
 /* ---------- small pictures ---------- */
-const IC = { mix: '<path d="M3 7h4c5 0 5 10 10 10h4M18 14l3 3-3 3M3 17h4c1.5 0 2.5-1 3.3-2.3M13.5 9.5C14.4 8 15.5 7 17 7h4M18 4l3 3-3 3"/>', cam: '<path d="M4 8h4l1.5-3h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3.3"/>', up: '<path d="M12 16V5M7 10l5-5 5 5M4 19h16"/>', home: '<path d="M3 12 12 4l9 8M6 10v10h12V10"/>', on: '<path d="M4 9v6h4l5 4V5L8 9zM16 9q2 3 0 6M19 6q4 6 0 12"/>', off: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>', back: '<path d="M10 5 3 12l7 7M4 12h17"/>', again: '<path d="M19 12a7 7 0 1 1-2-5M18 2v6h-6"/>', play: '<path d="M7 4v16l13-8z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="5"/>', speed: '<path d="M4 17a9 9 0 1 1 16 0M12 15l4-6"/>', arrow: '<path d="M4 18Q5 7 18 7M13 2l6 5-6 5"/>', bulb: '<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0l-1 2H9z"/>' };
+const IC = { x: '<path d="M6 6l12 12M18 6 6 18"/>', mix: '<path d="M3 7h4c5 0 5 10 10 10h4M18 14l3 3-3 3M3 17h4c1.5 0 2.5-1 3.3-2.3M13.5 9.5C14.4 8 15.5 7 17 7h4M18 4l3 3-3 3"/>', cam: '<path d="M4 8h4l1.5-3h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3.3"/>', up: '<path d="M12 16V5M7 10l5-5 5 5M4 19h16"/>', home: '<path d="M3 12 12 4l9 8M6 10v10h12V10"/>', on: '<path d="M4 9v6h4l5 4V5L8 9zM16 9q2 3 0 6M19 6q4 6 0 12"/>', off: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>', back: '<path d="M10 5 3 12l7 7M4 12h17"/>', again: '<path d="M19 12a7 7 0 1 1-2-5M18 2v6h-6"/>', play: '<path d="M7 4v16l13-8z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="5"/>', speed: '<path d="M4 17a9 9 0 1 1 16 0M12 15l4-6"/>', arrow: '<path d="M4 18Q5 7 18 7M13 2l6 5-6 5"/>', bulb: '<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0l-1 2H9z"/>' };
 const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const STAR = '<svg class="st" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#ffcf24" stroke="#1b1410" stroke-width="2.5" stroke-linejoin="round"/></svg>';
 const bi = happy => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 88v8M70 88v8" stroke="#1b1410" stroke-width="7" stroke-linecap="round"/>${happy ? '<path d="M10 52 3 30M90 52l7-22" stroke="#1b1410" stroke-width="7" stroke-linecap="round"/>' : '<path d="M10 56 3 68M90 56l7 12" stroke="#1b1410" stroke-width="7" stroke-linecap="round"/>'}<rect x="9" y="12" width="82" height="78" rx="17" fill="#1b1410"/>${[0, 1, 2].map(r => [0, 1, 2].map(c => `<rect x="${15 + c * 24}" y="${17 + r * 23.5}" width="22" height="21.5" rx="5" fill="${PAINT[['U', 'F', 'R', 'F', 'R', 'U', 'L', 'U', 'F'].map(f => col[f])[r * 3 + c]]}"/>`).join('')).join('')}<circle cx="36" cy="43" r="11" fill="#fff" stroke="#1b1410" stroke-width="3"/><circle cx="64" cy="43" r="11" fill="#fff" stroke="#1b1410" stroke-width="3"/><circle cx="38" cy="45" r="5.5"/><circle cx="62" cy="45" r="5.5"/><path d="${happy ? 'M34 62q16 24 32 0z' : 'M38 65q12 10 24 0'}" fill="${happy ? '#fff' : 'none'}" stroke="#1b1410" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -60,7 +60,9 @@ function pict(t, cls = '') { // front view of the cube with the turning part col
 const rel = (s, id) => { const g = K3.groups[K3.pos[id].c], has = f => g.some(i => K3.pos[i].f === f), ty = K3.pos[id].type; return ty === 'm' || s > 3 || (ty === 'e' && has('D')) || (s > 1 && ty === 'c' && has('D')) || (s > 2 && ty === 'e' && !has('U')); };
 const flower = K3.run(K3.solved, "F F R R B B L L"), PIC = [flower, K3.solved, K3.solved, K3.solved, K3.run(K3.solved, [...CYCLE, ...FIN, ...FIN, 'U', ...FIN, ...FIN, ...FIN, ...FIN, "U'", ...SUNE]), K3.run(K3.solved, [...CYCLE]), K3.run(K3.solved, [...FIN, ...FIN, 'U', ...FIN, ...FIN, ...FIN, ...FIN, "U'"]), K3.solved];
 const still = (cv, o, v = {}) => { const w = new View(cv, { flat: true, zoom: 1.12, ...v }); w.draw({ cube: K3, st: K3.solved, col, ...o }); };
-const picStage = (cv, i) => still(cv, { st: PIC[i], rel: id => rel(i, id) }, i > 0 && i < 3 ? { pitch: -.5 } : {});
+const BACK = { yaw: Math.PI - .52, pitch: -.5, dy: .02 }; // straight from behind: the three sides the first picture does not show
+const show = html => { dlg.innerHTML = `<button class="x" aria-label="${T('shut')}">${ic('x')}</button>${html}`; $('.x').onclick = () => dlg.close(); if (!dlg.open) dlg.showModal(); }; // every panel can be closed
+const picStage = (cv, i) => still(cv, { st: PIC[i], rel: id => rel(i, id) }, i > 0 && i < 3 ? { pitch: -.5, dy: .02 } : {});
 
 /* ---------- the stage: one live cube ---------- */
 let G = null, view = null, anim = null, raf = 0, bits = [];
@@ -139,22 +141,23 @@ function filmNext(wait) { // the turn starts with its own name, but after any lo
   }, wait || SPEED[speed][1]);
 }
 function play(on) { if (!G?.tl) return; settle(); G.playing = on; clearTimeout(timer); if (on) { if (!cur()) seek(0); if (!said || !G.i && !G.told) announce(); else panel(); filmNext(); } else hush(); panel(); }
-function seek(i) { G.mixing = false; anim = null; clearTimeout(timer); G.note = ''; G.i = Math.max(0, Math.min(i, G.tl.length)); G.st = stateAt(G.i); save(); panel(); }
-function back() { settle(); if (anim || !G.i) return; play(false); const p = G.tl[G.i - 1], t = Cube.invTok(p.t); animate(t, 420, 0, () => { G.i--; G.st = stateAt(G.i); save(); announce(); }); }
+function seek(i) { G.mixing = false; anim = null; clearTimeout(timer); G.note = ''; G.i = Math.max(0, Math.min(i, G.tl.length)); G.st = stateAt(G.i); G.won = !cur(); save(); panel(); }
+function back() { settle(); if (anim) return; if (!G.i) { play(false); const g = G, n = G.note = T('first'); setTimeout(() => { if (G === g && G.note === n) { G.note = ''; panel(); } }, 2600); return panel(); } play(false); const p = G.tl[G.i - 1], t = Cube.invTok(p.t); animate(t, 420, 0, () => { G.i--; G.st = stateAt(G.i); save(); announce(); }); }
 function again() { settle(); if (anim) return; if (!G.i) return announce(); play(false); G.i--; G.st = stateAt(G.i); announce(); setTimeout(() => advance(0, SPEED[0][0]), 500); }
 function finish() {
+  G.won = false;
   const film = G.playing, guide = G.stages, kind = G.kind, none = guide && !G.tl.length, g0 = () => none ? T('already') : fill(L(STAGES[7].win)); play(false); beep(523, 659, 784, 1047); party(); if (guide) store.set('solve', null); else { done[G.id] = 1; store.set('done', done); }
   const msg = guide ? g0() : T('great'); speak(msg, true); panel();
-  const g = G; setTimeout(() => { if (G !== g || cur()) return; const nx = GAMES[GAMES.indexOf(G.id) + 1], b = (id, k, big, i) => `<button ${big ? 'class="big" ' : ''}id="${id}">${ic(i)}${T(k)}</button>`;
-    dlg.innerHTML = `<div class="win">${guide ? '<canvas data-w="170"></canvas>' : bi(1)}<h2>${T(guide ? 'solved' : 'great')}</h2>${guide ? `<p>${none ? T('already') : T('solvedN', { n: g.tl.length })}</p>` : ''}<div class="act">${guide ? (none ? '' : b('w-again', 'again', 0, 'again')) + (kind === 'photo' ? b('w-photo', 'photoMoreC', 0, 'cam') : '') + b('w-scr', 'scrMore', 1, 'mix') : b('w-again', 'replay', 0, 'again') + (nx ? b('w-next', 'next', 1, 'arrow') : b('w-home', 'home', 1, 'home'))}</div></div>`;
+  const g = G; setTimeout(() => { if (G !== g || cur()) return; const nx = GAMES[GAMES.indexOf(G.id) + 1], b = (id, k, big, i) => `<button ${big ? 'class="big" autofocus ' : ''}id="${id}">${ic(i)}${T(k)}</button>`;
+    g.won = true; panel(); show(`<div class="win">${guide ? '<canvas data-w="170"></canvas>' : bi(1)}<h2>${T(guide ? 'solved' : 'great')}</h2>${guide ? `<p>${none ? T('already') : T('solvedN', { n: g.tl.length })}</p>` : ''}<div class="act">${guide ? (none ? '' : b('w-again', 'again', 0, 'again')) + (kind === 'photo' ? b('w-photo', 'photoMoreC', 0, 'cam') : '') + b('w-scr', 'scrMore', 1, 'mix') : b('w-again', 'replay', 0, 'again') + (nx ? b('w-next', 'next', 1, 'arrow') : b('w-home', 'home', 1, 'home'))}</div></div>`);
     if (guide) still($('.win canvas'), {}); const on = (id, f) => $('#' + id)?.addEventListener('click', () => { dlg.close(); f(); });
-    on('w-again', () => { if (!guide) return start(g.id); seek(0); announce(); }); on('w-photo', () => go('photo')); on('w-scr', scramble); on('w-next', () => go(nx)); on('w-home', () => go('kids')); dlg.showModal(); }, film ? 1500 : 1300);
+    on('w-again', () => { if (!guide) return start(g.id); seek(0); announce(); }); on('w-photo', () => go('photo')); on('w-scr', scramble); on('w-next', () => go(nx)); on('w-home', () => go('kids')); }, film ? 1500 : 1300);
 }
 // a fresh random cube, straight into the guide; no real cube needed
 function scramble() { // ask first when a cube is well under way
   const old = saved(), yes = () => { fresh = true; store.set('solve', null); go('solve'); }; if (!old || old.i < 12) return yes();
-  dlg.innerHTML = `<h2>${T('dropT')}</h2><p>${T('dropA', { n: `${old.i} / ${old.tl.length}` })}</p><div class="act"><button id="d-new">${T('scrMore')}</button><button class="big" id="d-on">${T('resume')}</button></div>`;
-  $('#d-new').onclick = () => { dlg.close(); yes(); }; $('#d-on').onclick = () => { dlg.close(); if (!G.stages) go('solve'); }; dlg.showModal();
+  show(`<h2>${T('dropT')}</h2><p>${T('dropA', { n: `${old.i} / ${old.tl.length}` })}</p><div class="act"><button id="d-new">${T('scrMore')}</button><button class="big" autofocus id="d-on">${T('resume')}</button></div>`);
+  $('#d-new').onclick = () => { dlg.close(); yes(); }; $('#d-on').onclick = () => { dlg.close(); if (!G.stages) go('solve'); };
 }
 let fresh = false;
 const save = () => { if (G?.id === 'solve' && G.tl) store.set('solve', { st0: G.st0, tl: G.tl, i: G.i, kind: G.kind }); };
@@ -172,11 +175,12 @@ function playScreen() {
   mount(); panel();
 }
 function lostDialog() { // a wrong turn on the real cube: step back to where both agree, or read the cube again as it is now
-  play(false); dlg.innerHTML = `<h2>${T('lostT')}</h2><div class="both"><canvas data-w="150"></canvas><canvas data-w="150"></canvas></div><ul><li>${T('lostA')}</li><li>${T('lostD')}</li><li>${T('lostB')}</li></ul><div class="act"><button id="l-new">${T('lostC')}</button><button class="big" id="l-back" ${G.i ? '' : 'disabled'}>${T('stay')}</button></div>`;
-  $$('.both canvas').forEach((c, i) => still(c, { st: G.st }, i ? { yaw: Math.PI - .7, pitch: -.6 } : {})); $('#l-new').onclick = () => { dlg.close(); go('photo'); }; $('#l-back').onclick = () => { dlg.close(); back(); }; dlg.showModal();
+  settle(); if (anim) { const f = anim.end; anim = null; f(); } play(false); const at = f => NAMES[col[centre(G.st, f)]][lang], steps = [T('lostH', { n: at('U'), c: at('F') }), T('lostA'), ...(G.i ? [T('lostD')] : []), T('lostB')];
+  show(`<h2>${T('lostT')}</h2><div class="both">${['lostF', 'lostK'].map(k => `<figure><canvas data-w="150"></canvas><figcaption>${T(k)}</figcaption></figure>`).join('')}</div><ul>${steps.map(t => `<li>${t}</li>`).join('')}</ul><div class="act end col"><button class="big" autofocus id="l-ok">${T('lostOk')}</button><div>${G.i ? `<button id="l-back">${ic('back')}${T('stay')}</button>` : ''}<button id="l-new">${ic('cam')}${T('lostC')}</button></div></div>`);
+  $$('.both canvas').forEach((c, i) => still(c, { st: G.st }, i ? BACK : {})); $('#l-ok').onclick = () => { dlg.close(); announce(); }; $('#l-new').onclick = () => { dlg.close(); go('photo'); }; if ($('#l-back')) $('#l-back').onclick = () => { dlg.close(); back(); };
 }
 const hurry = () => { if (!anim || G.drag?.live || performance.now() - anim.t0 < anim.ms * .5) return; const f = anim.end; anim = null; f(); }; // a tap in the second half of a turn finishes it; an early one is a double tap
-function nextTurn() { settle(); hurry(); if (anim) return; if (G.playing) play(false); if (!G.arrow && !G.peek) { G.peek = true; return announce(); } advance(); }
+function nextTurn() { settle(); hurry(); if (anim) return; if (!cur()) return G.won && (G.stages ? scramble() : start(G.id)); if (G.playing) play(false); if (!G.arrow && !G.peek) { G.peek = true; return announce(); } advance(); }
 function panel() {
   if (!$('#b-go') || !G?.tl) return; const m = cur(), show = G.arrow || G.peek || G.playing;
   $('#p-say').textContent = m ? sentence() : T(G.stages ? 'solved' : 'great'); if (G.stages) { const s = m ? m.s : 7; $('#p-step').innerHTML = `<small>${T('step', { n: s + 1 })}</small> ${L(STAGES[s].n)}`; $$('.path button').forEach((b, i) => b.setAttribute('aria-current', i === s)); } const run = m ? G.tl.map((x, i) => i).filter(i => G.tl[i].c === m.c && G.tl[i].t === m.t && G.tl.slice(Math.min(i, G.i), Math.max(i, G.i)).every(x => x.t === m.t && x.c === m.c)) : [];
@@ -184,7 +188,7 @@ function panel() {
   const grp = m && show ? G.tl.map((x, i) => [x, i]).filter(([x]) => x.c === m.c) : [];
   $('#p-strip').classList.toggle('many', grp.length > 6); $('#p-strip').innerHTML = grp.map(([x, i]) => pict(x.t, i < G.i ? 'ok' : i === G.i ? 'on' : '')).join('');
   const on = $('#p-strip .on'); if (on) { const s = $('#p-strip'); s.scrollLeft = on.getBoundingClientRect().left - s.getBoundingClientRect().left + s.scrollLeft - 60; }
-  $('#b-go').innerHTML = show || !m ? ic('arrow') + T('turn') : ic('bulb') + T('hint'); $('#b-go').disabled = !m; $('#b-film').innerHTML = ic(G.playing ? 'pause' : 'play') + T(G.playing ? 'pause' : 'film');
+  $('#b-go').innerHTML = !m && G.won ? (G.stages ? ic('mix') + T('scrMore') : ic('again') + T('replay')) : show || !m ? ic('arrow') + T('turn') : ic('bulb') + T('hint'); $('#b-go').disabled = !m && !G.won; $('#b-go').classList.toggle('new', !m); $('#b-back').setAttribute('aria-disabled', !G.i); $('#b-film').innerHTML = ic(G.playing ? 'pause' : 'play') + T(G.playing ? 'pause' : 'film');
   $('#b-speed').innerHTML = ic('speed') + `<span>${T('speed')} ${T(['slow', 'normal', 'fast'][speed])}</span>`; $('#b-arrow').innerHTML = ic('arrow') + `<span>${T(G.arrow ? 'arrowOn' : 'arrowOff')}</span>`; $('#b-arrow').setAttribute('aria-pressed', G.arrow);
   const r = $('#b-scrub'); r.max = G.tl.length; r.value = G.i; r.setAttribute('aria-label', T('pos')); $('#p-pos').textContent = `${G.i} / ${G.tl.length}`;
   if (G.stages) $$('.path i').forEach((e, s) => { const a = G.tl.filter(x => x.s === s).length, d = G.tl.slice(0, G.i).filter(x => x.s === s).length, passed = !G.tl.slice(G.i).some(x => x.s <= s) && G.tl.some(x => x.s > s); e.style.setProperty('--p', (a ? d / a : passed || !m ? 1 : 0) * 100 + '%');  });
@@ -226,7 +230,7 @@ function drop(d) {
   beep(330); if (G.stages) { G.note = T('off'); speak(G.note, true); }
   animate(tok, 260, d.ang, () => { G.st = K3.turn(G.st, K3.parse(tok)); G.i++; if (G.tl.slice(G.i).length && G.tl.every(x => x.s < 0) && K3.isSolved(G.st)) { G.tl.length = G.i; return finish(); } save(); panel(); });
 }
-function start(id, kind = {}) { stopCam(); hush(); anim = null; bits = []; clearTimeout(timer); G = kind.saved || build(id, kind); G.look = look; G.tap = () => { if (G.arrow || G.peek) nextTurn(); }; G.st = stateAt(G.i); playScreen(); if (G.stages && !G.tl.length) return finish(); G.way && !calm.matches ? shuffle(G.way.slice(-12)) : announce(); }
+function start(id, kind = {}) { stopCam(); hush(); anim = null; bits = []; clearTimeout(timer); G = kind.saved || build(id, kind); G.look = look; G.tap = () => { if (G.arrow || G.peek) nextTurn(); }; G.st = stateAt(G.i); G.won = !cur(); playScreen(); if (G.stages && !G.tl.length) return finish(); G.way && !calm.matches ? shuffle(G.way.slice(-12)) : announce(); }
 function shuffle(way) { // a quick show of the last turns that mixed this cube
   const g = G; g.mixing = true; G.st = K3.run(G.st0, K3.inv(way)); (function one(k) { if (G !== g || !g.mixing) return; if (k === way.length) { g.mixing = false; return announce(); } animate(way[k], 105, 0, () => { G.st = K3.turn(G.st, K3.parse(way[k])); one(k + 1); }); })(0); panel();
 }
@@ -242,7 +246,7 @@ function colorGame(n = 0) {
   $('#c-say').onclick = () => speak(T('tapcolor', { c: name(want) }));
   G.tap = h => { if (G.lock) return; const f = K3.color(G.st, h.i); G.lock = true; G.hit = G.st[h.i]; if (f === want) { miss = 0; G.glow = want; G.n++; $$('.path i')[G.n - 1].style.setProperty('--p', '100%'); beep(523, 784); say(T('yes'), ''); speak(T('yes'), false, true); } else { miss++; beep(240); say(T('retry'), name(want)); speak(T('retry'), false, true); }
     const g = G; setTimeout(() => { if (G !== g) return; G.lock = false; G.hit = null; G.glow = f !== want && miss > 1 ? want : ''; if (G.n >= 8) return win(); if (f === want) animate(pick(['U', 'R', 'F', "U'", "R'"]), 500, 0, function () { }), Object.assign(anim, { end: (t => () => { G.st = K3.turn(G.st, { a: t.a, layers: t.layers, q: Math.round(t.to / (Math.PI / 2)) }); setTimeout(ask, 60); })(anim) }); else say(T('tapcolor', { c: name(want) }), name(want)); }, 1300); };
-  const win = () => { G.playing = false; done.colors = 1; store.set('done', done); party(); beep(523, 659, 784, 1047); speak(T('great')); dlg.innerHTML = `<div class="win">${bi(1)}<h2>${T('great')}</h2><div class="act"><button id="w-again">${T('replay')}</button><button class="big" id="w-next">${T('next')}</button></div></div>`; $('#w-again').onclick = () => { dlg.close(); colorGame(); }; $('#w-next').onclick = () => { dlg.close(); go('turns'); }; dlg.showModal(); };
+  const win = () => { G.playing = false; done.colors = 1; store.set('done', done); party(); beep(523, 659, 784, 1047); speak(T('great')); show(`<div class="win">${bi(1)}<h2>${T('great')}</h2><div class="act"><button id="w-again">${T('replay')}</button><button class="big" autofocus id="w-next">${T('next')}</button></div></div>`); $('#w-again').onclick = () => { dlg.close(); colorGame(); }; $('#w-next').onclick = () => { dlg.close(); go('turns'); }; };
   ask();
 }
 
@@ -309,8 +313,8 @@ function photoScreen(P = { list: [], mode: 'take' }) {
     if (P.cell === 4) { const o = R.face.indexOf(f), was = g[4]; if (o !== P.k) { R.grids[o][4] = was; R.face[o] = was; g[4] = f; R.face[P.k] = f; } } else g[P.cell] = f;
     const r = Photo.check(R.grids, R.face), many = r ? r.ties.length : 0; R.ok = many === 1; R.pick = many > 1 && many < 7 ? r.ties : null; R.raw = r ? r.raw : Photo.lay(R.grids, R.face, [0, 0, 0, 0, 0, 0]); again({ cell: null, say: R.ok ? 'photoOk' : '' });
   });
-  $('#n-go')?.addEventListener('click', () => { start('solve', { k: 'photo', st: Photo.pieces(R.raw) }); save(); history.replaceState(null, '', '#solve'); }); // a reload comes back to this cube
-  $$('.which button').forEach((b, i) => { const st = R.pick[i].map(mid); [...b.children].forEach((c, k) => still(c, { st }, k ? { yaw: Math.PI - .7, pitch: -.6 } : {})); b.onclick = () => { R.raw = R.pick[i]; R.ok = true; R.pick = null; again({ say: '' }); beep(523, 659, 784); }; });
+  $('#n-go')?.addEventListener('click', () => { start('solve', { k: 'photo', st: Photo.pieces(R.raw) }); save(); history.replaceState(null, '', '#solve'); here = 'solve'; }); // a reload comes back to this cube
+  $$('.which button').forEach((b, i) => { const st = R.pick[i].map(mid); [...b.children].forEach((c, k) => still(c, { st }, k ? BACK : {})); b.onclick = () => { R.raw = R.pick[i]; R.ok = true; R.pick = null; again({ say: '' }); beep(523, 659, 784); }; });
   if ($('#cv')) { mount(); view.goal = { yaw: -.52, pitch: .5 }; if (P.say === 'photoBusy') G.idle = true; }
   if (ready) {
     G.tap = h => { const k = R.face.indexOf(K3.pos[h.i].f); again({ mode: 'fix', k, cell: null, say: '' }); };
@@ -344,15 +348,15 @@ function colorDialog() {
   let face = 'U'; const same = (a, b) => [...FACES].every(f => a[f] === b[f]);
   const set = c => { col = c; store.set('col', col); draw(); refresh(); };
   const draw = () => {
-    dlg.innerHTML = `<h2>${T('myColors')}</h2><p>${T('colT')}</p><h3>${T('topbot')}</h3><div class="pre">${PRE.map((p, i) => `<button id="k-${i}" aria-pressed="${same(p, col)}"><canvas data-w="78"></canvas>${NAMES[p.U][lang]} / ${NAMES[p.D][lang]}</button>`).join('')}</div>
-    <button id="k-swap">${T('swap')}</button><h3>${T('body')}</h3><div class="pre two">${['black', 'white'].map(b => `<button data-b="${b}" aria-pressed="${b === BODY}"><canvas data-w="78"></canvas>${T(b === 'black' ? 'bodyB' : 'bodyW')}</button>`).join('')}</div><h3>${T('each')}</h3><div class="six">${[...'UDFBLR'].map(f => `<button data-f="${f}" aria-pressed="${f === face}"><i style="background:${PAINT[col[f]]}"></i>${L(UI.sides[f])}</button>`).join('')}</div><div class="pal nine">${Object.keys(PAINT).map(c => `<button data-c="${c}" aria-label="${NAMES[c][lang]}" style="background:${PAINT[c]}"></button>`).join('')}</div><div class="act end"><button class="big" id="k-ok">${T('close')}</button></div>`;
+    show(`<h2>${T('myColors')}</h2><p>${T('colT')}</p><h3>${T('topbot')}</h3><div class="pre">${PRE.map((p, i) => `<button id="k-${i}" aria-pressed="${same(p, col)}"><canvas data-w="78"></canvas>${NAMES[p.U][lang]} / ${NAMES[p.D][lang]}</button>`).join('')}</div>
+    <button id="k-swap">${T('swap')}</button><h3>${T('body')}</h3><div class="pre two">${['black', 'white'].map(b => `<button data-b="${b}" aria-pressed="${b === BODY}"><canvas data-w="78"></canvas>${T(b === 'black' ? 'bodyB' : 'bodyW')}</button>`).join('')}</div><h3>${T('each')}</h3><div class="six">${[...'UDFBLR'].map(f => `<button data-f="${f}" aria-pressed="${f === face}"><i style="background:${PAINT[col[f]]}"></i>${L(UI.sides[f])}</button>`).join('')}</div><div class="pal nine">${Object.keys(PAINT).map(c => `<button data-c="${c}" aria-label="${NAMES[c][lang]}" style="background:${PAINT[c]}"></button>`).join('')}</div><div class="act end"><button class="big" id="k-ok">${T('close')}</button></div>`);
     $$('.pre canvas').forEach((c, i) => still(c, PRE[i] ? { col: PRE[i] } : { body: c.parentNode.dataset.b })); $$('[data-b]').forEach(b => b.onclick = () => { setBody(b.dataset.b); store.set('body', BODY); set(col); }); PRE.forEach((p, i) => $('#k-' + i).onclick = () => set({ ...p }));
     $('#k-swap').onclick = () => set({ ...col, U: col.D, D: col.U, R: col.L, L: col.R });
     $$('.six button').forEach(b => b.onclick = () => { face = b.dataset.f; draw(); });
     $$('.nine button').forEach(b => b.onclick = () => { const c = { ...col }, o = [...FACES].find(f => c[f] === b.dataset.c); if (o) c[o] = c[face]; c[face] = b.dataset.c; set(c); });
     $('#k-ok').onclick = () => dlg.close();
   };
-  if (!dlg.open) dlg.showModal(); draw();
+  draw();
 }
 
 /* ---------- home and frame ---------- */
@@ -385,10 +389,12 @@ function refresh() { // same place, new language or colours
   const id = G?.id; if (G?.tl) { const v = { yaw: view.yaw, pitch: view.pitch }; G.playing = false; clearTimeout(timer); G.note = ''; playScreen(); Object.assign(view, v); } else ({ home: homeScreen, kids: kidsScreen, photo: () => photoScreen(G.P), colors: () => colorGame(G.n % 8) })[id]?.(); head();
 }
 function go(id) { if (location.hash.slice(1) === id) route(); else location.hash = id; }
+let here = ''; // the browser's back button closes an open panel first and stays on this screen
 function route() {
+  if (dlg.open && here) { dlg.close(); history.pushState(null, '', '#' + here); return; }
   stopCam();  const id = location.hash.slice(1); hush(); clearTimeout(timer); anim = null; bits = []; if (dlg.open) dlg.close(); scrollTo(0, 0);
   if (id === 'solve') { const old = fresh ? null : saved(); fresh = false; start('solve', old ? { saved: { id: 'solve', arrow: true, stages: true, ...old } } : { k: 'scr' }); }
-  else if (id === 'photo') { photoScreen(); speak(T('photoG'), true); } else if (id === 'colors') colorGame(); else if (GAMES.includes(id)) start(id); else if (id === 'kids') kidsScreen(); else homeScreen(); head();
+  else if (id === 'photo') { photoScreen(); speak(T('photoG'), true); } else if (id === 'colors') colorGame(); else if (GAMES.includes(id)) start(id); else if (id === 'kids') kidsScreen(); else homeScreen(); head(); here = G.id;
 }
 addEventListener('hashchange', route);
 addEventListener('keydown', e => { if (!G?.tl || dlg.open || e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowRight') { e.preventDefault(); nextTurn(); } if (e.key === ' ' && !e.target.matches('button')) { e.preventDefault(); play(!G.playing); } if (e.key === 'ArrowLeft') { e.preventDefault(); back(); } });
