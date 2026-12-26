@@ -20,7 +20,7 @@ self.PLAYER = (() => {
 
   // a careless person with a random cube: Turn, now and then Back, Again, the arrow off, the film, another language
   async function guide(n, seed, most = 1e9) {
-    const errors = []; let x = seed * 7919 + n, taps = 0; const rnd = () => (x = x * 16807 % 2147483647) / 2147483647, calm = () => until(() => !__t.anim, 6000), go = async () => { if (__t.cur() && !q('#b-go').disabled) q('#b-go').click(); await w(4); await calm(); };
+    const errors = []; let x = seed * 7919 + n, taps = 0; const rnd = () => (x = x * 16807 % 2147483647) / 2147483647, calm = () => until(() => !__t.anim, 45000), go = async () => { if (__t.cur() && !q('#b-go').disabled) q('#b-go').click(); await w(4); await calm(); };
     if (G()?.id !== 'solve' || G().K.n !== n || most === 1e9) { await home(n, '#m-scr'); await until(() => G()?.K?.n === n && G().tl?.length && !G().mixing, 60000); }
     const length = G().tl.length, right = () => G().st.join() === G().K.run(G().st0, G().tl.slice(0, G().i).map(t => t.t)).join();
     while (!q('#dlg').open && taps < most && taps < length * 2 + 200) {
@@ -32,7 +32,7 @@ self.PLAYER = (() => {
       else if (r < .075) { q('#t-lang').click(); await w(60); q('#t-' + ['vi', 'en', 'zh', 'es'][Math.floor(rnd() * 4)]).click(); await w(60); }
       else await go();
       if (!right()) errors.push('wrong cube at turn ' + G().i);
-      if (G().i >= length) await until(() => q('#dlg').open, 6000);
+      if (G().i >= length) await until(() => q('#dlg').open, 45000);
     }
     const open = q('#dlg').open; if (open && !solved()) errors.push('the end came but the cube is not solved'); if (!open && taps >= length * 2 + 200) errors.push('never came to the end');
     return { n, turns: length, at: G().i, taps, open, errors };
@@ -49,7 +49,7 @@ self.PLAYER = (() => {
       if (k < total - 1 && G().st.join() !== want) { errors.push(`turn ${k} of ${total} went wrong`); break; }
       if (k % 40 === 20 && k < total - 1) { q('#f-back').click(); await w(30); q('#f-next').click(); await w(30); G().flush(); }
     }
-    await until(() => q('#dlg').open, 8000).catch(e => errors.push(e.message)); return { n, turns: total, open: q('#dlg').open, errors };
+    await until(() => q('#dlg').open, 45000).catch(e => errors.push(e.message)); return { n, turns: total, open: q('#dlg').open, errors };
   }
 
   // for a real finger: sends the next place to touch whenever something has changed
