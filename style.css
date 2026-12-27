@@ -194,7 +194,7 @@ dialog{--pad:26px}@media(max-width:620px){dialog{--pad:20px}}@media(max-height:5
 dialog{inset:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);max-height:calc(100% - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 /* phones held upright: the whole colour panel, the home screen and the games fit without scrolling */
 @media(max-width:620px) and (min-height:721px) and (max-height:960px){
- dialog:has(.nine)>p{display:none}dialog:has(.nine) h3{margin:14px 0 8px}.pre canvas{width:54px;height:54px}.pre.two{grid-template-columns:1fr 1fr}.pre.two button{flex-direction:row;justify-content:center;gap:10px;padding:4px 8px;font-size:15px}.pre.two canvas{width:44px;height:44px}
+ dialog:has(.nine)>p:not(.by){display:none}dialog:has(.nine) h3{margin:14px 0 8px}.pre canvas{width:54px;height:54px}.pre.two{grid-template-columns:1fr 1fr}.pre.two button{flex-direction:row;justify-content:center;gap:10px;padding:4px 8px;font-size:15px}.pre.two canvas{width:44px;height:44px}
  .hero{grid-template-rows:auto minmax(200px,1fr);min-height:0}.hero .cv{min-height:200px}
  
 }
