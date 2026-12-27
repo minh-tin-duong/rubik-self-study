@@ -229,8 +229,8 @@ dialog{inset:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);max-
 @media(min-width:1001px) and (min-height:900px) and (orientation:portrait){.lessons{grid-template-columns:repeat(6,minmax(0,1fr))}.lesson{grid-column:span 2}.lesson:nth-child(n+4){grid-column:span 3}}
 /* the colour to look for never touches its words on an iPad mini */
 @media(min-width:621px) and (max-width:820px){#p-dot{width:48px;height:48px;border-width:4px;border-radius:14px}}
-/* pages that scroll fade out under the clock and the battery */
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:rgba(243,246,251,.93);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);pointer-events:none}
+/* pages that scroll fade out under the clock and the battery, on the same background as the page: a strip of its own colour left a faint line */
+body::before{--clock:env(safe-area-inset-top,0px);content:"";position:fixed;inset:0 0 auto;height:calc(var(--clock) + min(6px,var(--clock)));z-index:10;background:var(--room) 0 0/100% 100vh no-repeat;background-size:100% 100lvh;-webkit-mask:linear-gradient(#000 var(--clock),transparent);mask:linear-gradient(#000 var(--clock),transparent);pointer-events:none}
 /* sideways on a phone: button names on one line, and the ring of a chosen photo clear of the sentence above it */
 @media(max-height:520px) and (min-width:640px){.act button:not(.big){font-size:14px;letter-spacing:-.01em;gap:6px;padding-left:6px;padding-right:6px}.act button:not(.big) svg{width:16px;height:16px;flex:none}.say:has(+.shots){padding-bottom:5px}}
 /* a panel that goes on under its button shows a small arrow there; the colour panel is compact on phones, so more of it is in view */
