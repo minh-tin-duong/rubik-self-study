@@ -8,9 +8,10 @@
 
 :root:lang(zh){--font:'Be Vietnam Pro','PingFang SC','Hiragino Sans GB','Noto Sans SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif;line-break:strict}:lang(zh) :is(h1,h2,b){letter-spacing:0}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%} /* an iPhone held sideways must not enlarge single lines */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--wall)} /* an iPhone held sideways must not enlarge single lines */
+html::before{content:"";position:fixed;inset:0 0 auto;height:100vh;height:100lvh;z-index:-1;background:var(--room);pointer-events:none} /* iPhones and iPads do not hold a background still by itself: it was stretched with the page */
 html,body{height:100%}
-body{margin:0;background:var(--room) fixed var(--wall);color:var(--ink);font:500 var(--t)/1.5 var(--font);display:flex;flex-direction:column;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+body{margin:0;color:var(--ink);font:500 var(--t)/1.5 var(--font);display:flex;flex-direction:column;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 button{font:inherit;font-weight:700;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;border-radius:12px;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .12s,filter .15s,background-color .15s}
 button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--act);outline-offset:3px}
 button:active:not(:disabled){transform:scale(.975)}
@@ -246,7 +247,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 @media(min-width:560px) and (max-width:820px) and (min-height:461px) and (max-height:520px){.steps b small{display:none}}
 @media(min-width:621px) and (max-width:700px) and (min-height:521px) and (max-height:799px){.mixes svg{display:none}.which{gap:6px}.which canvas{width:min(54px,46%)}}
 /* the Solve page keeps every line in its place for all sizes: a cube already begun shares the first row with a new one */
-.begun{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px}.begun .way{gap:12px;padding-left:14px;padding-right:10px}
+.begun{display:grid;grid-template-columns:minmax(max-content,1fr) auto;gap:8px}.begun .way{gap:12px;padding-left:14px;padding-right:10px}
 /* introduction: four cards, each a picture, a name and one or two sentences */
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;grid-auto-rows:max-content}.card{display:flex;flex-direction:column;gap:14px;padding:10px 10px 14px;border-radius:22px;background:var(--card);box-shadow:var(--lift)}
 .card .pic{display:flex;align-items:center;justify-content:center;gap:4px;height:176px;padding:8px}.card .pic canvas{width:auto;height:100%;min-width:0;max-width:50%;aspect-ratio:1;object-fit:contain}.card .txt{flex:1;display:flex;flex-direction:column;align-items:flex-start}.card p{margin-top:4px;font-size:15px;line-height:1.4;color:var(--quiet);text-wrap:pretty}.card .new{margin-top:auto;padding:0;min-height:44px;text-align:left}
