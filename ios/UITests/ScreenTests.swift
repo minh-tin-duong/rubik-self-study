@@ -16,7 +16,7 @@ final class ScreenTests: XCTestCase {
     }
 
     private func button(_ text: String) -> XCUIElement {
-        let kinds = [XCUIElement.ElementType.button, .switch].map { NSNumber(value: $0.rawValue) } // iOS calls a button that can be on or off a switch
+        let kinds = [XCUIElement.ElementType.button, .switch, .popUpButton].map { NSNumber(value: $0.rawValue) } // iOS has other names for a button that can be on or off and for one that opens a panel
         return app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@ AND elementType IN %@", text, kinds)).firstMatch
     }
 
