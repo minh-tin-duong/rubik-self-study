@@ -22,6 +22,10 @@
   // The cube, the best times and the settings stay when the device runs short of space.
   navigator.storage?.persist?.().catch(() => { });
 
+  // On a Mac the Escape key also takes the keyboard away from the page: the app gives it back, so that the next key works.
+  addEventListener('keyup', e => { if (e.key === 'Escape') send({ do: 'keys' }); }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape') for (const ms of [100, 400]) setTimeout(send, ms, { do: 'keys' }); }, true);
+
   // The camera was refused earlier: the app offers the way to Settings.
   const media = navigator.mediaDevices, ask = media?.getUserMedia?.bind(media);
   if (ask) media.getUserMedia = o => ask(o).catch(e => { send({ do: 'camera' }); throw e; });

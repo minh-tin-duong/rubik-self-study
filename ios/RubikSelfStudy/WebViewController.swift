@@ -129,6 +129,8 @@ final class WebViewController: UIViewController {
             tap.prepare()
         case "awake":
             UIApplication.shared.isIdleTimerDisabled = message["on"] as? Bool ?? false
+        case "keys":
+            if presentedViewController == nil { webView.becomeFirstResponder() }
         case "camera":
             if AVCaptureDevice.authorizationStatus(for: .video) == .denied { offerSettings() }
         #if DEBUG
