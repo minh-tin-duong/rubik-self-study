@@ -152,7 +152,7 @@ final class AppTests: PageTestCase {
     }
 
     /// WebKit can keep an old height after the screen has turned, until something forces a new layout.
-    /// So after every turn: wait until the page is quiet, measure, force a new layout, measure again. Nothing may move.
+    /// So after every turn: measure, force a new layout, measure again. Nothing may move.
     func testTurningKeepsTheLayout() async throws {
         let pad = UIDevice.current.userInterfaceIdiom == .pad, full = controller.view.bounds.size
         func shape(sideways: Bool) async throws {
@@ -202,25 +202,18 @@ final class AppTests: PageTestCase {
                     let moved = try await js("""
                     const dlg = document.querySelector('#dlg'), root = dlg.open ? dlg : document.querySelector('#app'), keys = ['top', 'left', 'width', 'height'];
                     dlg.scrollTop = 0; scrollTo(0, 0);
-                    const find = () => [...root.querySelectorAll('button,.lesson,.card,.pan,.tm-card,.stats,h1,p')], box = e => { const r = e.getBoundingClientRect(); return keys.map(k => Math.round(r[k])); };
-                    const from = performance.now(); let still = from, last = ''; // a busy Mac needs longer to give the page its new size: wait until nothing has moved for half a second
-                    while (performance.now() - still < 500 && performance.now() - from < 8000) {
-                      const now = JSON.stringify([innerWidth, innerHeight, find().map(box)]);
-                      if (now !== last) { last = now; still = performance.now(); }
-                      await new Promise(ok => setTimeout(ok, 50));
-                    }
-                    const all = find(), rects = () => all.map(box), quiet = Math.round(still - from);
+                    const all = [...root.querySelectorAll('button,.lesson,.card,.pan,.tm-card,.stats,h1,p')], rects = () => all.map(e => { const r = e.getBoundingClientRect(); return keys.map(k => Math.round(r[k])); });
                     const before = rects(), old = root.style.display;
                     root.style.display = 'none'; root.offsetHeight; root.style.display = old; root.offsetHeight;
                     dlg.scrollTop = 0; scrollTo(0, 0);
                     const after = rects(), seen = before.filter(r => r[2] && r[3]).length;
                     const name = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].map(c => '.' + c).join('') + ' "' + e.textContent.trim().replace(/\\s+/g, ' ').slice(0, 30) + '"';
-                    return [String(seen), String(quiet), ...all.flatMap((e, i) => { const d = keys.flatMap((k, n) => Math.abs(before[i][n] - after[i][n]) > 1 ? [`${k} ${before[i][n]} -> ${after[i][n]}`] : []); return d.length ? [name(e) + ': ' + d.join(', ')] : []; })];
+                    return [String(seen), ...all.flatMap((e, i) => { const d = keys.flatMap((k, n) => Math.abs(before[i][n] - after[i][n]) > 1 ? [`${k} ${before[i][n]} -> ${after[i][n]}`] : []); return d.length ? [name(e) + ': ' + d.join(', ')] : []; })];
                     """) as? [String] ?? []
                     let at = "\(language) | \(place.name) | turned \(sideways ? "sideways" : "upright")"
-                    print("LAYOUT \(at): \(moved.first ?? "no") elements, quiet after \(moved.dropFirst().first ?? "?") ms, \(max(0, moved.count - 2)) moved")
+                    print("LAYOUT \(at): \(moved.first ?? "no") elements, \(max(0, moved.count - 1)) moved")
                     XCTAssertGreaterThan(Int(moved.first ?? "") ?? 0, 2, "\(at): nothing to measure")
-                    for m in moved.dropFirst(2) { XCTFail("\(at) | \(m)") }
+                    for m in moved.dropFirst() { XCTFail("\(at) | \(m)") }
                 }
             }
         }
