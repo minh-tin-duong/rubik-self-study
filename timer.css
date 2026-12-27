@@ -100,3 +100,10 @@
 .fp{--vw:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));--win:clamp(0px,(var(--corner,0px) - 20px)*100,var(--corner,0px))}
 /* over the cube every finger is for the cube or a button: no scrolling, no zooming of the page */
 .full .fp *,.fp #f-full,.fp .zoom *{touch-action:none}@media(min-aspect-ratio:1/1){.fp *{touch-action:none}}
+/* in full screen the cube has the whole page, also under the clock, the camera and the home bar, and a finger there counts too; it stands in the middle of the room between them */
+.full .fp{--it:env(safe-area-inset-top,0px);--ir:env(safe-area-inset-right,0px);--ib:env(safe-area-inset-bottom,0px);--il:env(safe-area-inset-left,0px)}
+.full .play.fp .cv{position:absolute;inset:calc(0px - var(--it)) calc(0px - var(--ir)) calc(0px - var(--ib)) calc(0px - var(--il))}
+.full .fp .field{inset:calc(clamp(66px,100cqh - var(--it) - var(--ib) - 100cqw + var(--il) + var(--ir) - 190px,180px) + var(--it)) var(--ir) calc(180px + var(--ib)) var(--il)}
+@media(min-aspect-ratio:1/1){.full .fp .field{inset:var(--it) calc(var(--col) + var(--out) + 4px + var(--ir)) var(--ib) calc(var(--col) + var(--out) + 4px + var(--il))}}
+/* on the page the strips beside it, for the camera and the clock, count as well when two fingers zoom */
+.play.fp::before,.play.fp::after{content:'';position:absolute;top:0;bottom:0;touch-action:none}.play.fp::before{right:100%;width:env(safe-area-inset-left,0px)}.play.fp::after{left:100%;width:env(safe-area-inset-right,0px)}
