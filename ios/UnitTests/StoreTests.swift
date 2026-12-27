@@ -13,6 +13,7 @@ final class StoreTests: PageTestCase {
         let scenes = try String(contentsOf: XCTUnwrap(bundle.url(forResource: "scenes", withExtension: "js")), encoding: .utf8)
         for (i, language) in ["vi", "en", "zh", "es"].enumerated() {
             for k in 0..<10 {
+                if let one = ProcessInfo.processInfo.environment["SCENE"].flatMap(Int.init), one != k + 1 { continue }
                 try await js("""
                 localStorage.clear(); localStorage.setItem('rubik-kids-lang', i);
                 localStorage.setItem('rubik-kids-col', JSON.stringify({ U: 'yellow', D: 'white', F: 'green', B: 'blue', R: 'orange', L: 'red' }));
