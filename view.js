@@ -17,10 +17,11 @@ class View {
   size() {
     const r = this.cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2.5), w = r.width || +this.cv.dataset.w, h = r.height || +this.cv.dataset.w;
     if (this.cv.width !== Math.round(w * d) || this.cv.height !== Math.round(h * d)) { this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); }
-    this.x.setTransform(d, 0, 0, d, 0, 0); this.w = w; this.h = h; this.s = Math.min(w, h * 1.02) * 1.62 * this.zoom;
+    this.x.setTransform(d, 0, 0, d, 0, 0); this.w = w; this.h = h;
+    const f = this.field?.getBoundingClientRect(), a = this.a = f?.width && f.height ? [f.left - r.left, f.top - r.top, f.width, f.height] : [0, 0, w, h]; this.s = Math.min(a[2] * (this.wide || 1), a[3] * 1.02) * 1.62 * this.zoom; // field: the part of the canvas that no button covers; the cube stands in its middle
   }
   cam(v) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw), C = Math.cos(this.pitch), S = Math.sin(this.pitch), x = v[0] * c + v[2] * s, z = v[2] * c - v[0] * s; return [x, v[1] * C - z * S, v[1] * S + z * C]; }
-  pt(v) { const [x, y, z] = this.cam(v), k = this.s * 1.5 / (9 - z); return [this.w / 2 + x * k, this.h / 2 - y * k + (this.dy ?? -.02) * this.h]; }
+  pt(v) { const [x, y, z] = this.cam(v), k = this.s * 1.5 / (9 - z); const a = this.a; return [a[0] + a[2] / 2 + x * k, a[1] + a[3] / 2 - y * k + (this.dy ?? -.02) * a[3]]; }
   eye() { const C = Math.cos(this.pitch), S = Math.sin(this.pitch); return [-9 * C * Math.sin(this.yaw), 9 * S, 9 * C * Math.cos(this.yaw)]; }
   poly(ps) { const x = this.x; x.beginPath(); ps.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); }
   round(ps, r, x = this.x) { const m = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; x.beginPath?.(); ps.forEach((p, i) => { const q = ps[(i + 3) % 4], n = ps[(i + 1) % 4], a = m(p, q, r); i ? x.lineTo(...a) : x.moveTo(...a); x.quadraticCurveTo(...p, ...m(p, n, r)); }); x.closePath(); }
