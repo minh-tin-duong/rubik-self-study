@@ -551,7 +551,7 @@ function homeScreen() { // for everyone: pick a size, take a random cube or your
 }
 function stepsDialog(n) { // the whole way at a glance
   const K = Cube.of(n), S = steps(n), first = s => fill(L(s.g)).match(/^[^.。]+[.。]/)[0];
-  show(`<h2>${T('steps', { n: S.length })}</h2><p>${label(n)}</p><ol class="how">${S.map((s, i) => `<li><canvas data-w="72"></canvas><span><b>${i + 1}. ${L(s.n)}</b><br>${first(s)}</span></li>`).join('')}</ol><ul class="notes">${UI.notes.map(t => `<li>${fill(L(t)).replace('{n}', TURNS[n])}</li>`).join('')}</ul><div class="act end"><button id="i-toturns">${T('seeTurns')}</button><button class="big" id="i-ok">${T('close')}</button></div>`);
+  show(`<h2>${T('steps', { n: S.length })}</h2><p>${label(n)}</p><ol class="how">${S.map((s, i) => `<li><canvas data-w="72"></canvas><span><b>${i + 1}. ${L(s.n)}</b><small>${first(s)}</small></span></li>`).join('')}</ol><ul class="notes">${UI.notes.map(t => `<li>${fill(L(t)).replace('{n}', TURNS[n])}</li>`).join('')}</ul><div class="act end"><button id="i-toturns">${T('seeTurns')}</button><button class="big" id="i-ok">${T('close')}</button></div>`);
   $$('.how canvas').forEach((c, i) => picStage(c, i, K)); $('#i-toturns').onclick = () => turnsDialog(n); $('#i-ok').onclick = () => dlg.close(); dlg.scrollTop = 0;
 }
 function turnsDialog(n) { // every turn with its letter
