@@ -46,4 +46,11 @@ class PageTestCase: XCTestCase {
         }
         XCTFail("the page did not load")
     }
+
+    func turn(_ side: UIInterfaceOrientationMask) async throws {
+        controller.view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: side))
+        for _ in 0..<50 where (web.bounds.width > web.bounds.height) != (side == .landscapeRight) { try await Task.sleep(for: .milliseconds(100)) }
+        XCTAssertEqual(web.bounds.width > web.bounds.height, side == .landscapeRight, "the screen did not turn")
+        try await Task.sleep(for: .milliseconds(500))
+    }
 }

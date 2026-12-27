@@ -53,7 +53,9 @@ final class AppTests: PageTestCase {
         let before = try await js("return JSON.stringify(__t.G.st)") as? String
         XCTAssertTrue(UIApplication.shared.isIdleTimerDisabled, "the screen stays on during a guide")
         try await reload()
-        XCTAssertFalse(UIApplication.shared.isIdleTimerDisabled)
+        for _ in 0..<50 where UIApplication.shared.isIdleTimerDisabled { try await Task.sleep(for: .milliseconds(100)) } // the page tells it after it has loaded
+        let hash = try await js("return location.hash") as? String ?? "?"
+        XCTAssertFalse(UIApplication.shared.isIdleTimerDisabled, "the screen stays on although no guide is open: \(hash)")
         try await js("location.hash = 'solve'")
         try await until("__t.G.tl && __t.G.i === 3")
         let after = try await js("return JSON.stringify(__t.G.st)") as? String
@@ -147,5 +149,73 @@ final class AppTests: PageTestCase {
         XCTAssertTrue(files.file(for: URL(string: "rubik://app/privacy.html#zh")!).map { FileManager.default.fileExists(atPath: $0.path) } ?? false)
         XCTAssertNil(files.file(for: URL(string: "rubik://app/../Info.plist")!))
         XCTAssertNil(files.file(for: URL(string: "rubik://app/%2e%2e/Info.plist")!))
+    }
+
+    /// WebKit can keep an old height after the screen has turned, until something forces a new layout.
+    /// So after every turn: measure, force a new layout, measure again. Nothing may move.
+    func testTurningKeepsTheLayout() async throws {
+        let pad = UIDevice.current.userInterfaceIdiom == .pad, full = controller.view.bounds.size
+        func shape(sideways: Bool) async throws {
+            guard pad else { return try await turn(sideways ? .landscapeRight : .portrait) }
+            web.autoresizingMask = [] // an iPad does not turn when asked from here, so its page gets the other shape
+            web.frame = CGRect(origin: .zero, size: sideways == (full.width > full.height) ? full : CGSize(width: full.height, height: full.width))
+            try await Task.sleep(for: .milliseconds(500))
+        }
+        addTeardownBlock { @MainActor [self] in
+            if !pad { try await self.turn(.portrait) }
+            web.frame = controller.view.bounds
+            web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            try await js("localStorage.clear()")
+        }
+        let places: [(name: String, hash: String, press: String?, ready: String)] = [
+            ("intro", "intro", nil, "document.querySelector('.card')"),
+            ("practice", "practice", nil, "document.querySelector('.lesson')"),
+            ("home", "home", nil, "document.querySelector('#m-scr')"),
+            ("free", "free", nil, "document.querySelector('#f-help')"),
+            ("timer", "timer", nil, "document.querySelector('#tm-pad')"),
+            ("timer, several players", "timer", "[data-k='1']", "document.querySelector('[data-k=\"1\"][aria-pressed=true]')"),
+            ("photo", "photo", nil, "document.querySelector('#n-up')"),
+            ("solve", "home", "#m-scr", "document.querySelector('#b-go') && __t.G.tl"),
+            ("Settings", "home", "#t-col", "document.querySelector('#dlg').open"),
+            ("Learn the turns", "intro", "#i-turns", "document.querySelector('#dlg').open"),
+        ]
+        for (language, index) in [("en", 1), ("es", 3)] {
+            for place in places {
+                try await shape(sideways: false)
+                try await js("localStorage.clear(); localStorage.setItem('rubik-kids-lang', i); localStorage.setItem('rubik-kids-sound', 'false')", ["i": index])
+                try await reload()
+                try await js("""
+                const still = document.createElement('style'); still.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}'; document.head.append(still);
+                await new Promise(ok => { // no photos of another test
+                  const q = indexedDB.open('rubik-self-study', 1); q.onupgradeneeded = () => q.result.createObjectStore('photos'); q.onerror = q.onblocked = ok;
+                  q.onsuccess = () => { const w = q.result.transaction('photos', 'readwrite'); w.objectStore('photos').clear(); w.oncomplete = w.onabort = () => { q.result.close(); ok(); }; };
+                });
+                location.hash = hash; await document.fonts.ready;
+                """, ["hash": place.hash])
+                if let press = place.press {
+                    try await until("document.querySelector(\"\(press)\")")
+                    try await js("document.querySelector(press).click()", ["press": press])
+                }
+                try await until(place.ready)
+                for sideways in [true, false] {
+                    try await shape(sideways: sideways)
+                    let moved = try await js("""
+                    const dlg = document.querySelector('#dlg'), root = dlg.open ? dlg : document.querySelector('#app'), keys = ['top', 'left', 'width', 'height'];
+                    dlg.scrollTop = 0; scrollTo(0, 0);
+                    const all = [...root.querySelectorAll('button,.lesson,.card,.pan,.tm-card,.stats,h1,p')], rects = () => all.map(e => { const r = e.getBoundingClientRect(); return keys.map(k => Math.round(r[k])); });
+                    const before = rects(), old = root.style.display;
+                    root.style.display = 'none'; root.offsetHeight; root.style.display = old; root.offsetHeight;
+                    dlg.scrollTop = 0; scrollTo(0, 0);
+                    const after = rects(), seen = before.filter(r => r[2] && r[3]).length;
+                    const name = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].map(c => '.' + c).join('') + ' "' + e.textContent.trim().replace(/\\s+/g, ' ').slice(0, 30) + '"';
+                    return [String(seen), ...all.flatMap((e, i) => { const d = keys.flatMap((k, n) => Math.abs(before[i][n] - after[i][n]) > 1 ? [`${k} ${before[i][n]} -> ${after[i][n]}`] : []); return d.length ? [name(e) + ': ' + d.join(', ')] : []; })];
+                    """) as? [String] ?? []
+                    let at = "\(language) | \(place.name) | turned \(sideways ? "sideways" : "upright")"
+                    print("LAYOUT \(at): \(moved.first ?? "no") elements, \(max(0, moved.count - 1)) moved")
+                    XCTAssertGreaterThan(Int(moved.first ?? "") ?? 0, 2, "\(at): nothing to measure")
+                    for m in moved.dropFirst() { XCTFail("\(at) | \(m)") }
+                }
+            }
+        }
     }
 }

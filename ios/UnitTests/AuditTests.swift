@@ -41,13 +41,6 @@ final class AuditTests: PageTestCase {
         try await audit(Shape(name: "window640", size: CGSize(width: 640, height: 800), languages: ["vi"]))
     }
 
-    private func turn(_ side: UIInterfaceOrientationMask) async throws {
-        controller.view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: side))
-        for _ in 0..<50 where (web.bounds.width > web.bounds.height) != (side == .landscapeRight) { try await Task.sleep(for: .milliseconds(100)) }
-        XCTAssertEqual(web.bounds.width > web.bounds.height, side == .landscapeRight, "the screen did not turn")
-        try await Task.sleep(for: .milliseconds(500))
-    }
-
     private func audit(_ shape: Shape) async throws {
         problems = []
         if let size = shape.size {
@@ -72,6 +65,7 @@ final class AuditTests: PageTestCase {
             let names = try await js("return RUN.names") as? [String] ?? []
             XCTAssertGreaterThan(names.count, 80)
             for (k, name) in names.enumerated() {
+                if let only = ProcessInfo.processInfo.environment["ONLY"], name.range(of: only, options: .regularExpression) == nil { continue } // some screens again, after a change
                 let edge = web.safeAreaInsets
                 let found = try await js("""
                 const { bad } = await RUN.go(name), out = bad.filter(b => !b.startsWith('picture cut off cv')), H = innerHeight, W = innerWidth, dlg = document.querySelector('#dlg');
