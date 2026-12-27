@@ -177,7 +177,7 @@ dialog{--pad:26px}@media(max-width:620px){dialog{--pad:20px}}@media(max-height:5
 /* long step names beside the button on a phone held upright */
 @media(max-width:430px) and (min-height:721px){.steps b{font-size:18.5px}.strip,.strip.many{gap:5px}.strip svg,.strip.many svg{width:36px}}
 /* the card at the bottom reaches down behind the home bar, so no strip of another colour shows below it */
-@media(max-width:820px) and (min-height:521px){.play .pan{margin-bottom:calc(0px - env(safe-area-inset-bottom,0px));padding-bottom:max(14px,calc(4px + env(safe-area-inset-bottom,0px)))}}
+@media(max-width:820px) and (min-height:521px){.play .pan{max-height:calc(66% + env(safe-area-inset-bottom,0px));margin-bottom:calc(0px - env(safe-area-inset-bottom,0px));padding-bottom:max(14px,calc(4px + env(safe-area-inset-bottom,0px)))}}
 /* an iPad mini held sideways, with long sentences */
 @media(min-width:821px) and (min-height:521px) and (max-height:760px){.pan{gap:10px;padding:16px 20px}}
 /* eight turns stay in one row beside a big cube */
@@ -310,3 +310,9 @@ dialog h2,dialog>p,.each p,.how small{text-wrap:balance}.how small{display:block
  .run.pan{gap:8px;padding:12px 16px;margin-top:6px}.run .say h2{font-size:21px;line-height:1.2}.run .say p{line-height:1.3}.run .strip{min-height:42px;padding:3px}.run .strip svg{width:32px}
  .run .ctl{gap:8px}.run .ctl .go,.run .ctl .film{min-height:50px}.run .ctl button:not(.go,.film){min-height:44px;gap:2px;padding:4px;font-size:13px;line-height:1.15}.run .ctl button:not(.go,.film) svg{width:19px;height:19px}.run .scrub{height:26px}.run .scrub input{height:36px;margin:-5px 0}
 }
+/* wide and short, like a closed iPhone Duo: less air in the card, more room for the cube */
+@media(min-width:431px) and (max-width:620px) and (min-height:621px) and (max-height:720px){
+ .play .cv{min-height:112px}.pan{gap:6px;padding-top:11px}.pan>.big{min-height:48px}.pan:not(.run)>small{line-height:1.25}.run .say.plain{min-height:74px}.run .ctl{gap:7px}.run .ctl button:not(.go,.film){line-height:1.1}
+}
+/* an open iPhone Duo held upright */
+@media(min-width:621px) and (max-width:820px) and (min-height:900px) and (max-height:1000px){.run .say.plain{min-height:118px!important}.play .pan{gap:9px}}
