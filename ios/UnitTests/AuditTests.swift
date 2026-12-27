@@ -71,8 +71,8 @@ final class AuditTests: PageTestCase {
                 const { bad } = await RUN.go(name), out = bad.filter(b => !b.startsWith('picture cut off cv')), H = innerHeight, W = innerWidth, dlg = document.querySelector('#dlg');
                 const box = dlg.open && dlg.getBoundingClientRect();
                 if (box && (box.top < top - 1 || box.bottom > H - bottom + 1)) out.push(`the panel reaches under the clock or the home bar: ${Math.round(box.top)} ${Math.round(H - box.bottom)}`);
-                for (const b of (dlg.open ? dlg : document.body).querySelectorAll('button,input[type=range]')) {
-                  const r = b.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(b).visibility === 'hidden' || b.closest('.strip') || box) continue;
+                for (const b of (dlg.open ? dlg : document.body).querySelectorAll('button,input[type=range],h1,h2,h3,p,li,small')) {
+                  const r = b.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(b).visibility === 'hidden' || b.closest('.strip,dialog') || box) continue;
                   const under = [scrollY < 1 && r.top < top - 1 && 'top', r.left < left - 1 && 'left', r.right > W - right + 1 && 'right', document.querySelector('.play') && r.bottom > H - bottom + 1 && 'bottom'].filter(Boolean);
                   if (under.length) out.push('under the ' + under + ' edge: ' + (b.id || b.className || b.type) + ' ' + b.textContent.trim().slice(0, 20));
                 }
