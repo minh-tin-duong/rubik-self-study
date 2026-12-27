@@ -613,6 +613,10 @@ addEventListener('keydown', e => { if (!G?.tl || dlg.open || e.target.matches('i
 if (/^https/.test(location.protocol) || location.search === '?sw') { navigator.serviceWorker?.register('sw.js').catch(() => { }); navigator.serviceWorker?.addEventListener('controllerchange', keepVoice); keepVoice(); } // opens without a connection after the first visit
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); if (e.target.matches('.more')) dlg.scrollTo({ top: dlg.scrollTop + dlg.clientHeight * .6, behavior: calm.matches ? 'auto' : 'smooth' }); });
 dlg.addEventListener('scroll', under, { passive: true }); addEventListener('resize', under);
+let wide = 0; new ResizeObserver(([e]) => { // WebKit, the engine of every iPhone and iPad, keeps row heights of an in-between width when the screen is turned: a new width gets a second, fresh layout
+  const w = Math.round(e.contentRect.width), turned = wide && w && w !== wide; wide = w || wide;
+  if (turned) requestAnimationFrame(() => { document.body.classList.add('afresh'); document.body.offsetHeight; document.body.classList.remove('afresh'); under(); });
+}).observe(app);
 if (sound) setTimeout(() => { load(code()).catch(() => { }); if (size > 3) load(code() + '-big').catch(() => { }); }, 900);
 self.__t = { get G() { return G; }, get anim() { return anim; }, start, advance, cur, photoScreen, get view() { return view; }, get col() { return col; } };
 route();

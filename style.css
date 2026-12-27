@@ -11,6 +11,7 @@
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--wall)} /* an iPhone held sideways must not enlarge single lines */
 html::before{content:"";position:fixed;inset:0 0 auto;height:100vh;height:100lvh;z-index:-1;background:var(--room);pointer-events:none} /* iPhones and iPads do not hold a background still by itself: it was stretched with the page */
 html,body{height:100%}
+.afresh *{word-spacing:.01px} /* see the end of app.js: makes the engine measure every text again */
 body{margin:0;color:var(--ink);font:500 var(--t)/1.5 var(--font);display:flex;flex-direction:column;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 button{font:inherit;font-weight:700;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;border-radius:12px;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .12s,filter .15s,background-color .15s}
 button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--act);outline-offset:3px}
