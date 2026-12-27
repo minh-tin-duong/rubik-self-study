@@ -1,11 +1,11 @@
 // The App Store pictures: node ios/store/pictures.js RAW OUT
-// RAW holds the plain screens from StoreTests.swift, named phone-en-1-guide.png (or .jpg); OUT gets the same names with a headline, a frame and the exact sizes Apple asks for.
+// RAW holds the plain screens from StoreTests.swift, named phone-en-01-guide.png (or .jpg); OUT gets the same names with a headline, a frame and the exact sizes Apple asks for.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [raw, out] = process.argv.slice(2), root = path.resolve(__dirname, '../..');
 self = globalThis; eval(fs.readFileSync(path.join(root, 'ios/UnitTests/Screens/scenes.js'), 'utf8'));
 const zh = process.env.ZH_FONT ? `@font-face{font-family:Z;src:url(data:font/woff2;base64,${fs.readFileSync(process.env.ZH_FONT).toString('base64')})}` : ''; // a bold Chinese font where the computer has none
 // one colour of the cube for each picture, black plastic for the last
-const SIDES = { guide: ['#2a6bf0', '#0b3aa6'], photo: ['#17a55c', '#07713a'], timer: ['#ffd84a', '#f5ab12', '#12151c'], progress: ['#ffffff', '#d5dce8', '#12151c'], sizes: ['#ff8a2b', '#d9560a'], free: ['#e23645', '#a5101f'], intro: ['#2a6bf0', '#0b3aa6'], cube: ['#3a4152', '#12151c'] };
+const SIDES = { guide: ['#2a6bf0', '#0b3aa6'], intro: ['#e23645', '#a5101f'], practice: ['#ffd84a', '#f5ab12', '#12151c'], solve: ['#ff8a2b', '#d9560a'], photo: ['#17a55c', '#07713a'], voice: ['#2a6bf0', '#0b3aa6'], free: ['#e23645', '#a5101f'], timer: ['#ffd84a', '#f5ab12', '#12151c'], progress: ['#ffffff', '#d5dce8', '#12151c'], cube: ['#3a4152', '#12151c'] };
 const KINDS = { phone: { w: 1320, h: 2868, screen: 990, top: 580, radius: 144, edge: 22, font: 104 }, phone63: { w: 1206, h: 2622, screen: 904, top: 530, radius: 132, edge: 20, font: 95 }, ipad: { w: 2064, h: 2752, screen: 1470, top: 620, radius: 60, edge: 34, font: 128 } };
 const font = (n, f, range) => `@font-face{font-family:B;font-weight:700;src:url(data:font/woff2;base64,${fs.readFileSync(path.join(root, 'fonts', f)).toString('base64')});unicode-range:${range}}`;
 const fonts = font('B', 'be-vietnam-pro-vietnamese-700.woff2', 'U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0323,U+1EA0-1EF9') + font('B', 'be-vietnam-pro-latin-700.woff2', 'U+0000-00FF,U+2000-206F');
@@ -19,7 +19,7 @@ const status = (kind, k) => {
 };
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch(), files = fs.readdirSync(raw).filter(f => /^(phone|ipad)-\w+-\d-\w+\.(png|jpg)$/.test(f));
+  const browser = await chromium.launch(), files = fs.readdirSync(raw).filter(f => /^(phone|ipad)-\w+-\d+-\w+\.(png|jpg)$/.test(f));
   const one = async ([f, kind]) => { // Apple wants the large and the medium iPhone: both are made from the same screens
     const [, lang, , name] = f.replace(/\.\w+$/, '').split('-'), k = KINDS[kind], [a, b, ink = '#fff'] = SIDES[name], page = await browser.newPage({ viewport: { width: k.w, height: k.h } });
     await page.setContent(`<!DOCTYPE html><html lang="${lang === 'zh' ? 'zh-Hans' : lang}"><style>${fonts}${zh}*{margin:0;box-sizing:border-box}

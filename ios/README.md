@@ -15,4 +15,4 @@ Open `RubikSelfStudy.xcodeproj` in Xcode, choose your team under Signing & Capab
 | `same-as-live.sh` | Compares the web files inside a built app with the live web app, byte by byte: `ios/same-as-live.sh RubikSelfStudy.xcarchive` |
 | `store/` | Text of the App Store page in four languages; `store/pictures.js` makes its pictures, `store/header.js` its header, `store/icon.js` draws all icons |
 
-`UnitTests/Screens/states.js` lists all screens and what is checked on each; `scenes.js` beside it lists the eight for the App Store. `UnitTests/Photos` holds six computer-made pictures of a cube.
+`UnitTests/Screens/states.js` lists all screens and what is checked on each; `scenes.js` beside it lists the ten for the App Store. `UnitTests/Photos` holds six computer-made pictures of a cube.

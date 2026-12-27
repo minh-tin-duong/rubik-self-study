@@ -12,7 +12,7 @@ final class StoreTests: PageTestCase {
         let states = try String(contentsOf: XCTUnwrap(bundle.url(forResource: "states", withExtension: "js")), encoding: .utf8).replacingOccurrences(of: "D: 'black'", with: "D: 'white'")
         let scenes = try String(contentsOf: XCTUnwrap(bundle.url(forResource: "scenes", withExtension: "js")), encoding: .utf8)
         for (i, language) in ["vi", "en", "zh", "es"].enumerated() {
-            for k in 0..<8 {
+            for k in 0..<10 {
                 try await js("""
                 localStorage.clear(); localStorage.setItem('rubik-kids-lang', i);
                 localStorage.setItem('rubik-kids-col', JSON.stringify({ U: 'yellow', D: 'white', F: 'green', B: 'blue', R: 'orange', L: 'red' }));
@@ -22,7 +22,7 @@ final class StoreTests: PageTestCase {
                 let name = try await js("await SCENES[k].run(); document.activeElement?.blur(); await new Promise(r => setTimeout(r, 500)); return SCENES[k].name;", ["k": k]) as? String ?? "?"
                 let png = try await web.takeSnapshot(configuration: nil).pngData()
                 let picture = XCTAttachment(data: try XCTUnwrap(png), uniformTypeIdentifier: "public.png")
-                picture.name = "store-\(kind)-\(language)-\(k + 1)-\(name)"
+                picture.name = "store-\(kind)-\(language)-\(k < 9 ? "0" : "")\(k + 1)-\(name)"
                 picture.lifetime = .keepAlways
                 add(picture)
             }
