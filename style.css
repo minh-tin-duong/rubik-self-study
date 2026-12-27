@@ -104,7 +104,7 @@ dialog{border:0;border-radius:24px;padding:26px;max-width:min(560px,calc(100vw -
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:pop .22s cubic-bezier(.2,.9,.3,1.1)}@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}}.hero>*,.pan>*{animation:in .28s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}.pan>.say,.pan>.strip,.pan>.ctl,.calm .pan>*{animation:none}}
 dialog h3{font-size:16px;margin:20px 0 10px;line-height:1.3}dialog>p{color:var(--quiet);margin-top:4px}
 .pre{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.pre button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;background:var(--soft);padding:8px 2px 10px;font-size:14px;line-height:1.2}.pre canvas{width:74px;height:74px}.pre [aria-pressed=true]{outline:3px solid var(--act)}
-.pre.three{grid-template-columns:repeat(3,minmax(0,1fr))}.pre .sw i{width:16px;height:13px}.pre b{display:inline-block}#k-swap{background:var(--soft);padding:0 16px;margin-top:14px;font-size:15px}.mark canvas{cursor:pointer}.pal.nine [aria-pressed=true]{outline-width:3px;outline-offset:1px}
+.pre.three{grid-template-columns:repeat(3,minmax(0,1fr))}.pre .sw i{width:16px;height:13px}.pre b{display:inline-block}.pre button>span:has(b){align-self:stretch;text-align:center}#k-swap{background:var(--soft);padding:0 16px;margin-top:14px;font-size:15px}.mark canvas{cursor:pointer}.pal.nine [aria-pressed=true]{outline-width:3px;outline-offset:1px}
 .six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:12px}.six button{font-size:clamp(12px,3.4vw,14px);padding:4px 0;font-weight:500}.six i{display:block;height:40px;border-radius:10px;border:2px solid var(--ink);margin-bottom:5px}.six [aria-pressed=true]{font-weight:700}.six [aria-pressed=true] i{outline:3px solid var(--act);outline-offset:1px}
 .pal.nine{grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}.pal.nine button{height:44px}
 .act{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.act button:not(.big){background:var(--soft);padding:0 20px;min-height:58px;border-radius:var(--r)}
@@ -319,5 +319,9 @@ dialog h2,dialog>p,.each p,.how small{text-wrap:balance}.how small{display:block
 /* a closed iPhone Duo held sideways: narrow beside the strip, but with room to spare in height */
 @media(min-width:560px) and (max-width:700px) and (min-height:430px) and (max-height:520px){
  .steps b{white-space:normal;line-height:1.15}.ctl .film:lang(es){font-size:15px;gap:5px;padding:0 6px}.ctl .film svg{flex:none;width:22px}
+ .tabs button{padding:0 7px!important;font-size:14px!important}
  .shots{gap:4px}.intro .card:not(:has(.kinds)) .pic{width:66px}.intro .card .opp em{padding:0}
 }
+/* the smallest window on a Mac */
+@media(min-width:560px) and (max-width:680px) and (min-height:401px) and (max-height:430px){.run .strip{display:none}.pan{gap:5px;padding-bottom:4px}.run .say h2{font-size:16px;line-height:1.2}.ctl .film:lang(es){font-size:15px;gap:5px}}
+@media(min-width:441px) and (max-width:480px){.each .six{gap:3px}.each .six button{font-size:12px;letter-spacing:-.03em}dialog:has(.nine) .x+h2{padding-top:4px}dialog:has(.nine) h3{margin-top:8px}} /* a closed iPhone Duo: six names beside the strip, and all of Settings without scrolling */
