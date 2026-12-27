@@ -293,7 +293,7 @@ dialog h2,dialog>p,.each p,.how small{text-wrap:balance}.how small{display:block
 @media(min-width:621px) and (min-height:521px) and (max-height:719px){.practice{gap:18px}.intro{gap:12px;padding-bottom:10px}dialog:has(.pre) h2{margin-top:-12px}dialog:has(.pre) h3{margin:14px 0 8px}dialog:has(.pre) .pre canvas{width:66px;height:66px}dialog:has(.pre) .each{margin-top:12px}dialog:has(.pre) .by{margin-top:8px}dialog:has(.pre) .act.end{margin-top:10px}} /* a tablet held sideways: whole pages, without scrolling */
 @media(min-width:821px) and (orientation:portrait){.hero .sizes,.ways,.links{max-width:440px}}
 .by a.new{display:inline-block;min-height:0;margin:-12px 0 -12px -6px;padding:12px 0 12px 6px;font-size:inherit;line-height:inherit;color:var(--act);font-weight:700;text-decoration:none;white-space:nowrap}
-.by:has(a){position:relative;top:-12px;margin-bottom:-24px;padding:12px 0}.by span{display:block;height:0;overflow:hidden} /* name and link on two lines, so no dot is left at the end of a line */
+.by:has(a){position:relative;top:-12px;margin-bottom:-24px;padding:12px 0}@media(max-width:620px){.by span{display:block;height:0;overflow:hidden}}@media(min-width:621px){.by:has(a){white-space:nowrap}} /* phones: name and link on two lines, so no dot is left at the end of a line; wider screens: always one line */
 /* the top of the four pages: one place, one size and one distance for the name and the line below it */
 .lead{align-items:flex-end;text-align:left}.lead h1{font-size:clamp(30px,3.6vw,46px)}.lead p{margin-top:6px;font-size:18px;line-height:1.45;color:var(--quiet);text-wrap:pretty}
 .practice,.practice.intro,.hero,section.tm{padding-top:14px}
