@@ -16,8 +16,11 @@ final class ScreenTests: XCTestCase {
     }
 
     private func button(_ text: String) -> XCUIElement {
-        let kinds = [XCUIElement.ElementType.button, .switch, .popUpButton].map { NSNumber(value: $0.rawValue) } // iOS has other names for a button that can be on or off and for one that opens a panel
-        return app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@ AND elementType IN %@", text, kinds)).firstMatch
+        let kinds = [XCUIElement.ElementType.button, .switch].map { NSNumber(value: $0.rawValue) } // iOS calls a button that can be on or off a switch
+        let it = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@ AND elementType IN %@", text, kinds)).firstMatch
+        if it.exists { return it }
+        let plain = app.webViews.otherElements.matching(NSPredicate(format: "label ==[c] %@", text)).firstMatch // a button that opens a panel has no type of its own on iPadOS 27
+        return plain.exists ? plain : it
     }
 
     /// The Home Screen, the photo library and the camera of a person's own device are private: no test opens or photographs them.
@@ -29,8 +32,10 @@ final class ScreenTests: XCTestCase {
 
     /// The page may still be drawing when the Mac is busy, so wait for the button like a person would.
     private func press(_ text: String) {
+        let end = Date() + 20
+        while !button(text).exists, Date() < end { Thread.sleep(forTimeInterval: 0.3) }
         let it = button(text)
-        XCTAssertTrue(it.waitForExistence(timeout: 20), text)
+        XCTAssertTrue(it.exists, text)
         it.tap()
     }
 

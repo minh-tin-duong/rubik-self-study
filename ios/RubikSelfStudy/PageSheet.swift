@@ -30,12 +30,16 @@ final class PageSheet: UIViewController, WKNavigationDelegate {
         config.websiteDataStore = .nonPersistent() // the page keeps nothing
         config.setURLSchemeHandler(WebFiles(), forURLScheme: WebFiles.scheme)
         let page = WKWebView(frame: view.bounds, configuration: config)
-        page.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        page.translatesAutoresizingMaskIntoConstraints = false
         page.navigationDelegate = self
         page.isOpaque = false
         page.backgroundColor = .clear
         page.allowsLinkPreview = false
         view.addSubview(page)
+        NSLayoutConstraint.activate([ // below the title bar: the page jumps to its language, and the lines above it would show through
+            page.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), page.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            page.leadingAnchor.constraint(equalTo: view.leadingAnchor), page.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        ])
         page.load(URLRequest(url: url))
     }
 
