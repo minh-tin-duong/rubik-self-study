@@ -1,5 +1,5 @@
-"NSCameraUsageDescription" = "Máy ảnh dùng để chụp sáu mặt khối của bạn, rồi ứng dụng chỉ cách giải. Hình chỉ nằm trên máy này.";
-"NSPhotoLibraryUsageDescription" = "Chọn hình chụp khối của bạn, rồi ứng dụng chỉ cách giải. Hình chỉ nằm trên máy này.";
+"NSCameraUsageDescription" = "Máy ảnh dùng để chụp sáu mặt khối của bạn, rồi ứng dụng chỉ cách giải. Ảnh chỉ nằm trên máy này.";
+"NSPhotoLibraryUsageDescription" = "Chọn ảnh khối của bạn, rồi ứng dụng chỉ cách giải. Ảnh chỉ nằm trên máy này.";
 "shortcut.solve" = "Học giải từng bước";
 "shortcut.free" = "Chơi tự do";
 "shortcut.photo" = "Giải khối của bạn";

@@ -16,7 +16,7 @@ DÙNG KHỐI CỦA BẠN
 • Chụp từng mặt, ứng dụng tự đọc màu
 • Hướng dẫn bắt đầu đúng từ khối của bạn
 • Chọn màu và nền khối một lần, mọi hình trong ứng dụng sẽ giống khối bạn đang cầm
-• Hình chỉ được đọc trên máy, không gửi đi đâu
+• Ảnh chỉ được đọc trên máy, không gửi đi đâu
 
 KHÔNG CÓ KHỐI THẬT? VẪN CHƠI ĐƯỢC
 • Vào "Chơi tự do", xáo khối trên màn hình rồi dùng ngón tay xoay từng tầng
