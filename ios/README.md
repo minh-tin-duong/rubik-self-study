@@ -4,6 +4,15 @@ A small Swift app (iOS 17 or later) around the web app one folder up. `copy-web.
 
 Open `RubikSelfStudy.xcodeproj` in Xcode, choose your team under Signing & Capabilities, pick your iPhone or iPad and press Run.
 
+For the App Store you need an active Apple Developer account, signed in under Xcode > Settings > Accounts. Version 1.0 (2) was built with Xcode 27.3. In Terminal, one folder up:
+
+```
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer   # only if Terminal does not find xcodebuild
+TEAM=<team ID> ios/release.sh ~/Desktop/rubik-build 3
+```
+
+The last number is the build number. Every upload of the same version needs a higher one than the last. This only builds; `UPLOAD=1` in front sends it to App Store Connect.
+
 | File | What it does |
 | --- | --- |
 | `RubikSelfStudy/WebFiles.swift` | Serves the web files from inside the app at `rubik://app/` |
