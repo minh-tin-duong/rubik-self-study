@@ -91,7 +91,7 @@ function frame(t) {
   if (view.goal) for (const k of ['yaw', 'pitch']) { const d = view.goal[k] - view[k]; view[k] += calm.matches ? d : d * .18; if (Math.abs(d) < .004) view[k] = view.goal[k]; }
   if (G?.idle && !calm.matches) view.yaw = -.5 + Math.sin(t / 1900) * .28;
   if (view) view.draw({ cube: kub(), st: G.st, col, turn, t, still: calm.matches, ...(G.look ? G.look(!!turn) : {}) });
-  if (bits.length && view) { const x = view.x; bits = bits.filter(b => b.y < view.h + 20); for (const b of bits) { b.x += b.vx; b.y += b.vy; b.vy += .12; b.r += b.w; x.save(); x.translate(b.x, b.y); x.rotate(b.r); x.fillStyle = b.c; x.fillRect(-7, -7, 14, 14); x.restore(); } }
+  if (bits.length && view) { const x = view.x; bits = bits.filter(b => b.y < view.h + 20); for (const b of bits) { b.x += b.vx; b.y += b.vy; b.vy += .12; b.r += b.w; x.save(); x.globalAlpha = Math.max(0, Math.min(1, Math.min(b.x, view.w - b.x, view.h - b.y) / 24)); x.translate(b.x, b.y); x.rotate(b.r); x.fillStyle = b.c; x.fillRect(-7, -7, 14, 14); x.restore(); } }
   raf = requestAnimationFrame(frame);
 }
 const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };

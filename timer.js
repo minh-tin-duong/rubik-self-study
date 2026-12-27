@@ -37,7 +37,7 @@ function Timer(e) { // e: the parts of the app that this screen uses
     const n = e.size, ids = new Set(l.map(id)); store.set(key(n), load(n).filter(x => !ids.has(id(x)))); record(n, l); gone.push(l); if (last && ids.has(id(last))) last = null; note = T('tmGoneN', { n: l.length }); face(); figures(); refresh?.();
   };
   const undo = () => { const l = gone.pop(); if (!l) return; add(e.size, ...l); record(e.size, l, true); if (!last && l.length === 1 && kind !== 1) last = l[0]; note = ''; face(); figures(); refresh?.(); };
-  const date = (d, long) => new Intl.DateTimeFormat(document.documentElement.lang, long ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short' }).format(d);
+  const date = (d, long) => { const s = new Intl.DateTimeFormat(document.documentElement.lang, long ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short' }).format(d); return long ? s : s.replace(/ /g, '\u00a0'); }; // a short date stays on one line
 
   const place = i => T('tmPlace', { n: document.documentElement.lang === 'en' ? i + (i % 100 > 10 && i % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][i % 10] || 'th') : i }), places = l => l.map((ms, i) => `<li><strong>${place(i + 1)}</strong>${Times.text(ms)}</li>`).join(''), crowd = n => n === 1 ? T('tm1') : T('tmPlayers', { n });
 
