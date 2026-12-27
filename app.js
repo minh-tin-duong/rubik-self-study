@@ -395,7 +395,7 @@ function dropFree(d) { // far enough, or a quick flick: the turn is made; otherw
   if (sg) return G.turn(f + (sg > 0 === plus ? '' : "'"), d.ang, 140); anim = { a: d.a, layers: d.layers, from: d.ang, to: 0, ms: 160, t0: performance.now(), end() { } };
 }
 addEventListener('keydown', e => { // R L U D F B turn a side, with Shift the other way; Backspace takes a turn back
-  if (!G?.free || dlg.open || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toUpperCase(); if ('RLUDFB'.includes(k) && k.length === 1) { e.preventDefault(); G.turn(k + (e.shiftKey ? "'" : '')); } else if (e.key === 'Backspace') { e.preventDefault(); $('#f-back').click(); } else if (e.key === 'Escape' && isFull()) setFull(false); else if (G.id === 'free' && '+=-0'.includes(k)) { e.preventDefault(); setZoom(k === '0' ? 1 : k === '-' ? zoom / 1.2 : zoom * 1.2); }
+  if (!G?.free || dlg.open || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toUpperCase(); if ('RLUDFB'.includes(k) && k.length === 1) { e.preventDefault(); if (!e.repeat) G.turn(k + (e.shiftKey ? "'" : '')); } else if (e.key === 'Backspace') { e.preventDefault(); $('#f-back').click(); } else if (e.key === 'Escape' && isFull()) setFull(false); else if (G.id === 'free' && '+=-0'.includes(k)) { e.preventDefault(); setZoom(k === '0' ? 1 : k === '-' ? zoom / 1.2 : zoom * 1.2); }
 });
 
 /* ---------- colour game ---------- */
@@ -653,7 +653,7 @@ function route() {
   else if (id === 'photo') { photos(); speak($('#p-say').textContent, true); } else if (id === 'free') freePlay(); else if (id === 'timer') timing.screen(); else if (id === 'colors') colorGame(); else if (GAMES.includes(id)) start(id); else if (id === 'practice' || id === 'kids') practiceScreen(); else if (id === 'intro') introScreen(); else homeScreen(); head(); here = G.id === 'solve' ? slot(kub().n) : G.id; if (TABS.some(t => t[0] === G.id)) store.set('tab', G.id);
 }
 addEventListener('hashchange', route);
-addEventListener('keydown', e => { if (!G?.tl || dlg.open || e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowRight') { e.preventDefault(); nextTurn(); } if (e.key === ' ' && !e.target.matches('button')) { e.preventDefault(); play(!G.playing); } if (e.key === 'ArrowLeft') { e.preventDefault(); back(); } });
+addEventListener('keydown', e => { if (!G?.tl || dlg.open || e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey) return; const once = f => { e.preventDefault(); if (!e.repeat) f(); }; /* a key held down counts once */ if (e.key === 'ArrowRight') once(nextTurn); if (e.key === ' ' && !e.target.matches('button')) once(() => play(!G.playing)); if (e.key === 'ArrowLeft') once(back); });
 if (/^https/.test(location.protocol) || location.search === '?sw') { navigator.serviceWorker?.register('sw.js').catch(() => { }); navigator.serviceWorker?.addEventListener('controllerchange', keepVoice); keepVoice(); } // opens without a connection after the first visit
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); if (e.target.matches('.more')) dlg.scrollTo({ top: dlg.scrollTop + dlg.clientHeight * .6, behavior: calm.matches ? 'auto' : 'smooth' }); });
 dlg.addEventListener('scroll', under, { passive: true }); addEventListener('resize', under);
