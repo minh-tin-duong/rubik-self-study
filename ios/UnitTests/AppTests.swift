@@ -128,6 +128,22 @@ final class AppTests: PageTestCase {
         try await js("localStorage.removeItem('rubik-kids-tab')")
     }
 
+    /// The screen is black while a solve is timed: the clock and the battery must be white then, and dark on every other page.
+    func testStatusBarTurnsWhiteOnTheDarkTimer() async throws {
+        let tap = "for (const t of ['pointerdown', 'pointerup']) document.querySelector('#tm-pad').dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 1 }))"
+        try await js("location.hash = 'timer'")
+        try await until("document.querySelector('#tm-pad')")
+        XCTAssertEqual(controller.preferredStatusBarStyle, .darkContent)
+        try await js("if (document.querySelector('#tm-look').getAttribute('aria-checked') === 'true') document.querySelector('#tm-look').click(); \(tap)")
+        try await until("document.body.classList.contains('timing')")
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(controller.preferredStatusBarStyle, .lightContent)
+        try await js("location.hash = 'home'")
+        try await until("!document.body.classList.contains('timing')")
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(controller.preferredStatusBarStyle, .darkContent)
+    }
+
     func testCubePanelStaysClearOfTheEdges() async throws {
         try await js("localStorage.removeItem('rubik-kids-col'); location.hash = 'intro'")
         try await until("document.querySelector('#i-cube')")

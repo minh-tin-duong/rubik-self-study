@@ -120,6 +120,11 @@ final class WebViewController: UIViewController {
         webView.evaluateJavaScript("document.documentElement.style.setProperty('--corner', '\(corner)px')")
     }
 
+    // MARK: - The clock and the battery above the page
+
+    private var dark = false
+    override var preferredStatusBarStyle: UIStatusBarStyle { dark ? .lightContent : .darkContent }
+
     // MARK: - Messages from native.js
 
     fileprivate func receive(_ message: [String: Any]) {
@@ -129,6 +134,9 @@ final class WebViewController: UIViewController {
             tap.prepare()
         case "awake":
             UIApplication.shared.isIdleTimerDisabled = message["on"] as? Bool ?? false
+        case "bar":
+            dark = message["dark"] as? Bool ?? false
+            setNeedsStatusBarAppearanceUpdate()
         case "keys":
             if presentedViewController == nil { webView.becomeFirstResponder() }
         case "camera":
@@ -168,7 +176,11 @@ extension WebViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { reveal() }
 
     /// iOS may drop the page of an app that waits in the background. The cube is saved after every turn, so it comes back as it was.
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        dark = false
+        setNeedsStatusBarAppearanceUpdate()
+        webView.reload()
+    }
 }
 
 extension WebViewController: WKUIDelegate {

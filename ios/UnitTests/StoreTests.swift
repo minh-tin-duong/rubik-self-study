@@ -23,7 +23,7 @@ final class StoreTests: PageTestCase {
                 """, ["i": i])
                 try await reload()
                 try await js("await document.fonts.ready; let s = 7; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; (0, eval)(states); (0, eval)(scenes);", ["states": states, "scenes": scenes])
-                let name = try await js("await SCENES[k].run(); document.activeElement?.blur(); await new Promise(r => setTimeout(r, 500)); return SCENES[k].name;", ["k": k]) as? String ?? "?"
+                let name = try await js("await SCENES[k].run(); document.activeElement?.blur(); await new Promise(r => setTimeout(r, 1500)); return SCENES[k].name;", ["k": k]) as? String ?? "?"
                 let png = try await web.takeSnapshot(configuration: nil).pngData()
                 let picture = XCTAttachment(data: try XCTUnwrap(png), uniformTypeIdentifier: "public.png")
                 picture.name = "store-\(kind)-\(language)-\(k < 9 ? "0" : "")\(k + 1)-\(name)"

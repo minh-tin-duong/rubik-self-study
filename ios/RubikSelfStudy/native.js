@@ -31,6 +31,10 @@
   if (ask) media.getUserMedia = o => ask(o).catch(e => { send({ do: 'camera' }); throw e; });
 
   addEventListener('DOMContentLoaded', () => {
+    // While a solve is timed the whole screen is dark: the clock and the battery above it turn white.
+    let dark = false;
+    new MutationObserver(() => { const now = document.body.classList.contains('timing'); if (now !== dark) send({ do: 'bar', dark: dark = now }); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
     // An app does not zoom by accident when someone taps twice.
     document.querySelector('meta[name=viewport]').content += ',maximum-scale=1,user-scalable=no';
     const css = document.createElement('style');
