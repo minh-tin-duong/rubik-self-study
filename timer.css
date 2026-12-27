@@ -48,3 +48,43 @@
 @media(min-width:821px) and (min-height:521px) and (max-height:719px){.tm{padding-top:12px;padding-bottom:12px}#tm-days{gap:10px;padding:14px 18px}} /* a tablet held sideways: the whole page at once */
 @media(max-width:430px){.tm-list .tm-places li{padding:4px 8px;gap:5px;font-size:14px}}
 @media(min-width:560px) and (max-width:600px) and (max-height:520px){.tabs button{padding:0 7px;font-size:14px}}
+/* free play: the cube in the middle. Upright: the card below it. Sideways and on a computer: buttons at both sides. In full screen only the time and the buttons for a game stay */
+.play.fp{display:flex;flex-direction:column;position:relative}.play.fp .cv{flex:1 1 40%;order:1}.play.fp .pan{order:2;flex:none;align-self:stretch}.fa,.fb{display:contents}
+.fp .field{position:absolute;inset:0;pointer-events:none}
+.fp .stats{order:1}.fp .say{order:2}.fp .mixes{order:3}.fp .ctl{order:4;margin-top:0}.fp .big{order:5;flex:none;min-height:50px}
+#f-full,.zoom{position:absolute;top:6px;z-index:2;min-height:44px;border-radius:12px;background:var(--card);box-shadow:var(--edge);color:var(--act)}
+#f-full{right:12px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 13px;font-size:14px;white-space:nowrap}#f-full svg{width:20px;height:20px;flex:none}
+.zoom{left:12px;display:flex}.zoom button{flex:1 1 0;min-width:44px;padding:0;font-size:24px;line-height:1}.zoom #f-size{font-size:13px;font-variant-numeric:tabular-nums}.zoom [aria-disabled=true]{opacity:.35}
+@media(max-width:620px) and (max-height:760px){body:not(.full) #f-full{width:48px;padding:0;background:var(--tint);color:var(--deep)}body:not(.full) #f-full span{display:none}} /* a small phone: the name would lie over the cube */
+@media(max-aspect-ratio:1/1){
+ body:not(.full) .zoom.same #f-size{display:none}
+ .full .play .cv{position:absolute;inset:0}.full .fp .pan{display:contents}
+ .full .fp .field{inset:clamp(66px,calc(100cqh - 100cqw - 190px),180px) 0 180px}
+ .full .free :is(.stats,.mixes,.ctl){position:absolute;z-index:1;margin:0;animation:none}
+ .full .free .stats{top:8px;left:calc(12px + var(--corner,0px));width:min(calc(100% - 140px - var(--corner,0px)),420px)}
+ .full .free :is(.mixes,.ctl),.full .zoom{left:50%;transform:translateX(-50%);width:min(calc(100% - 24px),520px);gap:8px}.full .free .mixes{bottom:70px}.full .free .ctl{bottom:10px}.full .zoom{top:auto;bottom:126px;width:156px;gap:0}
+ .full #f-full{top:11px}
+}
+.full #top,.full .free .big,.full .f-all{display:none}.full .free .say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.full .free .stats{height:50px;padding:0;align-items:center;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);box-shadow:var(--edge)}.full .stats b{font-size:19px;line-height:24px}.full .stats small{display:block;font-size:12px;line-height:16px;white-space:nowrap}
+.full .free .mixes button{min-height:48px;background:var(--card)}.full .free .ctl button{min-height:52px;background:var(--card);box-shadow:var(--edge)}
+@media(min-aspect-ratio:1/1){
+ .fp{--col:clamp(168px,19vw,300px);--out:20px}.full .fp{--col:clamp(120px,14vw,170px);--out:12px}.zoom button{min-width:0}
+ .play.fp{display:block;min-height:250px}.play.fp .cv{position:absolute;inset:0;min-height:0}.play.fp .pan{display:contents}.fp .field{inset:0 calc(var(--col) + var(--out) + 4px)}
+ .fa,.fb{position:absolute;z-index:1;top:0;bottom:0;width:var(--col);display:flex;flex-direction:column;justify-content:center;gap:12px;pointer-events:none}.fa>*,.fb>*{pointer-events:auto}.fa{left:var(--out)}.fb{right:var(--out)}
+ #f-full,.zoom{position:static;flex:none}
+ .fp .free .stats,.fp .stats:has(.f-all){grid-template-columns:1fr 1fr;padding:8px 0;gap:8px 0;background:var(--card);box-shadow:var(--edge)}.fp .stats .f-all{margin:0;border-left:1px solid var(--line);border-radius:0}.fp .stats div:nth-child(3){border-left:0}
+ .fp .free .say{padding:12px 14px;border-radius:16px;background:var(--card);box-shadow:var(--edge)}.fp .free .say p{min-height:5.8em;font-size:15px}.full .fp .free .say{padding:0;box-shadow:none}.fp .ctl{grid-template-columns:1fr 1fr;gap:8px}.fp .ctl button,.fp .mixes button{background:var(--card);box-shadow:var(--edge)}.fp .mixes{grid-template-columns:minmax(0,1fr);gap:8px}.fp .free .big{padding:0 8px;font-size:16px;gap:8px}
+ .full :is(.fa,.fb){justify-content:flex-start;padding:12px 0}.full .fa>.ctl,.full .fb>.mixes{margin-top:auto}.full .fa{padding-top:calc(12px + min(var(--corner,0px),44px))}
+ .full .fp .ctl{grid-template-columns:minmax(0,1fr)}.full .fp .free .stats{grid-template-columns:minmax(0,1fr);height:auto;padding:8px 0;gap:4px}.full .stats div+div{border:0}
+}
+@media(min-aspect-ratio:1/1) and (max-height:520px){
+ .fp{--out:12px}:is(.fa,.fb){gap:6px}.fp .free .say{display:none}.fp .free .stats,.fp .stats:has(.f-all){padding:4px 0;gap:4px 0}.fp :is(.ctl,.mixes){gap:6px}.fp .free .ctl button,.fp .free .mixes button,.fp .free .big{min-height:44px;padding:2px 4px}.fp .free .big{font-size:15px}
+ body:not(.full) .fb{flex-flow:row wrap;align-content:center}body:not(.full) .fb>:is(.mixes,.big){width:100%}body:not(.full) #f-full{width:44px;padding:0}body:not(.full) #f-full span,body:not(.full) .zoom #f-size{display:none}body:not(.full) .zoom{flex:1}
+ .full :is(.fa,.fb){padding:6px 0}.full .fp .free .stats{grid-template-columns:1fr 1fr;padding:2px 0}.full .stats div:nth-child(3){display:none}.full .stats b{font-size:17px;line-height:22px}
+}
+@media(max-width:350px) and (max-aspect-ratio:1/1){body:not(.full) .zoom{flex-direction:column-reverse;left:8px}body:not(.full) .zoom button{min-width:44px;min-height:44px;flex:none}} /* the narrowest phones: beside the cube, one above the other */
+@media(min-aspect-ratio:1/1) and (max-width:1100px){#f-full{padding:0 4px;gap:5px;font-size:13px;letter-spacing:-.01em}}
+@media(min-aspect-ratio:1/1) and (max-height:520px),(max-width:350px){.full .free .stats b{font-size:15px;letter-spacing:-.03em}} /* room for more than an hour */
+@media(min-aspect-ratio:1/1) and (max-width:1100px){.fp .free .big:lang(es) svg{display:none}}
+.full .free .ctl [aria-disabled=true]{opacity:1;color:#687282} /* a cube made larger may pass behind the buttons */

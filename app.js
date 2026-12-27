@@ -53,7 +53,7 @@ const hush = () => { queued = null; ends = 0; stopSound(); if (said) { clearTime
 function beep(...notes) { if (!sound || !touched) return; try { audio(); notes.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .11; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .22); }); } catch { } }
 
 /* ---------- small pictures ---------- */
-const IC = { left: '<path d="M15 5l-7 7 7 7"/>', gear: '<g stroke-width="2.1"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.18V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 7.18 19.73l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0-1.18-2.81H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.27 7.180l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.090V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 2.820 1.180l.06-.06a2 2 0 0 1 2.830 2.830l-.06.06A1.65 1.65 0 0 0 20.910 10H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.510 1z"/></g>', bin: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.500 7l.9 12.5h9.2L17.5 7M10.3 10.5V16M13.7 10.5V16"/>', next: '<path d="M9 5l7 7-7 7"/>', hand: '<path d="M9 11V5a1.6 1.6 0 0 1 3.2 0v5M12.2 10V8.6a1.6 1.6 0 0 1 3.2 0V11M15.4 10.4a1.6 1.6 0 0 1 3.2 0V15c0 3.6-2.2 6-5.6 6-2.6 0-4-1-5.3-3L4.9 13.700a1.600 1.600 0 0 1 2.700-1.700L9 14" stroke-width="2.200"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', tick: '<path d="M5 13l5 5L20 7"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3q-8 9 0 18M12 3q8 9 0 18"/>', mix: '<path d="M3 7h4c5 0 5 10 10 10h4M18 14l3 3-3 3M3 17h4c1.5 0 2.5-1 3.3-2.3M13.5 9.5C14.4 8 15.5 7 17 7h4M18 4l3 3-3 3"/>', cam: '<path d="M4 8h4l1.5-3h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3.3"/>', up: '<path d="M12 16V5M7 10l5-5 5 5M4 19h16"/>', home: '<path d="M3 12 12 4l9 8M6 10v10h12V10"/>', on: '<path d="M4 9v6h4l5 4V5L8 9zM16 9q2 3 0 6M19 6q4 6 0 12"/>', off: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>', back: '<path d="M10 5 3 12l7 7M4 12h17"/>', again: '<path d="M19 12a7 7 0 1 1-2-5M18 2v6h-6"/>', play: '<path d="M7 4v16l13-8z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="5"/>', speed: '<path d="M4 17a9 9 0 1 1 16 0M12 15l4-6"/>', arrow: '<path d="M4 18Q5 7 18 7M13 2l6 5-6 5"/>', bulb: '<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0l-1 2H9z"/>' };
+const IC = { grow: '<path d="M14 4h6v6M20 4l-6.5 6.5M10 20H4v-6M4 20l6.5-6.5"/>', shrink: '<path d="M20 10h-6V4M14 10l6.5-6.5M4 14h6v6M10 14l-6.5 6.5"/>', left: '<path d="M15 5l-7 7 7 7"/>', gear: '<g stroke-width="2.1"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.18V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 7.18 19.73l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0-1.18-2.81H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.27 7.180l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.090V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 2.820 1.180l.06-.06a2 2 0 0 1 2.830 2.830l-.06.06A1.65 1.65 0 0 0 20.910 10H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.510 1z"/></g>', bin: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.500 7l.9 12.5h9.2L17.5 7M10.3 10.5V16M13.7 10.5V16"/>', next: '<path d="M9 5l7 7-7 7"/>', hand: '<path d="M9 11V5a1.6 1.6 0 0 1 3.2 0v5M12.2 10V8.6a1.6 1.6 0 0 1 3.2 0V11M15.4 10.4a1.6 1.6 0 0 1 3.2 0V15c0 3.6-2.2 6-5.6 6-2.6 0-4-1-5.3-3L4.9 13.700a1.600 1.600 0 0 1 2.700-1.700L9 14" stroke-width="2.200"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', tick: '<path d="M5 13l5 5L20 7"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3q-8 9 0 18M12 3q8 9 0 18"/>', mix: '<path d="M3 7h4c5 0 5 10 10 10h4M18 14l3 3-3 3M3 17h4c1.5 0 2.5-1 3.3-2.3M13.5 9.5C14.4 8 15.5 7 17 7h4M18 4l3 3-3 3"/>', cam: '<path d="M4 8h4l1.5-3h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3.3"/>', up: '<path d="M12 16V5M7 10l5-5 5 5M4 19h16"/>', home: '<path d="M3 12 12 4l9 8M6 10v10h12V10"/>', on: '<path d="M4 9v6h4l5 4V5L8 9zM16 9q2 3 0 6M19 6q4 6 0 12"/>', off: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>', back: '<path d="M10 5 3 12l7 7M4 12h17"/>', again: '<path d="M19 12a7 7 0 1 1-2-5M18 2v6h-6"/>', play: '<path d="M7 4v16l13-8z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="5"/>', speed: '<path d="M4 17a9 9 0 1 1 16 0M12 15l4-6"/>', arrow: '<path d="M4 18Q5 7 18 7M13 2l6 5-6 5"/>', bulb: '<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0l-1 2H9z"/>' };
 const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 function pictBig(t, cls, n) { // the same picture for more layers
   const m = Cube.of(n).parse(t), z = 51 / n, whole = m.layers.length === n, on = (r, c) => m.a === 2 || m.layers.includes(m.a ? n - 1 - r : c), at = 4.5 + ((m.layers[0] + m.layers.at(-1) + 1) / 2) * z, pos = m.a === 2 || whole ? 30 : m.a ? 60 - at : at, k = m.a === 2 ? m.q > 0 ? 'F' : "F'" : '';
@@ -244,7 +244,7 @@ function panel() {
 }
 function mount(o = {}) {
   view = new View($('#cv'), o); wake(); const cv = $('#cv');
-  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); if (G.id === 'home') G.idle = false; if (G.free && anim) { G.flush(); view.draw({ cube: kub(), st: G.st, col, still: calm.matches }); } const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; G.drag = { x, y, hit: view.hit(x, y), yaw: view.yaw, pitch: view.pitch, t: performance.now() }; view.goal = null; };
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); if (G.id === 'home') G.idle = false; if (G.free && anim) { G.flush(); view.draw({ cube: kub(), st: G.st, col, still: calm.matches }); } const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; G.drag = { id: e.pointerId, x, y, hit: view.hit(x, y), yaw: view.yaw, pitch: view.pitch, t: performance.now() }; view.goal = null; };
   cv.onpointermove = e => {
     const d = G.drag; if (!d) return; const b = cv.getBoundingClientRect(), dx = e.clientX - b.left - d.x, dy = e.clientY - b.top - d.y; if (!d.on && Math.hypot(dx, dy) < 9) return;
     if (!d.on) { d.on = true; if (G.free) { G.flush(); grabFree(d, dx, dy); } else if (G.tl && !G.mixing && !anim && !G.playing && cur()) grab(d, dx, dy); }
@@ -298,16 +298,48 @@ const layerName = (n, a, l) => { const top = l >= n / 2, d = top ? n - l : l + 1
 function tick() { // the click of a layer that falls into place
   navigator.vibrate?.(7); if (!sound || !touched) return; try { const a = audio(), b = a.createBuffer(1, a.sampleRate * .035, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / d.length * 9); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = .8; g.gain.value = .5; s.connect(f).connect(g).connect(a.destination); s.start(); } catch { }
 }
+// Full screen: the cube takes the whole page, with only the time and the buttons for a game around it. The browser's own bars go too where that works well.
+const FS = document.documentElement, isFull = () => document.body.classList.contains('full'), inFull = () => document.fullscreenElement || document.webkitFullscreenElement;
+const ownBars = /Mac|iPhone|iPad|iPod/.test(navigator.platform) && navigator.maxTouchPoints > 1; // iPhones have no full screen for pages, and an iPad leaves it at a swipe down, which is also how a layer is turned: there the page alone makes the room
+function setFull(on) {
+  document.body.classList.toggle('full', on); const b = $('#f-full'); if (b) { b.innerHTML = ic(on ? 'shrink' : 'grow') + `<span>${T(on ? 'fullOff' : 'fullOn')}</span>`; b.setAttribute('aria-label', T(on ? 'fullOffA' : 'fullOn')); }
+  if (view) view.wide = on ? 1.15 : 1; // from the side a cube is never as wide as it can be high, so a narrow screen has room for more
+  try { if (on && !ownBars && !inFull()) (FS.requestFullscreen || FS.webkitRequestFullscreen)?.call(FS)?.catch?.(() => { }); else if (!on && inFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => { }); } catch { }
+}
+for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { if (!inFull() && isFull()) setFull(false); }); // left with Esc or the browser's own button
+let zoom = 1; const ZOOM = [.6, 2.5]; // how large the player wants the cube, on this visit
+function setZoom(z) {
+  zoom = Math.abs(z - 1) < .03 ? 1 : Math.max(ZOOM[0], Math.min(ZOOM[1], z)); if (!G?.free || !$('#f-size')) return; view.zoom = zoom; const b = $('#f-size'), p = Math.round(zoom * 100) + '%'; b.textContent = p; b.setAttribute('aria-label', p + ', ' + T('zoomSame')); b.parentNode.classList.toggle('same', zoom === 1);
+  $('#f-less').setAttribute('aria-disabled', zoom <= ZOOM[0]); $('#f-more').setAttribute('aria-disabled', zoom >= ZOOM[1]);
+}
+function zooming(cv) { // two fingers make the cube larger or smaller and turn it to look around; a mouse wheel or a trackpad does the same
+  const on = new Map(); let two = null; const pair = () => { const [a, b] = [...on.values()]; return { l: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
+  const catches = (e, f) => cv.addEventListener(e, f, { capture: true, passive: false });
+  catches('pointerdown', e => {
+    on.set(e.pointerId, [e.clientX, e.clientY]); if (two || on.size > 2) return e.stopImmediatePropagation(); if (on.size < 2) return;
+    const d = G.drag; if (d?.live && Math.abs(d.ang) > .35) { G.drag = null; on.delete(d.id); return dropFree(d); } // the other hand begins while a layer is well on its way: that turn is made, this is the next one
+    e.stopImmediatePropagation(); cv.setPointerCapture(e.pointerId); G.drag = null; if (d?.live) anim = { a: d.a, layers: d.layers, from: d.ang, to: 0, ms: 120, t0: performance.now(), end() { } }; view.goal = null; two = { ...pair(), zoom, yaw: view.yaw, pitch: view.pitch };
+  });
+  catches('pointermove', e => {
+    if (on.has(e.pointerId)) on.set(e.pointerId, [e.clientX, e.clientY]); else if (e.buttons) return e.stopImmediatePropagation(); if (!two) return; e.stopImmediatePropagation(); if (on.size < 2) return;
+    const p = pair(); setZoom(two.zoom * p.l / two.l); view.yaw = two.yaw + (p.x - two.x) * .009; view.pitch = Math.max(-1.2, Math.min(1.2, two.pitch + (p.y - two.y) * .009));
+  });
+  for (const k of ['pointerup', 'pointercancel']) catches(k, e => { const mine = on.delete(e.pointerId); if (two || !mine) e.stopImmediatePropagation(); if (!on.size) two = null; }); // the finger that stays longer turns nothing
+  catches('wheel', e => { e.preventDefault(); setZoom(zoom * Math.exp(-Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 16 : 1))) * (e.ctrlKey ? .01 : .002))); });
+  if (!navigator.maxTouchPoints) { let from = 1; catches('gesturestart', e => { e.preventDefault(); from = zoom; }); catches('gesturechange', e => { e.preventDefault(); setZoom(from * e.scale); }); } // a trackpad in Safari on a Mac
+  $('#f-less').onclick = () => setZoom(zoom / 1.2); $('#f-more').onclick = () => setZoom(zoom * 1.2); $('#f-size').onclick = () => setZoom(1); setZoom(zoom);
+}
 function freePlay() {
   stopCam(); hush(); anim = null; bits = []; clearTimeout(timer); const n = size, K = Cube.of(n), old = store.get('free' + n, null), ok = old?.st?.length === 6 * n * n, best = () => store.get('best' + n, 0);
   const g = G = { id: 'free', keep: true, K, st: ok ? old.st : K.solved, past: ok ? old.past : [], next: ok ? old.next : [], ms: ok ? old.ms : 0, level: ok ? old.level : '', on: ok && old.on, free: true }, live = () => G === g && $('#f-time'), keep = () => store.set('free' + n, { st: g.st, past: g.past.slice(-1500), next: g.next, ms: Math.round(g.ms), level: g.level, on: g.on });
   g.look = moving => !moving && !g.level && !store.get('played', 0) ? { arrow: K.parse('U') } : {}; // shows what a turn is, until the first one, and never on a scrambled cube, where it would look like the way to solve it
-  app.innerHTML = `<div class="play"><div class="cv"><canvas id="cv" tabindex="0" role="img" aria-label="${T('cubeA', { n: label(n) })}"></canvas></div><div class="path" hidden></div><div class="pan free">
+  app.innerHTML = `<div class="play fp"><div class="cv"><canvas id="cv" tabindex="0" role="img" aria-label="${T('cubeA', { n: label(n) })}"></canvas><i class="field"></i></div><div class="pan free"><div class="fa">
   <div class="stats"><div><b id="f-time">0:00</b><small>${T('time')}</small></div><div><b id="f-n">0</b><small>${T('moves')}</small></div><div><b id="f-best"></b><small>${T('best')}</small></div><button class="f-all" id="f-all">${ic('speed')}<small>${T('tmAll')}</small></button></div>
   <div class="say plain"><p id="p-say" aria-live="polite"></p></div>
+  <div class="ctl"><button id="f-back">${ic('back')}<span>${T('back')}</span></button><button id="f-next">${ic('back')}<span>${T('redoT')}</span></button><button id="f-flip">${ic('again')}<span>${T('behind')}</span></button><button id="f-new">${ic('x')}<span>${T('reset')}</span></button></div></div>
+  <div class="fb"><button id="f-full"></button><div class="zoom" role="group" aria-label="${T('zoomA')}"><button id="f-less" aria-label="${T('zoomLess')}">−</button><button id="f-size"></button><button id="f-more" aria-label="${T('zoomMore')}">+</button></div>
   <div class="mixes" role="group" aria-label="${T('mixIt')}">${MIXES.map(([k]) => `<button data-m="${k}">${ic('mix')}${T(k)}</button>`).join('')}</div>
-  <div class="ctl"><button id="f-back">${ic('back')}<span>${T('back')}</span></button><button id="f-next">${ic('back')}<span>${T('redoT')}</span></button><button id="f-flip">${ic('again')}<span>${T('behind')}</span></button><button id="f-new">${ic('x')}<span>${T('reset')}</span></button></div>
-  <button class="big" id="f-help">${ic('bulb')}${T('wayHome')}</button></div></div>`;
+  <button class="big" id="f-help">${ic('bulb')}${T('wayHome')}</button></div></div></div>`;
   const say = k => $('#p-say').textContent = T(k), draw = () => { if (!live()) return; $('#f-time').textContent = clock(g.ms); $('#f-n').textContent = g.past.length; $('#f-best').textContent = best() ? clock(best()) : '–'; $('#f-back').setAttribute('aria-disabled', !g.past.length); $('#f-next').setAttribute('aria-disabled', !g.next.length); };
   $('#f-all').onclick = () => timing.list(draw);
   const flush = () => { for (let i = 0; anim && i < 3; i++) { const f = anim.end; anim = null; f?.(); } }; // a new turn never waits for the one before
@@ -339,7 +371,7 @@ function freePlay() {
     let cube = null; if (n > 3) { document.body.classList.add('mixing'); cube = await planFor(n, st); document.body.classList.remove('mixing'); g.busy = false; if (G !== g) return; if (!cube.plan) { b.innerHTML = ic('bulb') + T('wayHome'); return; } }
     start('solve', cube ? { cube } : { k: 'scr', st }); save(); here = slot(n); history.pushState(null, '', '#' + here); head();
   };
-  mount(); view.free = true; draw(); say(g.level ? 'goOn' : 'freeG'); const run = setInterval(() => { if (!live()) return clearInterval(run); const s = Math.floor(g.ms / 1000); if (count()) { if (Math.floor(g.ms / 1000) !== s) { draw(); if (s % 5 === 0) keep(); } } }, 200);
+  mount({ field: $('.field') }); zooming($('#cv')); setFull(isFull()); $('#f-full').onclick = () => setFull(!isFull()); view.free = true; draw(); say(g.level ? 'goOn' : 'freeG'); const run = setInterval(() => { if (!live()) return clearInterval(run); const s = Math.floor(g.ms / 1000); if (count()) { if (Math.floor(g.ms / 1000) !== s) { draw(); if (s % 5 === 0) keep(); } } }, 200);
   g.turn = turn; g.flush = flush;
 }
 const shortMix = (n, k) => { const o = []; let last = ''; while (o.length < k) { const f = pick([...'RLUDF']), d = n > 3 && Math.random() < .35 ? '2' : ''; if (f === last || 'RLR'.includes(last + f) && last || 'UDU'.includes(last + f) && last) continue; last = f; o.push(d + f + pick(['', "'"])); } return o; }; // a few turns only, never two that cancel out
@@ -352,7 +384,7 @@ function dropFree(d) { // far enough, or a quick flick: the turn is made; otherw
   if (sg) return G.turn(f + (sg > 0 === plus ? '' : "'"), d.ang, 140); anim = { a: d.a, layers: d.layers, from: d.ang, to: 0, ms: 160, t0: performance.now(), end() { } };
 }
 addEventListener('keydown', e => { // R L U D F B turn a side, with Shift the other way; Backspace takes a turn back
-  if (!G?.free || dlg.open || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toUpperCase(); if ('RLUDFB'.includes(k) && k.length === 1) { e.preventDefault(); G.turn(k + (e.shiftKey ? "'" : '')); } else if (e.key === 'Backspace') { e.preventDefault(); $('#f-back').click(); }
+  if (!G?.free || dlg.open || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toUpperCase(); if ('RLUDFB'.includes(k) && k.length === 1) { e.preventDefault(); G.turn(k + (e.shiftKey ? "'" : '')); } else if (e.key === 'Backspace') { e.preventDefault(); $('#f-back').click(); } else if (e.key === 'Escape' && isFull()) setFull(false); else if (G.id === 'free' && '+=-0'.includes(k)) { e.preventDefault(); setZoom(k === '0' ? 1 : k === '-' ? zoom / 1.2 : zoom * 1.2); }
 });
 
 /* ---------- colour game ---------- */
@@ -593,13 +625,14 @@ const keepVoice = () => navigator.serviceWorker?.controller?.postMessage({ voice
 function refresh() { // same place, new language or colours
   const id = G?.id; if (G?.tl) { const v = { yaw: view.yaw, pitch: view.pitch }; G.playing = false; clearTimeout(timer); G.note = ''; playScreen(); Object.assign(view, v); } else ({ intro: introScreen, home: homeScreen, practice: practiceScreen, photo: () => photoScreen(G.P), free: freePlay, timer: timing.screen, colors: () => colorGame(G.n % 8) })[id]?.(); head();
 }
-function go(id) { if (location.hash.slice(1) === id) route(); else location.hash = id; }
+function go(id) { if (isFull()) setFull(false); if (location.hash.slice(1) === id) route(); else location.hash = id; }
 let here = ''; // the browser's back button closes an open panel first and stays on this screen
 function place() { // the plain address: the introduction the first time, afterwards the tab used last. The tab gets its own address, so the back button returns to it
   const id = TABS.find(t => t[0] === store.get('tab', ''))?.[0] || 'intro'; try { history.replaceState(null, '', '#' + id); } catch { } return id;
 }
 function route() {
   if (dlg.open && here) { dlg.close(); history.pushState(null, '', '#' + here); return; }
+  if (isFull()) { setFull(false); if (here === 'free' && location.hash !== '#free') { history.pushState(null, '', '#free'); return; } } // back leaves full screen first
   stopCam(); timing.leave(); const id = location.hash.slice(1) || place(); hush(); clearTimeout(timer); anim = null; bits = []; if (dlg.open) dlg.close(); scrollTo(0, 0);
   if (/^solve[456]?$/.test(id)) {
     const n = +id[5] || 3, cube = fresh, old = cube ? null : saved(n); fresh = false; if (size !== n) store.set('size', size = n);
