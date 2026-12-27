@@ -2,6 +2,7 @@
 self.RUN = (() => {
 const q = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], w = ms => new Promise(r => setTimeout(r, ms)), G = () => __t.G, D = () => q('#dlg');
 const until = async (f, ms = 45000) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw Error('waited too long: ' + f); await w(60); } await w(120); };
+const end = () => scrollTo(0, Math.max(0, document.documentElement.scrollHeight - innerHeight)); // not simply far down: an iPad with nothing to scroll then measured panels a million points away
 const hash = async h => { if (location.hash === '#' + h) location.hash = 'x'; await w(60); location.hash = h; await w(260); };
 const photo = async () => { await hash('photo'); q('#n-redo')?.click(); await w(120); }; // photos are kept: start again
 const shut = async () => { if (D().open) D().close(); await w(60); };
@@ -46,14 +47,14 @@ const S = {
  'home-saved': async () => { await guide('photo', 30); await hash('home'); },
  'home-fold': async () => { await hash('home'); q('#m-how').click(); await w(200); }, 'home-fold2': async () => { D().scrollTop = 1e5; await w(150); },
  'home-fold3': async () => { q('#i-toturns').click(); await w(150); }, 'home-fold4': async () => { D().scrollTop = 1e5; await w(150); },
- 'intro': async () => { await shut(); await hash('intro'); }, 'intro-end': async () => { scrollTo(0, 1e6); await w(150); }, 'intro-steps': async () => { q('#i-steps').click(); await w(200); }, 'intro-turns': async () => { await shut(); q('#i-turns').click(); await w(200); }, 'intro-cube': async () => { await shut(); q('#i-cube').click(); await w(200); }, 'intro-each': async () => { q('.each summary').click(); await w(200); D().scrollTop = 1e5; await w(150); }, 'intro-opp': async () => { q('.each summary').click(); await w(150); D().scrollTop = 0; await shut(); },
+ 'intro': async () => { await shut(); await hash('intro'); }, 'intro-end': async () => { end(); await w(150); }, 'intro-steps': async () => { q('#i-steps').click(); await w(200); }, 'intro-turns': async () => { await shut(); q('#i-turns').click(); await w(200); }, 'intro-cube': async () => { await shut(); q('#i-cube').click(); await w(200); }, 'intro-each': async () => { q('.each summary').click(); await w(200); D().scrollTop = 1e5; await w(150); }, 'intro-opp': async () => { q('.each summary').click(); await w(150); D().scrollTop = 0; await shut(); },
  'drop': async () => { await guide('photo', 30); await hash('home'); q('#m-scr').click(); await w(300); },
  'colours': async () => { await hash('home'); q('#t-col').click(); await w(300); },
  'lang': async () => { await shut(); q('#t-lang').click(); await w(250); }, 'colours2': async () => { await shut(); q('#t-col').click(); await w(200); },
  'colours-end': async () => { D().scrollTop = 1e5; await w(150); },
  'colours-none': async () => { q('[data-b=none]').click(); await w(200); }, 'colours-white': async () => { q('[data-b=white]').click(); await w(200); D().scrollTop = 0; await w(100); },
  'colours-back': async () => { q('[data-b=black]').click(); await w(150); await shut(); },
- 'kids': async () => { await hash('kids'); }, 'kids-fold': async () => { q('.map summary').click(); await w(150); scrollTo(0, 1e6); await w(150); },
+ 'kids': async () => { await hash('kids'); }, 'kids-fold': async () => { q('.map summary').click(); await w(150); end(); await w(150); },
  'colors': async () => { await hash('colors'); await w(200); },
  'colors-wrong': async () => { const h = __t.view.hits.find(h => NAMES[COL()[K3.color(G().st, h.i)]][LANG()] !== q('#p-word').textContent.trim()); G().tap(h); await w(200); },
  'colors-wrong2': async () => { await w(1300); const h = __t.view.hits.find(h => NAMES[COL()[K3.color(G().st, h.i)]][LANG()] !== q('#p-word').textContent.trim()); G().tap(h); await w(1500); },
