@@ -7,11 +7,14 @@ import XCTest
 final class StoreTests: PageTestCase {
     func testPicturesForTheStore() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["STORE"] == "1")
-        let kind = UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "phone", bundle = Bundle(for: StoreTests.self)
+        let width = Int(min(web.bounds.width, web.bounds.height).rounded())
+        // an iPhone Duo is told by the width of its screens: 466 points closed, 669 open
+        let kind = [466: "duoclosed", 669: "duoopen"][width] ?? (UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "phone"), bundle = Bundle(for: StoreTests.self)
         // white and yellow, the colours of most cubes
         let states = try String(contentsOf: XCTUnwrap(bundle.url(forResource: "states", withExtension: "js")), encoding: .utf8).replacingOccurrences(of: "D: 'black'", with: "D: 'white'")
         let scenes = try String(contentsOf: XCTUnwrap(bundle.url(forResource: "scenes", withExtension: "js")), encoding: .utf8)
         for (i, language) in ["vi", "en", "zh", "es"].enumerated() {
+            if let one = ProcessInfo.processInfo.environment["STORE_LANG"], one != language { continue }
             for k in 0..<10 {
                 if let one = ProcessInfo.processInfo.environment["SCENE"].flatMap(Int.init), one != k + 1 { continue }
                 try await js("""
