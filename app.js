@@ -311,12 +311,12 @@ function tick() { // the click of a layer that falls into place
 const FS = document.documentElement, isFull = () => document.body.classList.contains('full'), inFull = () => document.fullscreenElement || document.webkitFullscreenElement;
 const ownBars = /Mac|iPhone|iPad|iPod/.test(navigator.platform) && navigator.maxTouchPoints > 1; // iPhones have no full screen for pages, and an iPad leaves it at a swipe down, which is also how a layer is turned: there the page alone makes the room
 function setFull(on) {
-  document.body.classList.toggle('full', on); const b = $('#f-full'); if (b) { b.innerHTML = ic(on ? 'shrink' : 'grow') + `<span>${T(on ? 'fullOff' : 'fullOn')}</span>`; b.setAttribute('aria-label', T(on ? 'fullOffA' : 'fullOn')); }
+  if (on !== isFull()) { zooms[+!on] = zoom; document.body.classList.toggle('full', on); setZoom(zooms[+on]); } const b = $('#f-full'); if (b) { b.innerHTML = ic(on ? 'shrink' : 'grow') + `<span>${T(on ? 'fullOff' : 'fullOn')}</span>`; b.setAttribute('aria-label', T(on ? 'fullOffA' : 'fullOn')); }
   if (view) view.wide = on ? 1.15 : 1; // from the side a cube is never as wide as it can be high, so a narrow screen has room for more
   try { if (on && !ownBars && !inFull()) (FS.requestFullscreen || FS.webkitRequestFullscreen)?.call(FS)?.catch?.(() => { }); else if (!on && inFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => { }); } catch { }
 }
 for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { if (!inFull() && isFull()) setFull(false); }); // left with Esc or the browser's own button
-let zoom = 1; const ZOOM = [.6, 2.5]; // how large the player wants the cube, on this visit
+let zoom = 1; const ZOOM = [.6, 2.5], zooms = [1, 1]; // how large the player wants the cube, on this visit: on the page and in full screen, each its own
 function setZoom(z) {
   zoom = Math.abs(z - 1) < .03 ? 1 : Math.max(ZOOM[0], Math.min(ZOOM[1], z)); if (!G?.free || !$('#f-size')) return; view.zoom = zoom; const b = $('#f-size'), p = Math.round(zoom * 100) + '%'; b.textContent = p; b.setAttribute('aria-label', p + ', ' + T('zoomSame')); b.parentNode.classList.toggle('same', zoom === 1);
   $('#f-less').setAttribute('aria-disabled', zoom <= ZOOM[0]); $('#f-more').setAttribute('aria-disabled', zoom >= ZOOM[1]);
