@@ -107,3 +107,5 @@
 @media(min-aspect-ratio:1/1){.full .fp .field{inset:var(--it) calc(var(--col) + var(--out) + 4px + var(--ir)) var(--ib) calc(var(--col) + var(--out) + 4px + var(--il))}}
 /* on the page the strips beside it, for the camera and the clock, count as well when two fingers zoom */
 body:not(.full) .play.fp::before,body:not(.full) .play.fp::after{content:'';position:absolute;top:0;bottom:0;touch-action:none}.play.fp::before{right:100%;width:env(safe-area-inset-left,0px)}.play.fp::after{left:100%;width:env(safe-area-inset-right,0px)}
+/* an upright phone: the cube stands a little lower, so that the buttons above cover none of it */
+@media(max-width:620px) and (min-height:761px) and (max-aspect-ratio:1/1){body:not(.full) .fp .field{top:26px}}
