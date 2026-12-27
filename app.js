@@ -91,7 +91,7 @@ function frame(t) {
   if (view.goal) for (const k of ['yaw', 'pitch']) { const d = view.goal[k] - view[k]; view[k] += calm.matches ? d : d * .18; if (Math.abs(d) < .004) view[k] = view.goal[k]; }
   if (G?.idle && !calm.matches) view.yaw = -.5 + Math.sin(t / 1900) * .28;
   if (view) view.draw({ cube: kub(), st: G.st, col, turn, t, still: calm.matches, ...(G.look ? G.look(!!turn) : {}) });
-  if (bits.length && view) { const x = view.x; bits = bits.filter(b => b.y < view.h + 20); for (const b of bits) { b.x += b.vx; b.y += b.vy; b.vy += .12; b.r += b.w; x.save(); x.translate(b.x, b.y); x.rotate(b.r); x.fillStyle = b.c; x.fillRect(-7, -7, 14, 14); x.restore(); } }
+  if (bits.length && view) { const x = view.x; bits = bits.filter(b => b.y < view.h + 20); for (const b of bits) { b.x += b.vx; b.y += b.vy; b.vy += .12; b.r += b.w; x.save(); x.globalAlpha = Math.max(0, Math.min(1, Math.min(b.x, view.w - b.x, view.h - b.y) / 24)); x.translate(b.x, b.y); x.rotate(b.r); x.fillStyle = b.c; x.fillRect(-7, -7, 14, 14); x.restore(); } }
   raf = requestAnimationFrame(frame);
 }
 const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
@@ -551,7 +551,7 @@ function homeScreen() { // for everyone: pick a size, take a random cube or your
 }
 function stepsDialog(n) { // the whole way at a glance
   const K = Cube.of(n), S = steps(n), first = s => fill(L(s.g)).match(/^[^.。]+[.。]/)[0];
-  show(`<h2>${T('steps', { n: S.length })}</h2><p>${label(n)}</p><ol class="how">${S.map((s, i) => `<li><canvas data-w="72"></canvas><span><b>${i + 1}. ${L(s.n)}</b><br>${first(s)}</span></li>`).join('')}</ol><ul class="notes">${UI.notes.map(t => `<li>${fill(L(t)).replace('{n}', TURNS[n])}</li>`).join('')}</ul><div class="act end"><button id="i-toturns">${T('seeTurns')}</button><button class="big" id="i-ok">${T('close')}</button></div>`);
+  show(`<h2>${T('steps', { n: S.length })}</h2><p>${label(n)}</p><ol class="how">${S.map((s, i) => `<li><canvas data-w="72"></canvas><span><b>${i + 1}. ${L(s.n)}</b><small>${first(s)}</small></span></li>`).join('')}</ol><ul class="notes">${UI.notes.map(t => `<li>${fill(L(t)).replace('{n}', TURNS[n])}</li>`).join('')}</ul><div class="act end"><button id="i-toturns">${T('seeTurns')}</button><button class="big" id="i-ok">${T('close')}</button></div>`);
   $$('.how canvas').forEach((c, i) => picStage(c, i, K)); $('#i-toturns').onclick = () => turnsDialog(n); $('#i-ok').onclick = () => dlg.close(); dlg.scrollTop = 0;
 }
 function turnsDialog(n) { // every turn with its letter
@@ -613,6 +613,10 @@ addEventListener('keydown', e => { if (!G?.tl || dlg.open || e.target.matches('i
 if (/^https/.test(location.protocol) || location.search === '?sw') { navigator.serviceWorker?.register('sw.js').catch(() => { }); navigator.serviceWorker?.addEventListener('controllerchange', keepVoice); keepVoice(); } // opens without a connection after the first visit
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); if (e.target.matches('.more')) dlg.scrollTo({ top: dlg.scrollTop + dlg.clientHeight * .6, behavior: calm.matches ? 'auto' : 'smooth' }); });
 dlg.addEventListener('scroll', under, { passive: true }); addEventListener('resize', under);
+let wide = 0; new ResizeObserver(([e]) => { // WebKit, the engine of every iPhone and iPad, keeps row heights of an in-between width when the screen is turned: a new width gets a second, fresh layout
+  const w = Math.round(e.contentRect.width), turned = wide && w && w !== wide; wide = w || wide;
+  if (turned) requestAnimationFrame(() => { document.body.classList.add('afresh'); document.body.offsetHeight; document.body.classList.remove('afresh'); under(); });
+}).observe(app);
 if (sound) setTimeout(() => { load(code()).catch(() => { }); if (size > 3) load(code() + '-big').catch(() => { }); }, 900);
 self.__t = { get G() { return G; }, get anim() { return anim; }, start, advance, cur, photoScreen, get view() { return view; }, get col() { return col; } };
 route();
