@@ -322,18 +322,20 @@ function setZoom(z) {
   $('#f-less').setAttribute('aria-disabled', zoom <= ZOOM[0]); $('#f-more').setAttribute('aria-disabled', zoom >= ZOOM[1]);
 }
 function zooming(cv) { // two fingers make the cube larger or smaller and turn it to look around; a mouse wheel or a trackpad does the same
-  const on = new Map(); let two = null; const pair = () => { const [a, b] = [...on.values()]; return { l: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
-  const catches = (e, f) => cv.addEventListener(e, f, { capture: true, passive: false });
-  catches('pointerdown', e => {
+  const on = new Map(); let two = null, mute = 0; const pair = () => { const [a, b] = [...on.values()]; return { l: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
+  const catches = (e, f, el = cv) => el.addEventListener(e, f, { capture: true, passive: false }), all = (e, f) => catches(e, f, cv.closest('.play')); // a finger that comes down on a button over the cube is one of the two as well
+  all('pointerdown', e => {
+    if (e.isPrimary) { on.clear(); two = null; mute = 0; } // no other finger is down
     on.set(e.pointerId, [e.clientX, e.clientY]); if (two || on.size > 2) return e.stopImmediatePropagation(); if (on.size < 2) return;
     const d = G.drag; if (d?.live && Math.abs(d.ang) > .35) { G.drag = null; on.delete(d.id); return dropFree(d); } // the other hand begins while a layer is well on its way: that turn is made, this is the next one
-    e.stopImmediatePropagation(); cv.setPointerCapture(e.pointerId); G.drag = null; if (d?.live) anim = { a: d.a, layers: d.layers, from: d.ang, to: 0, ms: 120, t0: performance.now(), end() { } }; view.goal = null; two = { ...pair(), zoom, yaw: view.yaw, pitch: view.pitch };
+    e.stopImmediatePropagation(); G.drag = null; if (d?.live) anim = { a: d.a, layers: d.layers, from: d.ang, to: 0, ms: 120, t0: performance.now(), end() { } }; view.goal = null; two = { ...pair(), zoom, yaw: view.yaw, pitch: view.pitch };
   });
-  catches('pointermove', e => {
+  all('pointermove', e => {
     if (on.has(e.pointerId)) on.set(e.pointerId, [e.clientX, e.clientY]); else if (e.buttons) return e.stopImmediatePropagation(); if (!two) return; e.stopImmediatePropagation(); if (on.size < 2) return;
-    const p = pair(); setZoom(two.zoom * p.l / two.l); view.yaw = two.yaw + (p.x - two.x) * .009; view.pitch = Math.max(-1.2, Math.min(1.2, two.pitch + (p.y - two.y) * .009));
+    const p = pair(); if (Math.abs(p.l - two.l) + Math.hypot(p.x - two.x, p.y - two.y) > 8) two.moved = true; if (!two.moved) return; setZoom(two.zoom * p.l / two.l); view.yaw = two.yaw + (p.x - two.x) * .009; view.pitch = Math.max(-1.2, Math.min(1.2, two.pitch + (p.y - two.y) * .009));
   });
-  for (const k of ['pointerup', 'pointercancel']) catches(k, e => { const mine = on.delete(e.pointerId); if (two || !mine) e.stopImmediatePropagation(); if (!on.size) two = null; }); // the finger that stays longer turns nothing
+  for (const k of ['pointerup', 'pointercancel']) all(k, e => { const mine = on.delete(e.pointerId); if (two?.moved) mute = performance.now() + 400; if (two || !mine) e.stopImmediatePropagation(); if (!on.size) two = null; }); // the finger that stays longer turns nothing
+  all('click', e => { if (performance.now() < mute && e.detail) { e.preventDefault(); e.stopImmediatePropagation(); } }); // nor does it press the button it came down on
   catches('wheel', e => { e.preventDefault(); setZoom(zoom * Math.exp(-Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 16 : 1))) * (e.ctrlKey ? .01 : .002))); });
   if (!navigator.maxTouchPoints) { let from = 1; catches('gesturestart', e => { e.preventDefault(); from = zoom; }); catches('gesturechange', e => { e.preventDefault(); setZoom(from * e.scale); }); } // a trackpad in Safari on a Mac
   $('#f-less').onclick = () => setZoom(zoom / 1.2); $('#f-more').onclick = () => setZoom(zoom * 1.2); $('#f-size').onclick = () => setZoom(1); setZoom(zoom);
