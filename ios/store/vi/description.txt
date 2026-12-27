@@ -21,7 +21,8 @@ DÙNG KHỐI CỦA BẠN
 KHÔNG CÓ KHỐI THẬT? VẪN CHƠI ĐƯỢC
 • Vào "Chơi tự do", xáo khối trên màn hình rồi dùng ngón tay xoay từng tầng
 • Xáo nhẹ, xáo vừa hoặc xáo kỹ, có đồng hồ, số lần xoay và kỷ lục
-• Bị kẹt? Ứng dụng chỉ đường cho bạn
+• Chơi toàn màn hình, dùng hai ngón tay phóng to hoặc thu nhỏ khối
+• Bị kẹt? Xem cách giải từng bước, rồi tự giải tiếp từ đó
 
 BẤM GIỜ VỚI KHỐI THẬT
 • Chạm để bắt đầu, chạm để dừng. Nếu muốn, bạn có 15 giây xem khối trước khi giải
@@ -29,8 +30,9 @@ BẤM GIỜ VỚI KHỐI THẬT
 • Xem kỷ lục, trung bình 5 lần và 12 lần gần đây, tiến bộ từng ngày
 • Thời gian chỉ lưu trên máy của bạn
 
-DÀNH CHO iPHONE VÀ iPAD
-• Dùng dọc, dùng ngang, hoặc đặt cạnh ứng dụng khác trên iPad
+DÀNH CHO iPHONE, iPAD, MAC VÀ APPLE VISION PRO
+• Dùng dọc, dùng ngang, trên iPhone Duo mở hoặc gập, hoặc đặt cạnh ứng dụng khác trên iPad
+• Trên máy Mac, xoay khối bằng chuột hoặc bàn phím, và tải lên ảnh chụp bằng điện thoại
 • Tiếng Việt, tiếng Anh, tiếng Trung giản thể và tiếng Tây Ban Nha, tiếng nào cũng có giọng đọc
 • Chạy không cần mạng
 • Không tài khoản, không quảng cáo, không theo dõi, không phải mua gì thêm

@@ -21,7 +21,8 @@ USE YOUR OWN CUBE
 NO CUBE? PLAY ANYWAY
 • In Free play, you scramble a cube on the screen and turn its layers with your finger
 • Easy, medium or hard, with a clock, a turn counter and your best time
-• Stuck? The app shows you the way
+• Play in full screen and make the cube larger or smaller with two fingers
+• Stuck? See the way step by step, then go on alone from there
 
 TIME YOURSELF WITH A REAL CUBE
 • Tap to start, tap to stop. If you like, look at your cube for 15 seconds first
@@ -29,8 +30,9 @@ TIME YOURSELF WITH A REAL CUBE
 • See your best time, the average of your last 5 and 12 solves, and your progress day by day
 • Your times stay on your device
 
-MADE FOR iPHONE AND iPAD
-• Upright, sideways and beside other apps on iPad
+FOR iPHONE, iPAD, MAC AND APPLE VISION PRO
+• Upright, sideways, on iPhone Duo open or closed, and beside other apps on iPad
+• On a Mac, turn the cube with the mouse or the keyboard, and upload photos taken with your phone
 • English, Vietnamese, Simplified Chinese and Spanish, with a voice in each language
 • Works without a connection
 • No account, no ads, no tracking, nothing to buy
