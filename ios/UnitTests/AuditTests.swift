@@ -11,6 +11,7 @@ final class AuditTests: PageTestCase {
     private struct Shape { let name: String; let size: CGSize?; let languages: [String]? }
 
     override func tearDown() async throws {
+        web.transform = .identity
         web.frame = controller.view.bounds
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     }
@@ -51,7 +52,12 @@ final class AuditTests: PageTestCase {
         problems = []
         if let size = shape.size {
             web.autoresizingMask = []
+            web.transform = .identity
             web.frame = CGRect(origin: .zero, size: size)
+            // whole and in the middle, only smaller: a shape larger than the screen looked like a fault to anyone watching
+            let room = controller.view.bounds, fit = min(1, room.width / size.width, room.height / size.height)
+            web.transform = CGAffineTransform(scaleX: fit, y: fit)
+            web.center = CGPoint(x: room.midX, y: room.midY)
         }
         let states = try String(contentsOf: XCTUnwrap(Bundle(for: AuditTests.self).url(forResource: "states", withExtension: "js")), encoding: .utf8)
         let spoken = try await js("return UI.title.length") as? Int ?? 2
