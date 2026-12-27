@@ -301,7 +301,7 @@ function tick() { // the click of a layer that falls into place
 function freePlay() {
   stopCam(); hush(); anim = null; bits = []; clearTimeout(timer); const n = size, K = Cube.of(n), old = store.get('free' + n, null), ok = old?.st?.length === 6 * n * n, best = () => store.get('best' + n, 0);
   const g = G = { id: 'free', keep: true, K, st: ok ? old.st : K.solved, past: ok ? old.past : [], next: ok ? old.next : [], ms: ok ? old.ms : 0, level: ok ? old.level : '', on: ok && old.on, free: true }, live = () => G === g && $('#f-time'), keep = () => store.set('free' + n, { st: g.st, past: g.past.slice(-1500), next: g.next, ms: Math.round(g.ms), level: g.level, on: g.on });
-  g.look = moving => !moving && !store.get('played', 0) ? { arrow: K.parse('U') } : {}; // shows what a turn is, until the first one
+  g.look = moving => !moving && !g.level && !store.get('played', 0) ? { arrow: K.parse('U') } : {}; // shows what a turn is, until the first one, and never on a scrambled cube, where it would look like the way to solve it
   app.innerHTML = `<div class="play"><div class="cv"><canvas id="cv" tabindex="0" role="img" aria-label="${T('cubeA', { n: label(n) })}"></canvas></div><div class="path" hidden></div><div class="pan free">
   <div class="stats"><div><b id="f-time">0:00</b><small>${T('time')}</small></div><div><b id="f-n">0</b><small>${T('moves')}</small></div><div><b id="f-best"></b><small>${T('best')}</small></div><button class="f-all" id="f-all">${ic('speed')}<small>${T('tmAll')}</small></button></div>
   <div class="say plain"><p id="p-say" aria-live="polite"></p></div>
@@ -558,7 +558,8 @@ function turnsDialog(n) { // every turn with its letter
   const turns = n > 3 ? [...new Set(['R', 'Rw', ...n === 5 ? ['3R'] : [], ...n > 4 ? ['3Rw'] : [], ...n > 5 ? ['3R'] : [], 'L', 'Lw', 'U', 'Uw', 'D', 'F', 'x', 'y', 'z'])] : Object.keys(MOVES).filter(k => k[0] !== 'B');
   show(`<h2>${T('letters')}</h2><p>${T('lettersS')}</p><div class="lets">${turns.map(k => `<div>${pict(k, '', n)}<span><b>${k}</b><br>${L(moveText(k, n))}</span></div>`).join('')}</div><div class="act end"><button class="big" id="i-ok">${T('close')}</button></div>`); $('#i-ok').onclick = () => dlg.close(); dlg.scrollTop = 0;
 }
-const pairs = () => `<div class="opp">${['UD', 'FB', 'LR'].map(([a, b]) => `<span>${[a, b].map(f => `<i style="background:${PAINT[col[f]]}"></i><b>${NAMES[col[f]][lang]}</b>`).join('<em>↔</em>')}</span>`).join('')}</div>`; // the colours on opposite sides
+const LEFT = ['yellow', 'green', 'red']; // so white, blue and orange stand below each other, whichever side is up
+const pairs = () => `<div class="opp">${['UD', 'FB', 'LR'].map(s => [...s].sort((a, b) => LEFT.includes(col[b]) - LEFT.includes(col[a]))).map(p => `<span>${p.map(f => `<i style="background:${PAINT[col[f]]}"></i><b>${NAMES[col[f]][lang]}</b>`).join('<em>↔</em>')}</span>`).join('')}</div>`; // the colours on opposite sides
 function introScreen() { // what a newcomer needs before the first turn: pieces, colours, turns, the way to solve
   G = { id: 'intro', idle: true, st: K3.solved };
   const card = (pic, t, line, id, link) => `<div class="card"><div class="pic">${pic}</div><div class="txt"><b>${T(t)}</b><p>${T(line)}</p>${t === 'inCol' ? pairs() : ''}${id ? `<button class="new" id="${id}">${T(link, { n: steps(3).length })}${ic('next')}</button>` : ''}</div></div>`, cv = '<canvas data-w="150"></canvas>';
