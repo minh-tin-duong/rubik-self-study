@@ -160,6 +160,7 @@ extension WebViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         sendCorner()
         reveal()
+        if presentedViewController == nil { webView.becomeFirstResponder() } // the keys of a keyboard work at once, on a Mac and with an iPad's keyboard
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { reveal() }
