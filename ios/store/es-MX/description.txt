@@ -8,7 +8,7 @@ Un cubo grande en la pantalla te muestra qué hacer. Cada giro tiene una flecha,
 
 RESUELVE PASO A PASO
 • Un método sencillo: ocho pasos para el 3x3 y doce para el 4x4, el 5x5 y el 6x6
-• Cada giro se muestra en el cubo. Toca "Ver video" para verlo en movimiento
+• Cada giro se muestra en el cubo. Toca "Reproducir" para verlo en movimiento
 • Vuelve atrás, repite o cambia el ritmo cuando quieras
 • Tu cubo se guarda para que sigas después
 
