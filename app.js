@@ -394,8 +394,10 @@ function dropFree(d) { // far enough, or a quick flick: the turn is made; otherw
   const n = G.K.n, quick = performance.now() - d.t < 320, sg = Math.abs(d.ang) > (quick ? .16 : .5) ? Math.sign(d.ang) : 0, f = layerName(n, d.a, d.layers[0]), plus = 'RUF'.includes(f.at(-1));
   if (sg) return G.turn(f + (sg > 0 === plus ? '' : "'"), d.ang, 140); anim = { a: d.a, layers: d.layers, from: d.ang, to: 0, ms: 160, t0: performance.now(), end() { } };
 }
+let shutAt = -1e4; new MutationObserver(() => { if (!dlg.open) shutAt = performance.now(); }).observe(dlg, { attributeFilter: ['open'] }); // on a Mac the app gets one press of Escape twice: the one that closes a panel must not leave full screen too. The close event would come too late
 addEventListener('keydown', e => { // R L U D F B turn a side, with Shift the other way; Backspace takes a turn back
-  if (!G?.free || dlg.open || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toUpperCase(); if ('RLUDFB'.includes(k) && k.length === 1) { e.preventDefault(); if (!e.repeat) G.turn(k + (e.shiftKey ? "'" : '')); } else if (e.key === 'Backspace') { e.preventDefault(); $('#f-back').click(); } else if (e.key === 'Escape' && isFull()) setFull(false); else if (G.id === 'free' && '+=-0'.includes(k)) { e.preventDefault(); setZoom(k === '0' ? 1 : k === '-' ? zoom / 1.2 : zoom * 1.2); }
+  if (e.key === 'Escape' && dlg.open) shutAt = performance.now();
+  if (!G?.free || dlg.open || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toUpperCase(); if ('RLUDFB'.includes(k) && k.length === 1) { e.preventDefault(); if (!e.repeat) G.turn(k + (e.shiftKey ? "'" : '')); } else if (e.key === 'Backspace') { e.preventDefault(); $('#f-back').click(); } else if (e.key === 'Escape' && isFull()) { if (performance.now() - shutAt > 400) setFull(false); } else if (G.id === 'free' && '+=-0'.includes(k)) { e.preventDefault(); setZoom(k === '0' ? 1 : k === '-' ? zoom / 1.2 : zoom * 1.2); }
 });
 
 /* ---------- colour game ---------- */
