@@ -33,6 +33,25 @@ final class AppTests: PageTestCase {
         }
     }
 
+    /// Two fingers on a trackpad: the page gets them as a wheel turn with the Control key.
+    func testTrackpadMakesTheCubeLargerAndSmaller() async throws {
+        try await js("location.hash = 'free'")
+        try await until("document.querySelector('#f-size') && !__t.anim")
+        let at = try XCTUnwrap(await js("const b = document.querySelector('.cv').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]") as? [Double])
+        func pinch(_ scales: [CGFloat]) async throws -> Int {
+            for (i, scale) in scales.enumerated() { _ = try await web.evaluateJavaScript(WebViewController.script(scale: scale, at: CGPoint(x: at[0], y: at[1]), began: i == 0)) }
+            return try await js("return parseInt(document.querySelector('#f-size').textContent)") as? Int ?? 0
+        }
+        let large = try await pinch((0...50).map { 1 + CGFloat($0) / 100 }) // slowly: every step is smaller than what the page holds at 100 %
+        XCTAssertEqual(large, 150, accuracy: 1)
+        let small = try await pinch((0...50).map { 1 - CGFloat($0) / 100 })
+        XCTAssertEqual(small, 75, accuracy: 1)
+        let least = try await pinch([1, 0.5, 0.1])
+        XCTAssertEqual(least, 60)
+        let same = try await pinch([1, 1 / 0.6])
+        XCTAssertEqual(same, 100)
+    }
+
     func testBigCubeIsPlannedInTheBackground() async throws {
         for n in [4, 5, 6] {
             let turns = try await js("""

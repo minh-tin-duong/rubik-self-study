@@ -26,6 +26,16 @@
   addEventListener('keyup', e => { if (e.key === 'Escape') send({ do: 'keys' }); }, true);
   addEventListener('keydown', e => { if (e.key === 'Escape') for (const ms of [100, 400]) setTimeout(send, ms, { do: 'keys' }); }, true);
 
+  // Two fingers on a trackpad: iOS tells only the app, not the page. The cube gets what a browser on a computer sends for it, the wheel with the Control key.
+  // `scale` counts from the start of the gesture, so many small steps do not get lost where the page holds the cube at 100 %.
+  const size = () => parseInt(document.querySelector('#f-size')?.textContent) / 100; let from = 0;
+  self.trackpad = (scale, x, y, began) => {
+    if (began || !from) from = size();
+    const now = size(), at = document.elementFromPoint(x, y); if (!(from > 0 && now > 0 && scale > 0) || !at) return;
+    const deltaY = -Math.log(from * scale / now) * 100;
+    if (Math.abs(deltaY) > .5) at.dispatchEvent(new WheelEvent('wheel', { deltaY, ctrlKey: true, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+  };
+
   // The camera was refused earlier: the app offers the way to Settings.
   const media = navigator.mediaDevices, ask = media?.getUserMedia?.bind(media);
   if (ask) media.getUserMedia = o => ask(o).catch(e => { send({ do: 'camera' }); throw e; });

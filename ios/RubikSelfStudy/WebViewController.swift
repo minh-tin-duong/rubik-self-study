@@ -59,6 +59,10 @@ final class WebViewController: UIViewController {
         webView.isInspectable = true
         #endif
         view.addSubview(webView)
+        let pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched))
+        pinch.delegate = self
+        pinch.cancelsTouchesInView = false
+        webView.addGestureRecognizer(pinch)
 
         // The same cube as on the launch screen stays until the page has drawn itself, so nothing flashes.
         cover.contentMode = .center
@@ -120,6 +124,16 @@ final class WebViewController: UIViewController {
         webView.evaluateJavaScript("document.documentElement.style.setProperty('--corner', '\(corner)px')")
     }
 
+    // MARK: - Two fingers on a trackpad
+
+    /// On a Mac, and on an iPad with a trackpad, the page never hears of this gesture: native.js passes it on.
+    @objc private func pinched(_ pinch: UIPinchGestureRecognizer) {
+        guard pinch.state == .began || pinch.state == .changed else { return }
+        webView.evaluateJavaScript(Self.script(scale: pinch.scale, at: pinch.location(in: webView), began: pinch.state == .began))
+    }
+
+    static func script(scale: CGFloat, at point: CGPoint, began: Bool) -> String { "trackpad(\(scale), \(point.x), \(point.y), \(began))" }
+
     // MARK: - The clock and the battery above the page
 
     private var dark = false
@@ -160,6 +174,12 @@ final class WebViewController: UIViewController {
         })
         present(alert, animated: true)
     }
+}
+
+extension WebViewController: UIGestureRecognizerDelegate {
+    /// Fingers on the screen are the page's own business.
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive event: UIEvent) -> Bool { event.type == .transform }
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 }
 
 extension WebViewController: WKNavigationDelegate {
