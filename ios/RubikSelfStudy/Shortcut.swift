@@ -36,7 +36,6 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
     /// iOS does not ask the app delegate again for a scene that it kept from the last time.
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         Shortcut.choose(options.shortcutItem)
-        if let scene = scene as? UIWindowScene { MacWindow.fillScreen(scene) }
     }
 
     func windowScene(_ windowScene: UIWindowScene, performActionFor item: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
@@ -47,13 +46,13 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
 /// macOS opens the window of an iPad app small. Here it opens as large as the screen; after that the person sizes it as they like.
 @MainActor
 enum MacWindow {
-    static func fillScreen(_ scene: UIWindowScene) {
-        guard ProcessInfo.processInfo.isiOSAppOnMac, let limits = scene.sizeRestrictions else { return }
-        let least = limits.minimumSize
-        limits.minimumSize = scene.screen.bounds.size // the window grows to it
-        Task {
-            try? await Task.sleep(for: .seconds(1))
-            limits.minimumSize = least
-        }
+    private static var done = false
+
+    /// Once for every start, and only when the window is on the screen: before that, macOS gives it the shape of an iPad.
+    static func fillScreen(_ scene: UIWindowScene?) {
+        guard !done, ProcessInfo.processInfo.isiOSAppOnMac, let scene else { return }
+        done = true
+        guard !scene.isFullScreen else { return }
+        scene.requestGeometryUpdate(.Mac(systemFrame: scene.screen.bounds)) { _ in } // in points of the Mac's screen; the menu bar and the Dock stay free
     }
 }

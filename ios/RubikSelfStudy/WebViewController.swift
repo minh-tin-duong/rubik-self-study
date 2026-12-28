@@ -124,6 +124,11 @@ final class WebViewController: UIViewController {
         webView.evaluateJavaScript("document.documentElement.style.setProperty('--corner', '\(corner)px')")
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        MacWindow.fillScreen(view.window?.windowScene)
+    }
+
     // MARK: - Two fingers on a trackpad
 
     /// On a Mac, and on an iPad with a trackpad, the page never hears of this gesture: native.js passes it on.
