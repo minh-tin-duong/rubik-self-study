@@ -80,6 +80,7 @@
 			INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 			INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 Minh Tin Duong";
 			LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			OTHER_LDFLAGS = "$(inherited) -weak_framework UIKit"; // UIWindowSceneGeometryPreferencesMac: its header names no iOS version, so the app must start without it
 			PRODUCT_BUNDLE_IDENTIFIER = "io.github.minh-tin-duong.rubik-self-study";
 			PRODUCT_NAME = "$(TARGET_NAME)";
 		}; name = Debug; };
@@ -90,6 +91,7 @@
 			INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 			INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 Minh Tin Duong";
 			LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			OTHER_LDFLAGS = "$(inherited) -weak_framework UIKit"; // UIWindowSceneGeometryPreferencesMac: its header names no iOS version, so the app must start without it
 			PRODUCT_BUNDLE_IDENTIFIER = "io.github.minh-tin-duong.rubik-self-study";
 			PRODUCT_NAME = "$(TARGET_NAME)";
 		}; name = Release; };
