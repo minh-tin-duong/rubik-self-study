@@ -36,9 +36,24 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
     /// iOS does not ask the app delegate again for a scene that it kept from the last time.
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         Shortcut.choose(options.shortcutItem)
+        if let scene = scene as? UIWindowScene { MacWindow.fillScreen(scene) }
     }
 
     func windowScene(_ windowScene: UIWindowScene, performActionFor item: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
         completionHandler(Shortcut.choose(item))
+    }
+}
+
+/// macOS opens the window of an iPad app small. Here it opens as large as the screen; after that the person sizes it as they like.
+@MainActor
+enum MacWindow {
+    static func fillScreen(_ scene: UIWindowScene) {
+        guard ProcessInfo.processInfo.isiOSAppOnMac, let limits = scene.sizeRestrictions else { return }
+        let least = limits.minimumSize
+        limits.minimumSize = scene.screen.bounds.size // the window grows to it
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            limits.minimumSize = least
+        }
     }
 }
