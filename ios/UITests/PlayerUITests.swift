@@ -21,9 +21,10 @@ final class PlayerUITests: XCTestCase {
         XCTAssertTrue(app.webViews.buttons.firstMatch.waitForExistence(timeout: 30))
     }
 
+    /// "Back" is the button under the cube, not the arrow at the top left ("Back to Solve").
     private func button(_ text: String) -> XCUIElement {
         let kinds = [XCUIElement.ElementType.button, .switch].map { NSNumber(value: $0.rawValue) } // iOS calls a button that can be on or off a switch
-        return app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@ AND elementType IN %@", text, kinds)).firstMatch
+        return app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@ AND NOT label BEGINSWITH[c] %@ AND elementType IN %@", text, "Back to ", kinds)).firstMatch
     }
     private func press(_ text: String) { let it = button(text); XCTAssertTrue(it.waitForExistence(timeout: 20), text); it.tap() }
 
