@@ -37,7 +37,8 @@ final class AppTests: PageTestCase {
     func testTrackpadMakesTheCubeLargerAndSmaller() async throws {
         try await js("location.hash = 'free'")
         try await until("document.querySelector('#f-size') && !__t.anim")
-        let at = try XCTUnwrap(await js("const b = document.querySelector('.cv').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]") as? [Double])
+        let middle = try await js("const b = document.querySelector('.cv').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]")
+        let at = try XCTUnwrap(middle as? [Double])
         func pinch(_ scales: [CGFloat]) async throws -> Int {
             for (i, scale) in scales.enumerated() { _ = try await web.evaluateJavaScript(WebViewController.script(scale: scale, at: CGPoint(x: at[0], y: at[1]), began: i == 0)) }
             return try await js("return parseInt(document.querySelector('#f-size').textContent)") as? Int ?? 0
