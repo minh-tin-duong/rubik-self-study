@@ -8,6 +8,8 @@ A web app in four languages (Vietnamese, English, Simplified Chinese and Spanish
 
 Una aplicación web en cuatro idiomas (vietnamita, inglés, chino simplificado y español) que enseña paso a paso el método básico para resolver un cubo 3x3, 4x4, 5x5 o 6x6. Empieza con un cubo al azar en la pantalla o con fotos de tu propio cubo, y sigue las flechas y la voz.
 
+Web app: https://minh-tin-duong.github.io/rubik-self-study/ · iPhone, iPad, Mac and Apple Vision Pro: https://apps.apple.com/app/id6852514866
+
 Plain HTML, CSS and JavaScript with no build step. Serve this folder with any static server and open `index.html`.
 
 | File | What it does |
