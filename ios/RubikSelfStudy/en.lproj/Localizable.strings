@@ -1,0 +1,4 @@
+"camera.title" = "The camera is turned off";
+"camera.message" = "To photograph your cube, allow the camera in Settings. You can also upload photos.";
+"camera.later" = "Not now";
+"camera.settings" = "Open Settings";

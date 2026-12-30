@@ -1,0 +1,27 @@
+name: iPhone and iPad app
+# Runs once when a pull request is marked as ready, or by hand. While work goes on, ios/test.sh does the same on a Mac.
+on:
+  pull_request:
+    types: [ready_for_review]
+  workflow_dispatch:
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for a real device, unsigned
+        run: |
+          set -o pipefail
+          xcodebuild build -project ios/RubikSelfStudy.xcodeproj -scheme RubikSelfStudy -configuration Release -destination generic/platform=iOS -derivedDataPath release CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|warning:|\*\* " | grep -v appintents
+      - run: ios/test.sh out
+      - if: always()
+        run: cat out/problems.txt; rm -rf out/build out/*/result.xcresult
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures, path: out }

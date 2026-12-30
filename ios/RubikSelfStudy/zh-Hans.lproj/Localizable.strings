@@ -1,0 +1,4 @@
+"camera.title" = "无法使用相机";
+"camera.message" = "要拍摄你的魔方，请在“设置”中允许使用相机。你也可以上传照片。";
+"camera.later" = "以后再说";
+"camera.settings" = "打开设置";

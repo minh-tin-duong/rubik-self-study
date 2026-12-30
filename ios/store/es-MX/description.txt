@@ -1,0 +1,40 @@
+Aprende a resolver el cubo, un giro a la vez.
+
+Un cubo grande en la pantalla te muestra qué hacer. Cada giro tiene una flecha, una frase corta y una voz. Síguelo con tu propio cubo o usa solo el de la pantalla.
+
+¿EMPIEZAS DE CERO?
+• Primero, una introducción breve: el cubo, sus colores y caras, y cómo girarlo
+• Después, cinco ejercicios cortos: busca los colores, aprende los giros y resuelve un cubo al que le faltan uno, dos o tres giros
+
+RESUELVE PASO A PASO
+• Un método sencillo: ocho pasos para el 3x3 y doce para el 4x4, el 5x5 y el 6x6
+• Cada giro se muestra en el cubo. Toca "Reproducir" para verlo en movimiento
+• Vuelve atrás, repite o cambia el ritmo cuando quieras
+• Tu cubo se guarda para que sigas después
+
+USA TU PROPIO CUBO
+• Toma una foto de cada cara y la app lee los colores
+• La guía empieza exactamente con tu cubo
+• Elige sus colores y su plástico, y todas las imágenes se verán como el cubo que tienes en las manos
+• Las fotos se leen en tu dispositivo y nunca se envían a ningún lado
+
+¿NO TIENES CUBO? JUEGA IGUAL
+• En "Juego libre" mezclas un cubo en la pantalla y giras sus capas con el dedo
+• Nivel fácil, medio o difícil, con tiempo, número de giros y tu récord
+• Juega en pantalla completa y agranda o reduce el cubo con dos dedos
+• ¿No sabes cómo seguir? Mira la solución paso a paso y luego continúa por tu cuenta
+
+MIDE TU TIEMPO CON UN CUBO REAL
+• Toca para empezar y toca para parar. Si quieres, observa tu cubo 15 segundos antes
+• Varios jugadores pueden compartir la pantalla: quien toca primero queda en 1.er lugar y el siguiente, en 2.º
+• Mira tu récord, el promedio de tus últimas 5 y 12 resoluciones y tu progreso día a día
+• Tus tiempos se quedan en tu dispositivo
+
+PARA iPHONE, iPAD, MAC Y APPLE VISION PRO
+• En vertical, en horizontal, en el iPhone Duo abierto o cerrado, y junto a otras apps en el iPad
+• En una Mac, gira el cubo con el mouse o el teclado y sube fotos tomadas con tu teléfono
+• Español, inglés, vietnamita y chino simplificado, con voz en cada idioma
+• Funciona sin conexión
+• Sin cuenta, sin anuncios, sin rastreo y sin compras
+
+Rubik Self Study es una app de aprendizaje independiente. No la creó el titular de la marca Rubik's Cube ni tiene relación con él.

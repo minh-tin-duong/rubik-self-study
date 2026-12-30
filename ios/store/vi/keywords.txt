@@ -1,0 +1,1 @@
+xoay,lập phương,3x3,4x4,5x5,6x6,công thức,bấm giờ,xáo,luyện tập,giải đố,cube,solver,timer
